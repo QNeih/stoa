@@ -97,17 +97,17 @@ export function formatTime(d: Date): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** How far back a timer may be started or moved: a week, so a shared weekend fits in one session. */
-export const MAX_BACKDATE_MS = 7 * 24 * 3600_000;
+/** How far back a timer may be started or moved: a month, so a shared weekend or a vacation fits in one session. */
+export const MAX_BACKDATE_MS = 31 * 24 * 3600_000;
 
 /**
- * Checks a timer start: valid, not after `now`, at most 7 days back, and not before `notBefore`
+ * Checks a timer start: valid, not after `now`, at most 31 days back, and not before `notBefore`
  * (the end of the latest saved session). Returns a short message, or null when the start is fine.
  */
 export function validateStart(start: Date, now: Date, notBefore: Date | null): string | null {
   if (Number.isNaN(start.getTime())) return "Enter a valid start time.";
   if (start.getTime() > now.getTime()) return "The start cannot be in the future.";
-  if (now.getTime() - start.getTime() > MAX_BACKDATE_MS) return "The start cannot be more than 7 days ago.";
+  if (now.getTime() - start.getTime() > MAX_BACKDATE_MS) return "The start cannot be more than 31 days ago.";
   if (notBefore && start.getTime() < notBefore.getTime()) {
     const day = localDate(notBefore) === localDate(now) ? "" : `${localDate(notBefore)} `;
     return `The start cannot be before ${day}${formatTime(notBefore)}, when your last session ended.`;

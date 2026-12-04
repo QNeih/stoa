@@ -117,8 +117,8 @@ describe("parseQuickInput", () => {
     expect(parse("gym 25:00-26:00").problems).toContain("25:00-26:00 is not a time.");
     expect(parse("45m gym 2026-02-30").problems).toContain("2026-02-30 is not a date.");
     expect(parse("0m gym").problems).toContain("The duration must be more than 0 minutes.");
-    expect(parse("169h gym yesterday").problems).toContain("A session cannot be longer than 7 days.");
-    expect(parse("48h gym yesterday").problems).toEqual([]);
+    expect(parse("745h gym yesterday").problems).toContain("A session cannot be longer than 31 days.");
+    expect(parse("336h gym yesterday").problems).toEqual([]);
   });
 
   it("flags a duration that disagrees with the range, and two durations", () => {

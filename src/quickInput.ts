@@ -23,8 +23,8 @@ export interface QuickResult {
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 /** Words that only join the parts, as in "on monday", "at 14:00", "for 45m". */
 const FILLERS = new Set(["on", "at", "from", "for", "to", "last", "-", "–", "—"]);
-/** Longest session: a week, so a shared weekend or a trip is one session. */
-const MAX_MINUTES = 7 * 24 * 60;
+/** Longest session: a month, so a shared weekend or a vacation is one session. */
+const MAX_MINUTES = 31 * 24 * 60;
 
 /** Local midnight of `day` plus `h` hours and `m` minutes. */
 function atTime(day: string, h: number, m: number): Date {
@@ -185,7 +185,7 @@ export function parseQuickInput(text: string, subGoals: SubGoal[], now: Date): Q
 
   if (minutes === null) problems.push(startOnly ? "Add a duration or an end time." : "Add a duration, e.g. 45m or 1h30.");
   else if (minutes <= 0) problems.push("The duration must be more than 0 minutes.");
-  else if (minutes > MAX_MINUTES) problems.push("A session cannot be longer than 7 days.");
+  else if (minutes > MAX_MINUTES) problems.push("A session cannot be longer than 31 days.");
   if (day > today) problems.push("The date is in the future.");
   else if (end && end.getTime() > now.getTime()) problems.push("That ends in the future.");
 
