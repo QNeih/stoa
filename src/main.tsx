@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { Store } from "./db";
 import { StoaProvider, loadData } from "./state";
+import { watchForUpdates } from "./update";
 
 async function start(): Promise<void> {
   const store = await Store.open();
@@ -22,5 +23,5 @@ start().catch((e) => {
 });
 
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  navigator.serviceWorker.register("./sw.js").catch(() => undefined);
+  watchForUpdates(navigator.serviceWorker, document, "./sw.js").catch(() => undefined);
 }

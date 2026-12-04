@@ -1,6 +1,7 @@
 import { Nav } from "./components/Nav";
 import { StillGoingDialog } from "./components/StillGoingDialog";
 import { Toast } from "./components/Toast";
+import { UpdateBar } from "./components/UpdateBar";
 import { GoalsScreen } from "./screens/Goals";
 import { LogScreen } from "./screens/Log";
 import { ResultsScreen } from "./screens/Results";
@@ -25,6 +26,7 @@ export function App() {
       </div>
       {timer && stillGoingOpen && <StillGoingDialog timer={timer} />}
       <Toast />
+      <UpdateBar />
     </>
   );
 }

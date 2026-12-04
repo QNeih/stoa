@@ -149,6 +149,7 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
   padding: 10px 14px; border-radius: 12px; background: var(--text); color: var(--bg);
 }
 .toast .link { color: var(--bg); }
+.update-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; z-index: 10; }
 
 /* Time: range buttons, stacked chart, legend, readout. */
 .time-total { font-size: 1.6rem; margin: 8px 0; }
