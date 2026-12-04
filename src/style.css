@@ -159,10 +159,26 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .time-chart { width: 100%; height: auto; display: block; }
 .time-chart .bar { cursor: pointer; outline-offset: -2px; }
 .time-chart .bar:focus:not(:focus-visible) { outline: none; }
-.legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; }
-.legend .swatch { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--text); }
-.readout { min-height: 3.5rem; margin: 8px 0; }
-.readout ul { margin: 4px 0 0; padding-left: 18px; }
+.goal-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.goal-chips .chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border-radius: 18px;
+  border: 1px solid var(--line); background: none; color: var(--muted); font-size: 0.85rem;
+}
+.goal-chips .chip.on { color: var(--text); border-color: var(--goal); background: color-mix(in srgb, var(--goal) 16%, transparent); }
+.goal-chips .swatch { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--goal); }
+.goal-chips .chip.on .swatch { background: var(--goal); }
+.readout { margin: 8px 0; }
+.readout-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; margin-bottom: 4px; }
+.breakdown { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.breakdown th, .breakdown td { padding: 10px 4px; text-align: left; font-weight: 400; }
+.breakdown .num { text-align: right; }
+.breakdown thead th { font-size: 0.8rem; color: var(--muted); padding: 4px; }
+.breakdown thead button { background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; min-height: 32px; cursor: pointer; }
+.breakdown thead th[aria-sort="ascending"], .breakdown thead th[aria-sort="descending"] { color: var(--text); font-weight: 700; }
+.breakdown tbody tr { border-top: 1px solid var(--line);
+  background: linear-gradient(to right, color-mix(in srgb, var(--goal) 14%, transparent) var(--share), transparent var(--share)); }
+.breakdown tbody th { display: flex; align-items: center; gap: 8px; }
+.breakdown tbody .swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--goal); }
 /* Hidden but read aloud. Wrap tables in a div: a table grows to its content and would widen the page. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Goals: list cards and the goal detail. */

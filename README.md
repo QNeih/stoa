@@ -13,7 +13,7 @@ It is an installable offline web app (PWA): React and TypeScript, IndexedDB, and
   Pause ends the session; a note can be added later in Log. The running card stands out and counts today's time on its sub-goal.
   Forgot to start? Change the running timer's start (up to 24 hours back). The timer survives closing the app; after 4 hours a
   reopened app asks "still going?", where an earlier end can be set. "+ Add" puts another sub-goal on today's list and starts it.
-- **Time**: bar chart of time per day, week, month or year, one thin bar per goal side by side (a range shows once the first session is before the current day, week, month or year). The all-time total sits above it; tap a bar for its minutes per goal.
+- **Time**: bar chart of time per day, week, month or year, one thin bar per goal side by side (a range shows once the first session is before the current day, week, month or year). The all-time total sits above it. Goal chips below the chart show or hide a goal's bars (one always stays); the axis follows the goals shown, so the tallest shown bar reaches near the top. Below, a table lists time and share per shown goal for every bar in view, or only for a tapped bar (tap it again for all); tap Goal or Time to sort, again to flip the order.
 - **Results**: the only place where results are checked and unchecked, grouped by goal and then by sub-goal; archived ones are hidden.
   Open results come first: a manual result has a checkbox, and checking it offers an optional note (Skip note checks it in one tap).
   A manual result is checked once: it then stays done and does not reopen on a later day. Unchecking its check reopens it.

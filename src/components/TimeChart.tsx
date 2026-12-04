@@ -23,6 +23,14 @@ export function bucketLabel(start: string, range: Range): string {
   return `${d.getDate()}/${d.getMonth() + 1}`;
 }
 
+/** A short axis label that fits the left margin: whole hours as "150h", else "1h 30m" or "30m". */
+export function tickLabel(ms: number): string {
+  const min = Math.round(ms / 60_000);
+  if (min === 0) return "0m";
+  if (min % 60 === 0) return `${min / 60}h`;
+  return min < 60 ? `${min}m` : formatDuration(ms);
+}
+
 /** A round axis maximum at or above `ms`, and the ticks up to it. */
 function axis(ms: number): { max: number; ticks: number[] } {
   const steps = [5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 1800, 3000, 6000].map((m) => m * 60_000);
@@ -62,7 +70,7 @@ export function TimeChart({
       {ticks.map((t) => (
         <g key={t}>
           <line x1={LEFT} x2={W} y1={y(t)} y2={y(t)} stroke="var(--line)" />
-          <text x={LEFT - 6} y={y(t) + 3.5} textAnchor="end" fontSize="10" fill="var(--muted)">{formatDuration(t)}</text>
+          <text x={LEFT - 6} y={y(t) + 3.5} textAnchor="end" fontSize="10" fill="var(--muted)">{tickLabel(t)}</text>
         </g>
       ))}
       {buckets.map((b, i) => {

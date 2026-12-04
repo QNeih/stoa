@@ -89,16 +89,52 @@ describe("Time screen", () => {
     expect(container.querySelectorAll(".bar")).toHaveLength(2);
   });
 
-  it("shows minutes per goal of a tapped bar, and a legend and table", async () => {
-    await render([session("read", "2026-11-16", 60), session("walk", "2026-11-17", 30)]);
-    expect([...container.querySelectorAll(".legend li")].map((l) => l.textContent)).toEqual(["Craft", "Body"]);
+  const click = (el: Element) => act(() => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".goal-chips .chip")];
+  const rows = () => [...container.querySelectorAll(".breakdown tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
+  const ticks = () => [...container.querySelectorAll("svg > g:not(.bar) > text")].map((t) => t.textContent);
+
+  it("shows a tapped bar's time per goal in the table, and every bar in view when none or the same one is tapped", async () => {
+    await render([session("read", "2026-11-16", 60), session("walk", "2026-11-17", 30), session("walk", "2026-11-23", 15)]);
+    expect(chips().map((c) => c.textContent)).toEqual(["Craft", "Body"]);
+    expect(rows()).toEqual([["Craft", "1h 00m", "57%"], ["Body", "45m", "43%"]]);
     const bar = container.querySelector(".bar")!;
-    act(() => (bar as unknown as HTMLElement).dispatchEvent(new MouseEvent("click", { bubbles: true })));
-    expect(container.querySelector(".readout")!.textContent).toContain("Craft: 60 min");
-    expect(container.querySelector(".readout")!.textContent).toContain("Body: 30 min");
+    click(bar);
+    expect(container.querySelector(".readout-head")!.textContent).toContain("1h 30m");
+    expect(rows()).toEqual([["Craft", "1h 00m", "67%"], ["Body", "30m", "33%"]]);
     expect(container.querySelector(".sr-only table")).not.toBeNull();
     // One thin bar per goal, side by side: Craft and Body in the first week.
     expect(bar.querySelectorAll("rect[fill^='#']")).toHaveLength(2);
     expect(container.querySelector("svg")!.getAttribute("aria-label")).toContain("1h 30m");
+    click(container.querySelector(".bar")!);
+    expect(rows()).toHaveLength(2);
+    expect(rows()[1][1]).toBe("45m");
+  });
+
+  it("hides a goal's bars with its chip, so the axis shrinks to the goals shown, but never the last goal", async () => {
+    await render([session("read", "2026-11-16", 300), session("walk", "2026-11-17", 30)]);
+    expect(ticks().at(-1)).toBe("6h");
+    click(chips()[0]);
+    expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+    expect(ticks().at(-1)).toBe("30m");
+    expect(rows()).toEqual([["Body", "30m", "100%"]]);
+    click(chips()[1]);
+    expect(chips()[1].getAttribute("aria-pressed")).toBe("true");
+    click(chips()[0]);
+    expect(ticks().at(-1)).toBe("6h");
+  });
+
+  it("sorts the table by time, most first, and by goal name; a second tap flips the order", async () => {
+    await render([session("read", "2026-11-16", 20), session("walk", "2026-11-17", 30)]);
+    const names = () => rows().map((r) => r[0]);
+    const head = (i: number) => container.querySelectorAll<HTMLButtonElement>(".breakdown thead button")[i];
+    expect(names()).toEqual(["Body", "Craft"]);
+    click(head(1));
+    expect(names()).toEqual(["Craft", "Body"]);
+    click(head(0));
+    expect(names()).toEqual(["Body", "Craft"]);
+    expect(container.querySelector("th[aria-sort='ascending']")!.textContent).toContain("Goal");
+    click(head(0));
+    expect(names()).toEqual(["Craft", "Body"]);
   });
 });
