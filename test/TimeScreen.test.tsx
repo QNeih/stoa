@@ -68,25 +68,33 @@ describe("Time screen", () => {
 
   const rangeButtons = () => [...container.querySelectorAll<HTMLButtonElement>(".range-buttons button")];
 
-  it("shows an empty-state message without enough data", async () => {
-    await render([session("read", "2026-11-23", 30)]);
+  it("shows an empty-state message without sessions, and the chart from the first session on", async () => {
+    await render([]);
     expect(rangeButtons()).toHaveLength(0);
-    expect(container.textContent).toContain("Not enough time logged yet");
+    expect(container.textContent).toContain("No time logged yet");
+    act(() => root.unmount());
+    root = createRoot(container);
+    await render([session("read", "2026-11-23", 30)]);
+    // One week of data: one group of bars.
+    expect(container.querySelectorAll(".bar")).toHaveLength(1);
   });
 
-  it("offers only ranges with data, week selected first", async () => {
+  it("always offers Day, Week, Month, Year and Max, week selected first", async () => {
     await render([session("read", "2026-11-16", 60), session("walk", "2026-11-23", 30)]);
-    expect(rangeButtons().map((b) => b.textContent)).toEqual(["Day", "Week"]);
-    expect(rangeButtons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+    expect(rangeButtons().map((b) => b.textContent)).toEqual(["Day", "Week", "Month", "Year", "Max"]);
+    expect(rangeButtons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "true", "false", "false", "false"]);
   });
 
-  it("shows the all-time total and switches range with a single selection", async () => {
+  it("shows the all-time total and switches range with a single selection; Max shows all time", async () => {
     await render([session("read", "2025-10-05", 60), session("read", "2026-11-16", 60), session("walk", "2026-11-23", 30)]);
-    expect(rangeButtons().map((b) => b.textContent)).toEqual(["Day", "Week", "Month", "Year"]);
     expect(container.querySelector(".time-total")!.textContent).toContain("2h 30m");
     act(() => rangeButtons()[3].click());
-    expect(rangeButtons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "true"]);
+    expect(rangeButtons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "true", "false"]);
     expect(container.querySelectorAll(".bar")).toHaveLength(2);
+    // Max: October 2025 to November 2026 by month, 14 bars.
+    act(() => rangeButtons()[4].click());
+    expect(container.querySelectorAll(".bar")).toHaveLength(14);
+    expect(container.querySelector(".readout-head")!.textContent).toContain("2h 30m");
   });
 
   const click = (el: Element) => act(() => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));

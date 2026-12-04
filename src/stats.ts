@@ -154,13 +154,24 @@ export function timeBuckets(config: Config, entries: LogEntry[], range: Range, n
   return [...buckets.values()].slice(-max);
 }
 
-/**
- * The ranges with enough data to compare: the first session lies before the current day, week, month
- * or year, so the chart has at least two buckets.
- */
-export function rangesWithData(entries: LogEntry[], now: Date): Range[] {
-  const first = firstDay(entries);
-  if (!first) return [];
-  const today = localDate(now);
-  return RANGES.filter((r) => first < bucketStart(today, r));
+/** What the range buttons pick: a bucket size, or "max" for all time at a size that fits. */
+export type View = Range | "max";
+export const VIEWS: View[] = [...RANGES, "max"];
+
+/** The bucket size that shows all time from `first` to `today` in a readable number of buckets. */
+export function maxSize(first: string, today: string): Range {
+  const days = daysBetween(first, today);
+  return days <= 31 ? "day" : days <= 26 * 7 ? "week" : days <= 3 * 366 ? "month" : "year";
 }
+
+/**
+ * The buckets of a view and their size: the last `MAX_BUCKETS` days, weeks, months or years, or for
+ * "max" every bucket since the first session at the size `maxSize` picks. Empty without sessions.
+ */
+export function viewBuckets(config: Config, entries: LogEntry[], view: View, now: Date): { size: Range; buckets: Bucket[] } {
+  if (view !== "max") return { size: view, buckets: timeBuckets(config, entries, view, now) };
+  const first = firstDay(entries);
+  const size = first ? maxSize(first, localDate(now)) : "week";
+  return { size, buckets: timeBuckets(config, entries, size, now, Infinity) };
+}
+

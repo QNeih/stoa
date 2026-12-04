@@ -5,21 +5,24 @@ import { formatDuration } from "../time";
 import { BOTTOM, H, LEFT, TOP, W, axis, bucketLabel, tickLabel, type ChartGoal } from "./TimeChart";
 
 /**
- * Line chart comparing goals like stocks: one line per goal through its time in each bucket. The axis
- * follows the goals given, so the highest shown point reaches near the top. A bucket is tapped or focused
- * to select it; the selected one gets a crosshair and a dot on every line.
+ * Line chart comparing goals like stocks: x is time, y the running total of time on each goal, from
+ * nothing at the start of the view through the end of each bucket (`totals`). The axis follows the goals
+ * given, so the highest shown line reaches near the top. A bucket is tapped or focused to select it; the
+ * selected one gets a crosshair and a dot on every line.
  */
 export function GoalLines({
-  buckets, goals, range, selected, onSelect, label,
+  buckets, totals, goals, range, selected, onSelect, label,
 }: {
   buckets: Bucket[];
+  totals: Record<string, number[]>;
   goals: ChartGoal[];
   range: Range;
   selected: number;
   onSelect: (index: number) => void;
   label: string;
 }) {
-  const { max, ticks } = axis(Math.max(...buckets.flatMap((b) => goals.map((g) => b.byGoal[g.id] ?? 0)), 1));
+  const at = (g: string, i: number) => totals[g]?.[i] ?? 0;
+  const { max, ticks } = axis(Math.max(...goals.map((g) => at(g.id, buckets.length - 1)), 1));
   const plotH = H - TOP - BOTTOM;
   const colW = (W - LEFT) / buckets.length;
   const crowded = (range === "week" || range === "day") && colW < 30;
@@ -38,10 +41,10 @@ export function GoalLines({
       <line className="crosshair" x1={x(selected)} x2={x(selected)} y1={TOP} y2={TOP + plotH} stroke="var(--muted)" strokeDasharray="3 3" />
       {goals.map((g) => (
         <polyline key={g.id} className="goal-line" fill="none" stroke={PALETTE[goalColor(g)]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round"
-                  points={buckets.map((b, i) => `${x(i)},${y(b.byGoal[g.id] ?? 0)}`).join(" ")} />
+                  points={[`${LEFT},${y(0)}`, ...buckets.map((_, i) => `${x(i)},${y(at(g.id, i))}`)].join(" ")} />
       ))}
       {goals.map((g) => (
-        <circle key={g.id} cx={x(selected)} cy={y(buckets[selected]?.byGoal[g.id] ?? 0)} r={3.5} fill={PALETTE[goalColor(g)]} stroke="var(--card)" strokeWidth={1.5} />
+        <circle key={g.id} cx={x(selected)} cy={y(at(g.id, selected))} r={3.5} fill={PALETTE[goalColor(g)]} stroke="var(--card)" strokeWidth={1.5} />
       ))}
       {buckets.map((b, i) => {
         const on = i === selected;
@@ -53,7 +56,7 @@ export function GoalLines({
         };
         return (
           <g key={b.start} className="bar" role="button" tabIndex={0} aria-pressed={on}
-             aria-label={`${bucketLabel(b.start, range)}, ${formatDuration(goals.reduce((n, g) => n + (b.byGoal[g.id] ?? 0), 0))}`}
+             aria-label={`${bucketLabel(b.start, range)}, ${formatDuration(goals.reduce((n, g) => n + at(g.id, i), 0))} in total`}
              onClick={() => onSelect(i)} onKeyDown={press}>
             <rect x={LEFT + i * colW} y={TOP} width={colW} height={plotH + BOTTOM} fill="transparent" />
             {(on || !crowded || ((buckets.length - 1 - i) % 2 === 0 && !nextToSelected(i))) && (

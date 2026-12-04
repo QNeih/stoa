@@ -153,8 +153,8 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 
 /* Time: range buttons, stacked chart, legend, readout. */
 .time-total { font-size: 1.6rem; margin: 8px 0; }
-.range-buttons { display: flex; gap: 8px; }
-.range-buttons button { background: none; border-color: transparent; }
+.range-buttons { display: flex; gap: 6px; }
+.range-buttons button { flex: 1; min-width: 0; padding: 8px 4px; background: none; border-color: transparent; }
 .range-buttons button.on { border-color: var(--text); font-weight: 700; }
 .time-chart { width: 100%; height: auto; display: block; }
 .time-chart .bar { cursor: pointer; outline-offset: -2px; }

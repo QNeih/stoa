@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { goalStats, rangesWithData, timeBuckets } from "../src/stats";
+import { goalStats, maxSize, timeBuckets, viewBuckets } from "../src/stats";
 import type { Config, LogEntry } from "../src/types";
 
 const config: Config = {
@@ -113,10 +113,16 @@ describe("time per bucket", () => {
     expect(timeBuckets(config, [], "week", now)).toEqual([]);
   });
 
-  it("offers a range once the data reaches back before its current bucket", () => {
-    expect(rangesWithData([], now)).toEqual([]);
-    expect(rangesWithData(entries.slice(2), now)).toEqual(["day"]);
-    expect(rangesWithData(entries, now)).toEqual(["day", "week"]);
-    expect(rangesWithData([s("partner", "2025-12-31T10:00:00+01:00", "2025-12-31T11:00:00+01:00")], now)).toEqual(["day", "week", "month", "year"]);
+  it("shows all time in Max at a bucket size that fits the span", () => {
+    expect(maxSize("2026-11-01", "2026-11-30")).toBe("day");
+    expect(maxSize("2026-09-01", "2026-11-30")).toBe("week");
+    expect(maxSize("2024-12-01", "2026-11-30")).toBe("month");
+    expect(maxSize("2020-01-01", "2026-11-30")).toBe("year");
+    const older = [s("partner", "2025-12-31T10:00:00+01:00", "2025-12-31T11:00:00+01:00"), ...entries];
+    const max = viewBuckets(config, older, "max", now);
+    expect(max.size).toBe("month");
+    expect(max.buckets[0].start).toBe("2025-12-01");
+    expect(max.buckets.reduce((n, b) => n + b.totalMs, 0)).toBe(6 * h);
+    expect(viewBuckets(config, older, "month", now)).toEqual({ size: "month", buckets: timeBuckets(config, older, "month", now) });
   });
 });

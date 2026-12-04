@@ -4,15 +4,15 @@
 // (`ChartPrefsProvider` in App; without it each screen keeps its own, unsaved).
 import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { PALETTE, goalColor } from "../palette";
-import { RANGES, type Range } from "../stats";
+import { VIEWS, type View } from "../stats";
 import { formatDuration } from "../time";
 import type { Goal } from "../types";
 
-export const RANGE_NAMES: Record<Range, string> = { day: "Day", week: "Week", month: "Month", year: "Year" };
+export const RANGE_NAMES: Record<View, string> = { day: "Day", week: "Week", month: "Month", year: "Year", max: "Max" };
 
 export interface ChartPrefs {
-  range: Range;
-  setRange: (r: Range) => void;
+  range: View;
+  setRange: (r: View) => void;
   hidden: ReadonlySet<string>;
   setHidden: (h: ReadonlySet<string>) => void;
 }
@@ -21,11 +21,11 @@ export interface ChartPrefs {
 export const PREFS_KEY = "stoa.chartPrefs";
 
 /** The saved range and hidden goals; the defaults when nothing usable is saved. */
-export function loadPrefs(storage: Pick<Storage, "getItem"> | null): { range: Range; hidden: string[] } {
+export function loadPrefs(storage: Pick<Storage, "getItem"> | null): { range: View; hidden: string[] } {
   try {
     const saved = JSON.parse(storage?.getItem(PREFS_KEY) ?? "null") as { range?: unknown; hidden?: unknown } | null;
     return {
-      range: RANGES.find((r) => r === saved?.range) ?? "week",
+      range: VIEWS.find((r) => r === saved?.range) ?? "week",
       hidden: Array.isArray(saved?.hidden) ? saved.hidden.filter((h): h is string => typeof h === "string") : [],
     };
   } catch {
@@ -42,8 +42,8 @@ const storage = (): Storage | null => {
 };
 
 function usePrefsState(persist: boolean): ChartPrefs {
-  const [initial] = useState(() => (persist ? loadPrefs(storage()) : { range: "week" as Range, hidden: [] }));
-  const [range, setRange] = useState<Range>(initial.range);
+  const [initial] = useState(() => (persist ? loadPrefs(storage()) : { range: "week" as View, hidden: [] }));
+  const [range, setRange] = useState<View>(initial.range);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set(initial.hidden));
   useEffect(() => {
     if (!persist) return;
@@ -96,10 +96,11 @@ export function TotalLine({ ms }: { ms: number }) {
   );
 }
 
-export function RangeButtons({ available, range, onPick }: { available: Range[]; range: Range; onPick: (r: Range) => void }) {
+/** Day, Week, Month, Year and Max, always all five and equally wide. */
+export function RangeButtons({ range, onPick }: { range: View; onPick: (r: View) => void }) {
   return (
     <div className="range-buttons" role="group" aria-label="Range">
-      {RANGES.filter((r) => available.includes(r)).map((r) => (
+      {VIEWS.map((r) => (
         <button key={r} type="button" aria-pressed={r === range} className={r === range ? "on" : ""} onClick={() => onPick(r)}>
           {RANGE_NAMES[r]}
         </button>

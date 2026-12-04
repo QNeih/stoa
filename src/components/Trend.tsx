@@ -14,11 +14,3 @@ export function Trend({ now, before, than = "last week" }: { now: number; before
   );
 }
 
-/** The change from `before` to `now` as a percentage like a stock's: "+12%", "−30%", "new" from nothing, "–" for no time at all. */
-export function changeText(now: number, before: number): string {
-  const a = Math.floor(now / 60_000);
-  const b = Math.floor(before / 60_000);
-  if (b === 0) return a > 0 ? "new" : "–";
-  const pct = Math.round(((a - b) / b) * 100);
-  return pct > 0 ? `+${pct}%` : pct < 0 ? `−${-pct}%` : "0%";
-}

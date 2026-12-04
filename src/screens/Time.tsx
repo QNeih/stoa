@@ -3,7 +3,7 @@ import { GoalChips, RANGE_NAMES, RangeButtons, TotalLine, toggled, useChartPrefs
 import { Header } from "../components/Header";
 import { TimeChart, bucketLabel } from "../components/TimeChart";
 import { PALETTE, goalColor } from "../palette";
-import { rangesWithData, timeBuckets } from "../stats";
+import { timeBuckets, viewBuckets } from "../stats";
 import { useStoa } from "../state";
 import { formatDuration } from "../time";
 
@@ -25,9 +25,7 @@ export function sortRows<T extends { name: string; ms: number }>(rows: T[], sort
  */
 export function TimeScreen() {
   const { config, entries } = useStoa();
-  const available = rangesWithData(entries, new Date());
-  const { range: picked, setRange, hidden, setHidden } = useChartPrefs();
-  const range = available.includes(picked) ? picked : (available[0] ?? null);
+  const { range: view, setRange, hidden, setHidden } = useChartPrefs();
   const [selected, setSelected] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>({ key: "time", desc: true });
 
@@ -35,7 +33,9 @@ export function TimeScreen() {
     () => timeBuckets(config, entries, "year", new Date(), Infinity).reduce((n, b) => n + b.totalMs, 0),
     [config, entries],
   );
-  const buckets = useMemo(() => (range ? timeBuckets(config, entries, range, new Date()) : []), [config, entries, range]);
+  const { size, buckets } = useMemo(() => viewBuckets(config, entries, view, new Date()), [config, entries, view]);
+  // The bucket size behind the view; null without sessions.
+  const range = buckets.length ? size : null;
 
   const goals = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => buckets.some((b) => b.byGoal[g.id]));
   const shown = visibleGoals(goals, hidden);
@@ -60,11 +60,11 @@ export function TimeScreen() {
     <div>
       <Header title="Time" />
       {!range ? (
-        <p className="muted">Not enough time logged yet. A chart appears once your first session is from before today.</p>
+        <p className="muted">No time logged yet. A chart appears after your first session.</p>
       ) : (
         <>
           <TotalLine ms={total} />
-          <RangeButtons available={available} range={range} onPick={(r) => { setRange(r); setSelected(null); }} />
+          <RangeButtons range={view} onPick={(r) => { setRange(r); setSelected(null); }} />
           <div className="card">
             <TimeChart
               buckets={buckets} goals={shown} range={range} selected={selected} onSelect={(start) => setSelected(start === selected ? null : start)}
@@ -106,7 +106,7 @@ export function TimeScreen() {
           </section>
           <div className="sr-only">
           <table>
-            <caption>Minutes per goal by {range}</caption>
+            <caption>Minutes per goal by {range} ({RANGE_NAMES[view]})</caption>
             <thead>
               <tr><th>{RANGE_NAMES[range]}</th>{shown.map((g) => <th key={g.id}>{g.name}</th>)}<th>Total</th></tr>
             </thead>

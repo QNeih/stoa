@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { BarChart, type BarBucket } from "../components/BarChart";
+import { RangeButtons, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
 import { BackIcon } from "../components/Icons";
 import { Trend } from "../components/Trend";
 import { ItemMenu } from "../components/ItemMenu";
 import { goalStyle } from "../format";
 import { PALETTE, goalColor } from "../palette";
-import { goalStats, rangesWithData, timeBuckets, type Range } from "../stats";
+import { goalStats, viewBuckets, type Range } from "../stats";
 import { useStoa } from "../state";
 import { formatDuration, parseLocalDate } from "../time";
 import type { SubGoal } from "../types";
@@ -28,7 +29,7 @@ export function GoalDetail({ goalId }: { goalId: string }) {
   const { config, entries } = stoa;
   const goal = config.goals.find((g) => g.id === goalId);
   const [menu, setMenu] = useState<"goal" | SubGoal | null>(null);
-  const [picked, setPicked] = useState<Range>("week");
+  const { range: view, setRange } = useChartPrefs();
   const now = new Date();
 
   if (!goal) {
@@ -46,11 +47,9 @@ export function GoalDetail({ goalId }: { goalId: string }) {
   const stats = goalStats(config, entries, now).find((s) => s.goal === goal.id);
   const subGoalIds = new Set(subGoals.map((h) => h.id));
   const goalEntries = entries.filter((e) => subGoalIds.has(e.subGoal));
-  const ranges = rangesWithData(goalEntries, now);
-  const range = ranges.includes(picked) ? picked : ranges[0];
-  const buckets: BarBucket[] = range
-    ? timeBuckets(config, entries, range, now).map((b) => ({ label: bucketLabel(b.start, range), values: { goal: b.byGoal[goal.id] ?? 0 } }))
-    : [];
+  // The same views as Time and Goals (shared with them), over this goal's sessions only.
+  const { size: range, buckets: raw } = viewBuckets(config, goalEntries, view, now);
+  const buckets: BarBucket[] = raw.map((b) => ({ label: bucketLabel(b.start, range), values: { goal: b.byGoal[goal.id] ?? 0 } }));
 
   return (
     <div style={goalStyle(goal)}>
@@ -81,15 +80,9 @@ export function GoalDetail({ goalId }: { goalId: string }) {
 
           <section className="card">
             <h2>Time</h2>
-            {range ? (
+            {buckets.length ? (
               <>
-                <div className="actions" role="group" aria-label="Chart range">
-                  {ranges.map((r) => (
-                    <button key={r} aria-pressed={r === range} onClick={() => setPicked(r)}>
-                      {r[0].toUpperCase() + r.slice(1)}
-                    </button>
-                  ))}
-                </div>
+                <RangeButtons range={view} onPick={setRange} />
                 <BarChart
                   buckets={buckets}
                   series={[{ key: "goal", color: PALETTE[goalColor(goal)] }]}
@@ -98,7 +91,7 @@ export function GoalDetail({ goalId }: { goalId: string }) {
                 />
               </>
             ) : (
-              <p className="muted">Not enough time tracked to chart yet.</p>
+              <p className="muted">No time tracked on this goal yet.</p>
             )}
           </section>
 

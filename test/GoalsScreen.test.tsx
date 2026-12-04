@@ -119,50 +119,53 @@ describe("Goals tab", () => {
     });
   };
 
-  it("lists active goals by time this week and marks the ones without time in 7 days as neglected", async () => {
+  it("lists active goals by their total in the view and marks the ones without time in 7 days as neglected", async () => {
     await render();
-    expect(cards().map((c) => text(c, ".goal-title"))).toEqual(["Body", "Craft", "Mind"]);
-    expect(text(cards()[0], ".goal-week")).toContain("2h 00m");
-    // Craft: 1h today; all time adds 45m on Friday and the archived Draw's 30m.
-    expect(cards()[1].textContent).toContain("1h 00m");
-    expect(cards()[1].textContent).toContain("2h 15m all time");
+    // Week view, 26/10 to 23/11: Craft 2h 15m (45m Friday, the archived Draw's 30m, 1h today), Body 2h, Mind 20m.
+    expect(cards().map((c) => [text(c, ".goal-title"), text(c, ".goal-week")])).toEqual([
+      ["Craft", "2h 15m 26/10 – 23/11"],
+      ["Body", "2h 00m 26/10 – 23/11"],
+      ["Mind", "20m 26/10 – 23/11"],
+    ]);
+    expect(cards()[0].textContent).toContain("2h 15m all time");
     expect(cards().map((c) => !!c.querySelector(".neglected"))).toEqual([false, false, true]);
     expect(cards()[2].querySelector(".neglected")!.textContent).toBe("Neglected");
     // The archived goal is not a card but sits in the Archived section.
     expect(container.querySelector("section")!.textContent).toContain("Old");
   });
 
-  it("shows the trend against all of last week", async () => {
+  it("shows what this week added, with the trend against all of last week", async () => {
     await render();
-    // Body had nothing last week, so it is up by its whole week.
-    expect(cards()[0].querySelector(".trend.up")!.getAttribute("aria-label")).toBe("2h 00m more than last week");
+    expect(text(cards()[0], ".step")).toBe("+1h 00m this week");
     // Craft: 1h this Monday morning against all of last week (45m Friday, the archived Draw's 30m Sunday).
-    expect(cards()[1].querySelector(".trend.down")!.getAttribute("aria-label")).toBe("15m less than last week");
+    expect(cards()[0].querySelector(".trend.down")!.getAttribute("aria-label")).toBe("15m less than last week");
+    // Body had nothing last week, so it is up by its whole week.
+    expect(cards()[1].querySelector(".trend.up")!.getAttribute("aria-label")).toBe("2h 00m more than last week");
   });
 
   it("renames, recolours and archives a goal from the long-press menu", async () => {
     await render();
-    await longPress(cards()[1]);
+    await longPress(cards()[0]);
     expect(container.querySelector(".sheet")).not.toBeNull();
     await click(buttonByText("Cancel"));
     // The press that opened the menu does not open the detail.
-    await click(cards()[1]);
+    await click(cards()[0]);
     expect(location.hash).toBe("");
 
-    await longPress(cards()[1]);
+    await longPress(cards()[0]);
     await click(buttonByText("Rename"));
     typeName("Making");
     await click(buttonByText("Save"));
     expect(store.config.goals.find((g) => g.id === "craft")!.name).toBe("Making");
     expect(container.querySelector(".sheet")).toBeNull();
 
-    await longPress(cards()[1]);
+    await longPress(cards()[0]);
     await click(buttonByText("Change colour"));
     expect(container.querySelectorAll(".swatches .pick")).toHaveLength(8);
     await click(buttonByText("Sky"));
     expect(store.config.goals.find((g) => g.id === "craft")!.color).toBe("sky");
 
-    await longPress(cards()[1]);
+    await longPress(cards()[0]);
     await click(buttonByText("Archive"));
     expect(store.config.goals.find((g) => g.id === "craft")!.archived).toBe(true);
     expect(cards().map((c) => text(c, ".goal-title"))).toEqual(["Body", "Mind"]);
@@ -173,53 +176,52 @@ describe("Goals tab", () => {
     expect(cards()).toHaveLength(3);
   });
 
-  it("compares goals as lines, sharing the Time tab's controls, and hides goals with their chips", async () => {
+  it("compares goals as running totals, sharing the Time tab's controls, and hides goals with their chips", async () => {
     await render();
     const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".goal-chips .chip")];
     const ticks = () => [...container.querySelectorAll("svg > g:not(.bar) > text")].map((t) => t.textContent);
     expect(container.querySelector(".time-total")!.textContent).toContain("4h 35m");
+    expect([...container.querySelectorAll(".range-buttons button")].map((b) => b.textContent)).toEqual(["Day", "Week", "Month", "Year", "Max"]);
     expect(container.querySelector(".range-buttons button[aria-pressed=true]")!.textContent).toBe("Week");
     expect(chips().map((c) => c.textContent)).toEqual(["Mind", "Craft", "Body"]);
     expect(container.querySelectorAll(".goal-line")).toHaveLength(3);
-    // Body's 2h this week tops the axis; the change reads like a stock's.
+    // Each line starts at nothing and climbs: Craft's 2h 15m total tops the axis.
+    const craft = container.querySelectorAll(".goal-line")[1].getAttribute("points")!.split(" ");
+    expect(craft).toHaveLength(6);
     expect(ticks().at(-1)).toBe("3h");
-    expect(text(cards()[0], ".pct")).toBe("new");
-    expect(text(cards()[1], ".pct")).toBe("−20%");
-    // Hide Body (last in rank order).
-    await click(chips()[2]);
-    expect(chips()[2].getAttribute("aria-pressed")).toBe("false");
-    expect(container.querySelectorAll(".goal-line")).toHaveLength(2);
-    expect(cards().map((c) => text(c, ".goal-title"))).toEqual(["Craft", "Mind"]);
-    expect(ticks().at(-1)).toBe("1h 30m");
-    // The last goal shown stays.
+    // Hide Craft and Body: Mind's 20m sets the axis.
     await click(chips()[1]);
+    await click(chips()[2]);
+    expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(cards().map((c) => text(c, ".goal-title"))).toEqual(["Mind"]);
+    expect(ticks().at(-1)).toBe("30m");
+    // The last goal shown stays.
     await click(chips()[0]);
     expect(cards()).toHaveLength(1);
-    await click(chips()[2]);
+    await click(chips()[1]);
     expect(cards()).toHaveLength(2);
   });
 
-  it("shows a tapped period's time against the one before, and the current period again on a second tap", async () => {
+  it("shows the totals up to a tapped point, and the latest again on a second tap", async () => {
     await render();
     const points = () => [...container.querySelectorAll<SVGGElement>("svg .bar")];
-    expect(container.querySelector(".readout-head")!.textContent).toBe("This weekvs last week");
-    // Last week: Craft 1h 15m (45m Friday, 30m on the archived Draw), Body nothing.
+    const head = () => container.querySelector(".readout-head")!.textContent;
+    expect(head()).toBe("26/10 – 23/11added this week");
     await click(points().at(-2)!);
-    expect(container.querySelector(".readout-head")!.textContent).toBe("16/11vs 9/11");
+    expect(head()).toBe("26/10 – 16/11added 16/11");
     expect(cards().map((c) => [text(c, ".goal-title"), text(c, ".goal-week")])).toEqual([
-      ["Craft", "1h 15m 16/11"],
-      // Ties keep rank order.
-      ["Mind", "0m 16/11"],
-      ["Body", "0m 16/11"],
+      ["Craft", "1h 15m 26/10 – 16/11"],
+      ["Mind", "20m 26/10 – 16/11"],
+      ["Body", "0m 26/10 – 16/11"],
     ]);
     await click(points().at(-2)!);
-    expect(container.querySelector(".readout-head")!.textContent).toBe("This weekvs last week");
+    expect(head()).toBe("26/10 – 23/11added this week");
   });
 
   it("opens the goal detail on a tap", async () => {
     await render();
     await click(cards()[0]);
-    expect(location.hash).toBe("#/goals/body");
+    expect(location.hash).toBe("#/goals/craft");
   });
 
   it("shows time per sub-goal and restores archived sub-goals", async () => {
