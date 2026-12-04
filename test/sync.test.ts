@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AuthError } from "../src/googleAuth";
 import { dayOf } from "../src/logs";
-import { SheetsApi, TABS, configFromRows, type Cell, type Tab } from "../src/sheets";
+import { SheetsApi, TABS, configFromRows, resultsFromRows, type Cell, type Tab } from "../src/sheets";
 import { restore, rollUp, type SyncStore } from "../src/sync";
 import type { Config, LogEntry, Plan, ResultCheck, StoredEntry } from "../src/types";
 
@@ -257,6 +257,17 @@ describe("Stoa sheet", () => {
     expect(r.plan).toEqual({ date: "2026-11-22", items: [{ subGoal: "gym", task: "Legs" }] });
     expect(m.config().subGoals.map((h) => h.id)).toEqual(["gym"]);
     expect(m.config().results[0]).toMatchObject({ id: "r1", subGoal: "gym" });
+  });
+
+  it("reads routines with their interval, daily when every_days is empty or below 1", () => {
+    const row = (id: string, type: string, every_days: string) => ({ id, sub_goal: "gym", name: id, type, min_minutes: "", archived: "FALSE", every_days });
+    const results = resultsFromRows([row("a", "Routine", "7"), row("b", "routine", ""), row("c", "routine", "0"), row("d", "habit", "3")]);
+    expect(results.map((r) => [r.id, r.type, r.every_days])).toEqual([
+      ["a", "routine", 7],
+      ["b", "routine", 1],
+      ["c", "routine", 1],
+      ["d", "manual", 3],
+    ]);
   });
 
   it("writes no header cells when every tab is up to date", async () => {
@@ -521,9 +532,9 @@ describe("results", () => {
     const m = memStore(empty);
     await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
     expect(m.config().results).toEqual([
-      { id: "r1", subGoal: "gym", name: "Ran 5k", type: "manual", min_minutes: 30, archived: false },
-      { id: "r2", subGoal: "gym", name: "Trained", type: "auto", min_minutes: 30, archived: false },
-      { id: "r3", subGoal: "read", name: "Read a book", type: "auto", min_minutes: 45, archived: true },
+      { id: "r1", subGoal: "gym", name: "Ran 5k", type: "manual", min_minutes: 30, every_days: 1, archived: false },
+      { id: "r2", subGoal: "gym", name: "Trained", type: "auto", min_minutes: 30, every_days: 1, archived: false },
+      { id: "r3", subGoal: "read", name: "Read a book", type: "auto", min_minutes: 45, every_days: 1, archived: true },
     ]);
   });
 
@@ -533,17 +544,17 @@ describe("results", () => {
       ...empty,
       goals: [{ id: "g", name: "G", rank: 1, archived: false, color: "" }],
       results: [
-        { id: "r1", subGoal: "gym", name: "Ran 10k", type: "manual", min_minutes: 30, archived: true },
-        { id: "gone", subGoal: "gym", name: "Removed in the sheet", type: "manual", min_minutes: 30, archived: false },
+        { id: "r1", subGoal: "gym", name: "Ran 10k", type: "manual", min_minutes: 30, every_days: 1, archived: true },
+        { id: "gone", subGoal: "gym", name: "Removed in the sheet", type: "manual", min_minutes: 30, every_days: 1, archived: false },
       ],
     };
     const m = memStore(local, true);
     const r = await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
     expect(r.errors).toEqual([]);
     expect(g.rows("results")).toEqual([
-      ["r1", "gym", "Ran 10k", "manual", "", "TRUE"],
-      ["r2", "gym", "Trained", "auto", "", "FALSE"],
-      ["r3", "read", "Read a book", "auto", "45", "TRUE"],
+      ["r1", "gym", "Ran 10k", "manual", "", "TRUE", ""],
+      ["r2", "gym", "Trained", "auto", "", "FALSE", ""],
+      ["r3", "read", "Read a book", "auto", "45", "TRUE", ""],
     ]);
     expect(m.config().results.map((x) => [x.id, x.name, x.archived])).toEqual([
       ["r1", "Ran 10k", true],

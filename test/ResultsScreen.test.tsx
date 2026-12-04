@@ -63,11 +63,11 @@ const config: Config = {
     { id: "chess", goal: "old", name: "Chess", archived: false, created: "" },
   ],
   results: [
-    { id: "5k", subGoal: "run", name: "Ran 5k", type: "manual", min_minutes: 30, archived: false },
-    { id: "pb", subGoal: "run", name: "Personal best", type: "manual", min_minutes: 30, archived: false },
-    { id: "trained", subGoal: "gym", name: "Trained", type: "auto", min_minutes: 30, archived: false },
-    { id: "marathon", subGoal: "run", name: "Marathon", type: "manual", min_minutes: 30, archived: true },
-    { id: "rated", subGoal: "chess", name: "Rated 1500", type: "manual", min_minutes: 30, archived: false },
+    { id: "5k", subGoal: "run", name: "Ran 5k", type: "manual", min_minutes: 30, every_days: 1, archived: false },
+    { id: "pb", subGoal: "run", name: "Personal best", type: "manual", min_minutes: 30, every_days: 1, archived: false },
+    { id: "trained", subGoal: "gym", name: "Trained", type: "auto", min_minutes: 30, every_days: 1, archived: false },
+    { id: "marathon", subGoal: "run", name: "Marathon", type: "manual", min_minutes: 30, every_days: 1, archived: true },
+    { id: "rated", subGoal: "chess", name: "Rated 1500", type: "manual", min_minutes: 30, every_days: 1, archived: false },
   ],
 };
 
@@ -185,6 +185,49 @@ describe("Results", () => {
       expect(store.checks).toHaveLength(1);
       expect(store.checks[0].removed_at).toBe(at("23", "10:00"));
       expect(store.dirty).toEqual(new Set(["2026-11-21"]));
+    });
+  });
+
+  describe("routines", () => {
+    const withRoutines = (): FakeStore => {
+      const s = seeded();
+      s.config = {
+        ...config,
+        results: [
+          ...config.results,
+          { id: "pills", subGoal: "gym", name: "Supplements", type: "routine", min_minutes: 30, every_days: 1, archived: false },
+          { id: "water", subGoal: "run", name: "Water plants", type: "routine", min_minutes: 30, every_days: 7, archived: false },
+        ],
+      };
+      s.checks.push({ id: 2, uid: "c2", result: "water", day: "2026-11-20", checked_at: at("20", "08:00"), note: "", minutes_since_last: 0, removed_at: "" });
+      return s;
+    };
+
+    it("show a due routine with its interval and check it in one tap, without a note", async () => {
+      await render(withRoutines());
+      const row = openRow("Supplements");
+      expect(row.textContent).toContain("Daily");
+      expect(openRows().some((r) => r.textContent?.includes("Water plants"))).toBe(false);
+      await tap(row.querySelector("input")!);
+      expect(store.checks.at(-1)).toMatchObject({ result: "pills", day: "2026-11-23", note: "", removed_at: "" });
+      expect(openRows().some((r) => r.textContent?.includes("Supplements"))).toBe(false);
+      expect(text(doneRows().map((r) => r.querySelector(".result-name")!))).toContain("Supplements");
+    });
+
+    it("come back once their interval has passed, and reopen when the last check is undone", async () => {
+      vi.setSystemTime(new Date(at("27", "10:00")));
+      await render(withRoutines());
+      expect(openRow("Water plants").textContent).toContain("Every 7 days");
+      await act(() => stoa.checkResult("water"));
+      expect(openRows().some((r) => r.textContent?.includes("Water plants"))).toBe(false);
+      await act(() => stoa.uncheckResult(store.checks.at(-1)!.uid));
+      expect(openRow("Water plants")).toBeTruthy();
+    });
+
+    it("offer no Add another on their done entries", async () => {
+      await render(withRoutines());
+      const done = doneRows().find((r) => r.querySelector(".result-name")?.textContent === "Water plants")!;
+      expect(done.textContent).not.toContain("Add another");
     });
   });
 
