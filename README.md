@@ -7,8 +7,8 @@ It is an installable offline web app (PWA): React and TypeScript, IndexedDB, and
 
 - **Today**: today's list of sub-goals from the Stoa sheet as cards in row order, each with its goal colour, and the time spent today at the top.
   Until the check-in writes a list for today, the latest earlier list carries over ("From yesterday's list"), without archived
-  sub-goals and without sub-goals whose results are all met (every result manual and checked; an automatic result or a routine
-  counts again, so its sub-goal stays). Moving a card or adding one makes the carried list today's.
+  sub-goals and without sub-goals whose results are all met (every result manual and checked; a routine counts again, so its
+  sub-goal stays, and so does a sub-goal without results). Moving a card or adding one makes the carried list today's.
   Drag a card's handle to reorder. Play starts a timer; one timer at a time, so starting another ends the running one as a session.
   Pause ends the session; a note can be added later in Log. The running card stands out and counts today's time on its sub-goal.
   Forgot to start? Change the running timer's start (up to 24 hours back). The timer survives closing the app; after 4 hours a
@@ -19,11 +19,11 @@ It is an installable offline web app (PWA): React and TypeScript, IndexedDB, and
   A manual result is checked once: it then stays done and does not reopen on a later day. Unchecking its check reopens it.
   A routine (e.g. supplements daily, water the plants every 7 days) shows while it is due, with "Daily" or "Every N days";
   one tap on its checkbox checks it, no note. It is due again N days after its last check, so a late tick moves the next due day.
-  An automatic result shows today's progress toward its minimum instead. Below, the done list shows each day a result was done
+  Below, the done list shows each day a result was done
   for 7 days after that day (older entries drop out of the list; the sheet keeps them): manual and routine checks with their note can be unchecked,
   and "Add another" (manual only) records a further check of the same result with its own note (for example "Job applied" three times).
-  Automatic days follow the sessions (pen, "Log"). Entries of the same result and note share one card; the newest shows, "N more" expands the rest.
-- **Goals**: cards by time this week, with a trend arrow against all of last week, the all-time total and a "Neglected" marker after 7 days without time. Tap a card for the goal: a time chart (day, week, month, year), time per sub-goal and each automatic result's total. Long-press a card (or use the menu on the goal) to rename, change colour or archive; archived goals and sub-goals are hidden, still counted, and restorable. Goals and sub-goals come from the daily check-in, not the app.
+  Entries of the same result and note share one card; the newest shows, "N more" expands the rest.
+- **Goals**: cards by time this week, with a trend arrow against all of last week, the all-time total and a "Neglected" marker after 7 days without time. Tap a card for the goal: a time chart (day, week, month, year), time per sub-goal. Long-press a card (or use the menu on the goal) to rename, change colour or archive; archived goals and sub-goals are hidden, still counted, and restorable. Goals and sub-goals come from the daily check-in, not the app.
 - **Log**: fix sessions. The past week shows by day; scrolling down loads a week more at a time.
   Tap a session to edit it (note included); a long press or "…" opens Edit and Delete. Delete acts at once, with Undo.
   Quick input at the top reads one line, e.g. "45m gym yesterday", "1h30 job search 14:00", "gym 9:00-10:15 friday" or
@@ -61,11 +61,11 @@ Sub-goals were once called habits: opening an older sheet renames its `habits` t
 - `goals`: id, name, rank, archived, color (one of eight palette keys; empty picks one from the id).
   `sub_goals`: id, goal, name, archived, created (local date; empty means older than any session).
   The app reads them, and writes them back after a change on the phone. An empty sheet takes the phone's config.
-- `results`: id, sub_goal, name, type (`manual`, `auto` or `routine`), min_minutes (auto only; empty means 30), archived,
+- `results`: id, sub_goal, name, type (`manual` or `routine`), min_minutes (retired), archived,
   every_days (routine only; empty means 1, daily).
   Created by the daily check-in, never by the app; the app only renames and archives them, merged by id.
-  An automatic result is done on every day with at least min_minutes of sessions on its sub-goal; that is
-  worked out on the phone and never stored. A routine is due when it has no standing check from the last
+  Automatic results (type `auto`, done on days with at least min_minutes of sessions) are retired: such rows stay
+  in the sheet but are not read, since the Time tab already shows session time. A routine is due when it has no standing check from the last
   every_days days (counted from its latest check's day).
 - `result_checks`: id, result, day, checked_at, note, minutes_since_last, removed_at. Written by the app when a
   manual result or routine is checked; unchecking fills `removed_at` and keeps the row. A roll-up replaces the rows of each

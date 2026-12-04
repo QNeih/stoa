@@ -10,6 +10,8 @@ import type { Config, LogEntry, Plan, Result, ResultCheck, StoredEntry } from ".
  * Counters are retired: the `counters` tab and the `counter` and `delta` columns of `logs` stay for
  * old rows, which the app neither reads nor removes. Time planning is retired too: older sheets keep a
  * `minutes` column on `plans` (see `RETIRED_COLUMNS`) and a `plan_days` tab, which the app ignores.
+ * Automatic results are retired: `results` rows of type `auto` and the `min_minutes` column stay for
+ * old rows, which the app neither reads nor removes.
  * Sub-goals were once habits: an older sheet's `habits` tab and `habit` columns are renamed on open.
  */
 export const TABS = {
@@ -232,24 +234,23 @@ const num = (s: string | undefined, fallback = 0) => {
 /** A row id for a new log entry or result check. */
 export const newUid = () => crypto.randomUUID();
 
-/** Minutes a day needs for an automatic result whose `min_minutes` cell is empty. */
-export const DEFAULT_MIN_MINUTES = 30;
-
 /** Days between a routine's checks whose `every_days` cell is empty or below 1. */
 export const DEFAULT_EVERY_DAYS = 1;
 
-const RESULT_TYPES = ["auto", "routine"] as const;
+/** The retired type of automatic results: rows of it are left in the sheet but no longer read. */
+const RETIRED_TYPE = "auto";
 
-/** The `results` rows with an id; any type other than `auto` or `routine` counts as manual. */
+const resultType = (r: Row) => (r.type ?? "").trim().toLowerCase();
+
+/** The `results` rows with an id, without retired automatic results; any type other than `routine` counts as manual. */
 export function resultsFromRows(rows: Row[]): Result[] {
   return rows
-    .filter((r) => r.id?.trim())
+    .filter((r) => r.id?.trim() && resultType(r) !== RETIRED_TYPE)
     .map((r) => ({
       id: r.id.trim(),
       subGoal: r.sub_goal ?? "",
       name: r.name ?? "",
-      type: RESULT_TYPES.find((t) => t === (r.type ?? "").trim().toLowerCase()) ?? "manual",
-      min_minutes: num(r.min_minutes, DEFAULT_MIN_MINUTES),
+      type: resultType(r) === "routine" ? "routine" : "manual",
       every_days: Math.max(DEFAULT_EVERY_DAYS, Math.floor(num(r.every_days, DEFAULT_EVERY_DAYS))),
       archived: isTrue(r.archived),
     }));

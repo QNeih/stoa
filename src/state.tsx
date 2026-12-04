@@ -288,7 +288,7 @@ export function useStoaState(store: Store, initial: StoaData) {
     const { config, checks, entries, timer } = dataRef.current;
     const result = config.results.find((r) => r.id === resultId);
     const subGoal = config.subGoals.find((h) => h.id === result?.subGoal);
-    if (!result || result.type === "auto" || !subGoal) return;
+    if (!result || !subGoal) return;
     const now = new Date();
     const day = localDate(now);
     const tracked = timer ? [...entries, timerSession(timer, now)] : entries;

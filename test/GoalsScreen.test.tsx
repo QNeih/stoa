@@ -56,7 +56,7 @@ const config: Config = {
     { id: "draw", goal: "craft", name: "Draw", archived: true, created: "" },
     { id: "walk", goal: "body", name: "Walk", archived: false, created: "" },
   ],
-  results: [{ id: "read30", subGoal: "read", name: "Read 30 minutes", type: "auto", min_minutes: 30, every_days: 1, archived: false }],
+  results: [],
 };
 
 const entries = (): StoredEntry[] => [
@@ -179,7 +179,7 @@ describe("Goals tab", () => {
     expect(location.hash).toBe("#/goals/body");
   });
 
-  it("shows time per sub-goal and each automatic result's total, and restores archived sub-goals", async () => {
+  it("shows time per sub-goal and restores archived sub-goals", async () => {
     await render("craft");
     const rows = () => [...container.querySelectorAll(".sub-goal-row")];
     expect(rows().map((r) => text(r, "strong"))).toEqual(["Read", "Write"]);
@@ -188,8 +188,6 @@ describe("Goals tab", () => {
     // The same trend as on the card, and a back link to the list.
     expect(container.querySelector(".trend.down")!.getAttribute("aria-label")).toBe("15m less than last week");
     expect(container.querySelector("a.back")!.getAttribute("href")).toBe("#/goals");
-    // Both days had 30 minutes or more on Read: 1h + 45m over 2 days.
-    expect(text(rows()[0], ".auto-result")).toBe("Read 30 minutes: 1h 45m over 2 days");
     // The archived Draw is out of the list, but its 30m stays in the goal total.
     expect(container.textContent).toContain("2h 15m all time");
     expect(container.textContent).toContain("Archived sub-goals");

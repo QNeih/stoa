@@ -1,12 +1,11 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { Header } from "../components/Header";
-import { ChevronIcon, PenIcon } from "../components/Icons";
+import { ChevronIcon } from "../components/Icons";
 import { activeGoals } from "../format";
 import { PALETTE, goalColor } from "../palette";
 import { doneResults, inDoneWindow, openResults, type DoneResult } from "../results";
 import { useStoa } from "../state";
-import { daysBetween, formatDuration, localDate, parseLocalDate } from "../time";
-import { msToday } from "../today";
+import { daysBetween, localDate, parseLocalDate } from "../time";
 import type { Config, Goal, Result } from "../types";
 
 /** Results that show: not archived, on a sub-goal that is not archived, of a goal that is not archived. */
@@ -62,11 +61,10 @@ const everyText = (days: number) => (days === 1 ? "Daily" : `Every ${days} days`
 /**
  * The one place where results are checked and unchecked. Open results come first: manual ones with a
  * checkbox (checking offers an optional note), routines that are due with a checkbox that checks in one
- * tap, automatic ones with today's progress toward their minimum. The done list below holds the last
- * 7 days of standing checks (manual ones with "Add another") and of days automatic results were reached.
+ * tap. The done list below holds the last 7 days of standing checks (manual ones with "Add another").
  */
 export function ResultsScreen() {
-  const { config, checks, entries, timer, checkResult, uncheckResult } = useStoa();
+  const { config, checks, checkResult, uncheckResult } = useStoa();
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const now = new Date();
@@ -74,8 +72,8 @@ export function ResultsScreen() {
 
   const results = visibleResults(config);
   const byId = new Map(results.map((r) => [r.id, r]));
-  const open = openResults(results, checks, entries, today);
-  const shownDone = doneResults(results, checks, entries)
+  const open = openResults(results, checks, today);
+  const shownDone = doneResults(results, checks)
     .filter((d) => inDoneWindow(d.day, today))
     .reverse();
 
@@ -110,17 +108,6 @@ export function ResultsScreen() {
   );
 
   const openRow = (r: Result) => {
-    if (r.type === "auto") {
-      const minutes = Math.floor(msToday(entries, timer, now, r.subGoal) / 60_000);
-      return (
-        <li key={r.id} className="result auto">
-          <span className="result-name">{r.name}</span>
-          <span className="muted small">
-            {minutes} / {r.min_minutes} min today
-          </span>
-        </li>
-      );
-    }
     if (r.type === "routine") {
       return (
         <li key={r.id} className="result routine">
@@ -148,26 +135,6 @@ export function ResultsScreen() {
   const doneEntry = (d: DoneResult, compact: boolean) => {
     const r = byId.get(d.result)!;
     const when = dayText(d.day, today);
-    if (d.type === "auto") {
-      return (
-        <div key={`auto-${d.day}`} className="done-entry auto">
-          {!compact && (
-            <span className="tick" aria-hidden="true">
-              ✓
-            </span>
-          )}
-          <div className="result-body">
-            {!compact && <span className="result-name">{r.name}</span>}
-            <div className="muted small">
-              {when} · {formatDuration(d.ms)} ·{" "}
-              <a className="edit-log" href="#/log" aria-label={`Edit ${when.toLowerCase()} in Log`}>
-                <PenIcon />Log
-              </a>
-            </div>
-          </div>
-        </div>
-      );
-    }
     return (
       <div key={d.check.uid} className="done-entry">
         <label className="check">
@@ -221,7 +188,7 @@ export function ResultsScreen() {
 }
 
 /** Done entries of the same result and note share a card. */
-const groupKey = (d: DoneResult) => `${d.result}\u0000${d.type === "auto" ? "" : d.check.note}`;
+const groupKey = (d: DoneResult) => `${d.result}\u0000${d.check.note}`;
 
 /** `done` (newest first) grouped by result and note, each group newest first, in the order of its newest entry. */
 function doneGroups(done: DoneResult[]): DoneResult[][] {
@@ -238,7 +205,7 @@ function DoneCard({ entries, render }: { entries: DoneResult[]; render: (d: Done
   const [open, setOpen] = useState(false);
   const [first, ...rest] = entries;
   return (
-    <li className={["result done", first.type === "auto" && "auto", rest.length > 0 && "has-more"].filter(Boolean).join(" ")}>
+    <li className={["result done", rest.length > 0 && "has-more"].filter(Boolean).join(" ")}>
       {render(first, false)}
       {rest.length > 0 && (
         <>

@@ -1,26 +1,7 @@
-// Results of sub-goals: automatic results derived from session time, when a routine is due, the time
-// behind a check, and the done list. Everything here is derived on read, so edits to sessions show at once.
-import { daysBetween, parseLocalDate, splitByDay } from "./time";
+// Results of sub-goals: when a routine is due, the time behind a check, and the done list.
+// Everything here is derived on read, so edits to sessions show at once.
+import { daysBetween, parseLocalDate } from "./time";
 import type { SubGoal, LogEntry, Result, ResultCheck } from "./types";
-
-/** Session time per local day on one sub-goal, split at local midnight. */
-export function msByDay(entries: LogEntry[], subGoal: string): Map<string, number> {
-  const out = new Map<string, number>();
-  for (const s of entries) {
-    if (s.subGoal !== subGoal) continue;
-    for (const p of splitByDay(new Date(s.start), new Date(s.end))) out.set(p.day, (out.get(p.day) ?? 0) + p.ms);
-  }
-  return out;
-}
-
-/** Days, oldest first, on which an automatic result is done: at least `min_minutes` of sessions on its sub-goal. */
-export function autoDoneDays(result: Result, entries: LogEntry[]): string[] {
-  if (result.type !== "auto") return [];
-  return [...msByDay(entries, result.subGoal)]
-    .filter(([, ms]) => ms > 0 && ms >= result.min_minutes * 60_000)
-    .map(([day]) => day)
-    .sort();
-}
 
 /**
  * Whole minutes of sessions on a sub-goal from `since` until `until`. Without `since` it counts from
@@ -98,49 +79,29 @@ export function routineDue(result: Result, checks: ResultCheck[], today: string)
 }
 
 /**
- * Results still open on `today`: a manual result until it has a standing check (of any day), an
- * automatic result until it reached its minimum today, a routine while it is due (`routineDue`).
+ * Results still open on `today`: a manual result until it has a standing check (of any day), a
+ * routine while it is due (`routineDue`).
  */
-export function openResults(results: Result[], checks: ResultCheck[], entries: LogEntry[], today: string): Result[] {
-  return results.filter((r) =>
-    r.type === "manual"
-      ? !standingChecks(checks, r.id).length
-      : r.type === "routine"
-        ? routineDue(r, checks, today)
-        : !autoDoneDays(r, entries).includes(today),
-  );
+export function openResults(results: Result[], checks: ResultCheck[], today: string): Result[] {
+  return results.filter((r) => (r.type === "routine" ? routineDue(r, checks, today) : !standingChecks(checks, r.id).length));
 }
 
-/** One done result on one day. */
-export type DoneResult =
-  | { type: "manual" | "routine"; result: string; day: string; check: ResultCheck }
-  | { type: "auto"; result: string; day: string; /** Session time on the sub-goal that day. */ ms: number };
+/** One done result on one day: a standing check of a manual result or routine. */
+export type DoneResult = { type: "manual" | "routine"; result: string; day: string; check: ResultCheck };
 
 /**
- * Every done result: standing checks of manual results and routines plus the derived days of automatic results.
- * Sorted by day, then in the order of `results`, then by check time. Checks of unknown or automatic results are left out.
+ * Every done result: the standing checks of manual results and routines, sorted by day, then in the
+ * order of `results`, then by check time. Checks of unknown results are left out.
  */
-export function doneResults(results: Result[], checks: ResultCheck[], entries: LogEntry[]): DoneResult[] {
+export function doneResults(results: Result[], checks: ResultCheck[]): DoneResult[] {
   const order = new Map(results.map((r, i) => [r.id, i]));
   const out: DoneResult[] = [];
   for (const c of checks) {
     const r = results.find((x) => x.id === c.result);
-    if (r && r.type !== "auto" && !c.removed_at) out.push({ type: r.type, result: r.id, day: c.day, check: c });
+    if (r && !c.removed_at) out.push({ type: r.type, result: r.id, day: c.day, check: c });
   }
-  for (const r of results) {
-    if (r.type !== "auto") continue;
-    const byDay = msByDay(entries, r.subGoal);
-    for (const day of autoDoneDays(r, entries)) out.push({ type: "auto", result: r.id, day, ms: byDay.get(day)! });
-  }
-  const checkedAt = (d: DoneResult) => (d.type === "auto" ? "" : d.check.checked_at);
   return out.sort(
-    (a, b) => a.day.localeCompare(b.day) || order.get(a.result)! - order.get(b.result)! || checkedAt(a).localeCompare(checkedAt(b)),
+    (a, b) =>
+      a.day.localeCompare(b.day) || order.get(a.result)! - order.get(b.result)! || a.check.checked_at.localeCompare(b.check.checked_at),
   );
-}
-
-/** Session time on the days an automatic result was done, and how many days that was. */
-export function autoResultTotals(result: Result, entries: LogEntry[]): { ms: number; days: number } {
-  const byDay = msByDay(entries, result.subGoal);
-  const days = autoDoneDays(result, entries);
-  return { ms: days.reduce((n, d) => n + byDay.get(d)!, 0), days: days.length };
 }

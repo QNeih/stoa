@@ -63,15 +63,15 @@ const config: Config = {
     { id: "chess", goal: "old", name: "Chess", archived: false, created: "" },
   ],
   results: [
-    { id: "5k", subGoal: "run", name: "Ran 5k", type: "manual", min_minutes: 30, every_days: 1, archived: false },
-    { id: "pb", subGoal: "run", name: "Personal best", type: "manual", min_minutes: 30, every_days: 1, archived: false },
-    { id: "trained", subGoal: "gym", name: "Trained", type: "auto", min_minutes: 30, every_days: 1, archived: false },
-    { id: "marathon", subGoal: "run", name: "Marathon", type: "manual", min_minutes: 30, every_days: 1, archived: true },
-    { id: "rated", subGoal: "chess", name: "Rated 1500", type: "manual", min_minutes: 30, every_days: 1, archived: false },
+    { id: "5k", subGoal: "run", name: "Ran 5k", type: "manual", every_days: 1, archived: false },
+    { id: "pb", subGoal: "run", name: "Personal best", type: "manual", every_days: 1, archived: false },
+    { id: "trained", subGoal: "gym", name: "Trained", type: "manual", every_days: 1, archived: false },
+    { id: "marathon", subGoal: "run", name: "Marathon", type: "manual", every_days: 1, archived: true },
+    { id: "rated", subGoal: "chess", name: "Rated 1500", type: "manual", every_days: 1, archived: false },
   ],
 };
 
-/** A store on 23 Nov: Personal best checked on the 21st (done, so not open), gym 40 minutes yesterday and 12 so far today. */
+/** A store on 23 Nov: Personal best checked on the 21st (done, so not open), Trained not checked yet. */
 function seeded(timer: RunningTimer | null = null): FakeStore {
   const s = new FakeStore(
     config,
@@ -168,12 +168,11 @@ describe("Results", () => {
       expect(store.checks[0]).toMatchObject({ note: "", minutes_since_last: 30 + 20 + 10 });
     });
 
-    it("add a further check of a result already checked, and never check an automatic result", async () => {
+    it("add a further check of a result already checked", async () => {
       await render(seeded());
       await act(() => stoa.checkResult("5k"));
       vi.setSystemTime(new Date(at("23", "10:30")));
       await act(() => stoa.checkResult("5k", "again"));
-      await act(() => stoa.checkResult("trained"));
       expect(store.checks.map((c) => c.result)).toEqual(["pb", "5k", "5k"]);
       // Counted from the previous check on the sub-goal, not from Personal best.
       expect(store.checks.at(-1)).toMatchObject({ note: "again", minutes_since_last: 0 });
@@ -195,8 +194,8 @@ describe("Results", () => {
         ...config,
         results: [
           ...config.results,
-          { id: "pills", subGoal: "gym", name: "Supplements", type: "routine", min_minutes: 30, every_days: 1, archived: false },
-          { id: "water", subGoal: "run", name: "Water plants", type: "routine", min_minutes: 30, every_days: 7, archived: false },
+          { id: "pills", subGoal: "gym", name: "Supplements", type: "routine", every_days: 1, archived: false },
+          { id: "water", subGoal: "run", name: "Water plants", type: "routine", every_days: 7, archived: false },
         ],
       };
       s.checks.push({ id: 2, uid: "c2", result: "water", day: "2026-11-20", checked_at: at("20", "08:00"), note: "", minutes_since_last: 0, removed_at: "" });
@@ -235,17 +234,10 @@ describe("Results", () => {
     it("groups open and done results by goal and sub-goal and hides archived ones", async () => {
       await render(seeded());
       expect(text(container.querySelectorAll(".goal-headline"))).toEqual(["Body", "Body"]);
-      expect(text(container.querySelectorAll(".divider"))).toEqual(["Run", "Gym", "Run", "Gym"]);
+      expect(text(container.querySelectorAll(".divider"))).toEqual(["Run", "Gym", "Run"]);
       expect(text(openRows().map((r) => r.querySelector(".result-name")!))).toEqual(["Ran 5k", "Trained"]);
       expect(container.textContent).not.toContain("Marathon");
       expect(container.textContent).not.toContain("Rated 1500");
-    });
-
-    it("shows an open automatic result with today's progress and no checkbox", async () => {
-      await render(seeded());
-      const trained = openRow("Trained");
-      expect(trained.textContent).toContain("12 / 30 min today");
-      expect(trained.querySelector("input")).toBeNull();
     });
 
     it("keeps a manual result done and off the open list on later days", async () => {
@@ -255,34 +247,33 @@ describe("Results", () => {
       expect(openRow("Ran 5k")).toBeUndefined();
       expect(openRow("Personal best")).toBeUndefined();
       // The check of the 1st is past the 7-day window: not listed, still done.
-      expect(text(doneRows().map((r) => r.querySelector(".result-name")!))).toEqual(["Personal best", "Trained"]);
+      expect(text(doneRows().map((r) => r.querySelector(".result-name")!))).toEqual(["Personal best"]);
     });
 
-    it("drops entries 8 days after their day, manual and automatic", async () => {
+    it("drops entries 8 days after their day, and shares a card between checks with the same note", async () => {
       const s = seeded();
-      s.entries.push(session(5, "gym", "14", "18:00", "18:40"), session(6, "gym", "16", "18:00", "18:40"));
+      const pb = (id: number, day: string) =>
+        s.checks.push({ id, uid: `c${id}`, result: "pb", day: `2026-11-${day}`, checked_at: at(day, "09:00"), note: "felt easy", minutes_since_last: 0, removed_at: "" });
+      pb(2, "14");
+      pb(3, "16");
       await render(s);
-      // Both days of Trained share one card; the older one shows when it is expanded.
-      const trained = doneRows().filter((r) => r.textContent!.includes("Trained"));
-      expect(trained).toHaveLength(1);
-      const more = trained[0].querySelector<HTMLButtonElement>(".more-toggle")!;
+      // The 16th and the 21st share one card; the 14th is past the window.
+      const rows = doneRows();
+      expect(rows).toHaveLength(1);
+      const more = rows[0].querySelector<HTMLButtonElement>(".more-toggle")!;
       expect(more.getAttribute("aria-label")).toBe("Show 1 more");
       await tap(more);
       expect(more.getAttribute("aria-expanded")).toBe("true");
-      expect(trained[0].querySelectorAll(".done-entry")).toHaveLength(2);
+      expect(rows[0].querySelectorAll(".done-entry")).toHaveLength(2);
     });
 
-    it("lists done entries with their day: manual ones with the note and a checkbox, automatic ones pointing to Log", async () => {
+    it("lists done entries with their day, the note and a checkbox", async () => {
       await render(seeded());
-      const [pb, trained] = doneRows();
+      const [pb] = doneRows();
       expect(pb.textContent).toContain("Personal best");
       expect(pb.textContent).toContain("21");
       expect(pb.querySelector(".note")!.textContent).toBe("felt easy");
       expect(pb.querySelector<HTMLInputElement>("input")!.checked).toBe(true);
-      expect(trained.textContent).toContain("Yesterday · 40m · Log");
-      expect(trained.querySelector("a")!.getAttribute("aria-label")).toBe("Edit yesterday in Log");
-      expect(trained.querySelector("input")).toBeNull();
-      expect(trained.querySelector("a")!.getAttribute("href")).toBe("#/log");
     });
 
     it("checks a result with a note from the inline sheet, which moves it to the done list", async () => {

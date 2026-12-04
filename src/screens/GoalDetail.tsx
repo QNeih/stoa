@@ -6,7 +6,6 @@ import { Trend } from "../components/Trend";
 import { ItemMenu } from "../components/ItemMenu";
 import { goalStyle } from "../format";
 import { PALETTE, goalColor } from "../palette";
-import { autoResultTotals } from "../results";
 import { goalStats, rangesWithData, timeBuckets, type Range } from "../stats";
 import { useStoa } from "../state";
 import { formatDuration, parseLocalDate } from "../time";
@@ -23,7 +22,7 @@ function bucketLabel(start: string, range: Range): string {
 
 const hours = (ms: number) => formatDuration(ms);
 
-/** One goal: its time chart, the time per sub-goal (with automatic results) and the archived sub-goals. */
+/** One goal: its time chart, the time per sub-goal and the archived sub-goals. */
 export function GoalDetail({ goalId }: { goalId: string }) {
   const stoa = useStoa();
   const { config, entries } = stoa;
@@ -109,7 +108,6 @@ export function GoalDetail({ goalId }: { goalId: string }) {
               .filter((s) => !subGoals.find((h) => h.id === s.subGoal)!.archived)
               .map((s) => {
                 const subGoal = subGoals.find((h) => h.id === s.subGoal)!;
-                const autos = config.results.filter((r) => r.subGoal === subGoal.id && r.type === "auto" && !r.archived);
                 return (
                   <li key={subGoal.id} className="sub-goal-row">
                     <div className="row">
@@ -121,14 +119,6 @@ export function GoalDetail({ goalId }: { goalId: string }) {
                     <div className="muted">
                       {hours(s.weekMs)} this week · {hours(s.allTimeMs)} all time
                     </div>
-                    {autos.map((r) => {
-                      const t = autoResultTotals(r, entries);
-                      return (
-                        <div key={r.id} className="auto-result muted">
-                          {r.name}: {hours(t.ms)} over {t.days} {t.days === 1 ? "day" : "days"}
-                        </div>
-                      );
-                    })}
                   </li>
                 );
               })}

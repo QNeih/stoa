@@ -243,7 +243,7 @@ describe("Stoa sheet", () => {
     const g = fakeGoogle({});
     g.tabs.delete("sub_goals");
     g.tabs.set("habits", [["id", "goal", "name", "archived", "created"], ["gym", "g", "Gym", false, "2026-11-01"]]);
-    g.tabs.set("results", [["id", "habit", "name", "type", "min_minutes", "archived"], ["r1", "gym", "Trained", "auto", "", false]]);
+    g.tabs.set("results", [["id", "habit", "name", "type", "min_minutes", "archived"], ["r1", "gym", "Trained", "manual", "", false]]);
     g.tabs.set("plans", [["date", "habit", "task"], ["2026-11-22", "gym", "Legs"]]);
     g.tabs.set("logs", [["id", "day", "type", "habit", "task", "start", "end", "note", "counter", "delta"]]);
     await g.api.open();
@@ -523,7 +523,8 @@ describe("plan edits", () => {
 describe("results", () => {
   const remoteResults = [
     ["r1", "gym", "Ran 5k", "manual", "", false],
-    ["r2", "gym", "Trained", "auto", "", false],
+    ["r2", "gym", "Trained", "routine", "", false],
+    // A retired automatic result: left in the sheet, never read.
     ["r3", "read", "Read a book", "auto", 45, true],
   ];
 
@@ -532,9 +533,8 @@ describe("results", () => {
     const m = memStore(empty);
     await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
     expect(m.config().results).toEqual([
-      { id: "r1", subGoal: "gym", name: "Ran 5k", type: "manual", min_minutes: 30, every_days: 1, archived: false },
-      { id: "r2", subGoal: "gym", name: "Trained", type: "auto", min_minutes: 30, every_days: 1, archived: false },
-      { id: "r3", subGoal: "read", name: "Read a book", type: "auto", min_minutes: 45, every_days: 1, archived: true },
+      { id: "r1", subGoal: "gym", name: "Ran 5k", type: "manual", every_days: 1, archived: false },
+      { id: "r2", subGoal: "gym", name: "Trained", type: "routine", every_days: 1, archived: false },
     ]);
   });
 
@@ -544,8 +544,8 @@ describe("results", () => {
       ...empty,
       goals: [{ id: "g", name: "G", rank: 1, archived: false, color: "" }],
       results: [
-        { id: "r1", subGoal: "gym", name: "Ran 10k", type: "manual", min_minutes: 30, every_days: 1, archived: true },
-        { id: "gone", subGoal: "gym", name: "Removed in the sheet", type: "manual", min_minutes: 30, every_days: 1, archived: false },
+        { id: "r1", subGoal: "gym", name: "Ran 10k", type: "manual", every_days: 1, archived: true },
+        { id: "gone", subGoal: "gym", name: "Removed in the sheet", type: "manual", every_days: 1, archived: false },
       ],
     };
     const m = memStore(local, true);
@@ -553,13 +553,12 @@ describe("results", () => {
     expect(r.errors).toEqual([]);
     expect(g.rows("results")).toEqual([
       ["r1", "gym", "Ran 10k", "manual", "", "TRUE", ""],
-      ["r2", "gym", "Trained", "auto", "", "FALSE", ""],
+      ["r2", "gym", "Trained", "routine", "", "FALSE", ""],
       ["r3", "read", "Read a book", "auto", "45", "TRUE", ""],
     ]);
     expect(m.config().results.map((x) => [x.id, x.name, x.archived])).toEqual([
       ["r1", "Ran 10k", true],
       ["r2", "Trained", false],
-      ["r3", "Read a book", true],
     ]);
     expect(await m.store.isConfigDirty()).toBe(false);
   });

@@ -5,11 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Toast } from "../src/components/Toast";
 import type { Store } from "../src/db";
 import { dayOf } from "../src/logs";
-import { autoDoneDays } from "../src/results";
 import { LogScreen } from "../src/screens/Log";
 import { SessionForm } from "../src/screens/SessionForm";
 import { StoaProvider, loadData, type StoaData } from "../src/state";
-import type { Config, LogEntry, Result, StoredEntry } from "../src/types";
+import type { Config, LogEntry, StoredEntry } from "../src/types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -250,15 +249,13 @@ describe("Log screen", () => {
     expect(store.entries.some((e) => e.id === other.id)).toBe(false);
   });
 
-  it("editing an old day's session changes its automatic result and marks that day for sync", async () => {
-    const result: Result = { id: "lift", subGoal: "gym", name: "Lift", type: "auto", min_minutes: 30, every_days: 1, archived: false };
+  it("editing an old day's session saves it and marks that day for sync", async () => {
     const old = store.seed(session("gym", "2026-11-02", "07:00", "07:20"));
     store.seed(session("gym", "2026-11-23", "07:00", "07:45"));
-    expect(autoDoneDays(result, store.entries)).toEqual(["2026-11-23"]);
     await render(<SessionForm id={old.id} />);
     setValue(container.querySelector<HTMLInputElement>('input[name="end"]')!, "2026-11-02T07:40");
     await tap(buttonByText("Save"));
-    expect(autoDoneDays(result, store.entries)).toEqual(["2026-11-02", "2026-11-23"]);
+    expect(store.entries.find((e) => e.id === old.id)!.end).toBe("2026-11-02T07:40:00+01:00");
     expect([...store.dirty]).toEqual(["2026-11-02"]);
     expect(location.hash).toBe("#/log");
   });

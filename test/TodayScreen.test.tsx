@@ -110,7 +110,7 @@ describe("Today screen", () => {
 
   it("carries yesterday's list over until today's arrives, without sub-goals whose results are met", async () => {
     const s = new FakeStore(
-      { ...config, results: [{ id: "essay", subGoal: "write", name: "Essay sent", type: "manual", min_minutes: 30, every_days: 1, archived: false }] },
+      { ...config, results: [{ id: "essay", subGoal: "write", name: "Essay sent", type: "manual", every_days: 1, archived: false }] },
       plan("2026-11-22"),
       null,
     );

@@ -58,22 +58,21 @@ describe("today's cards", () => {
     const withResults: Config = {
       ...config,
       results: [
-        { id: "sent", subGoal: "cv", name: "CV sent", type: "manual", min_minutes: 30, every_days: 1, archived: false },
-        { id: "old", subGoal: "cv", name: "Old", type: "manual", min_minutes: 30, every_days: 1, archived: true },
-        { id: "together", subGoal: "partner", name: "Time together", type: "auto", min_minutes: 30, every_days: 1, archived: false },
-        { id: "applied", subGoal: "apply", name: "Applied", type: "manual", min_minutes: 30, every_days: 1, archived: false },
+        { id: "sent", subGoal: "cv", name: "CV sent", type: "manual", every_days: 1, archived: false },
+        { id: "old", subGoal: "cv", name: "Old", type: "manual", every_days: 1, archived: true },
+        { id: "applied", subGoal: "apply", name: "Applied", type: "manual", every_days: 1, archived: false },
       ],
     };
     const carried: Plan = { date: "2026-11-22", items: [...plan.items, { subGoal: "apply", task: "" }, { subGoal: "network", task: "" }] };
     const check = (result: string, removed_at = "") => ({ uid: result, result, day: "2026-11-22", checked_at: "", note: "", minutes_since_last: 0, removed_at });
-    // Nothing checked: every active sub-goal carries over.
+    // Nothing checked: every active sub-goal carries over; partner has no results, so it always stays.
     expect(todayItems(carried, "2026-11-23", withResults, []).map((i) => i.subGoal)).toEqual(["cv", "partner", "apply"]);
     // CV sent checked: its only active result is met. An unchecked check does not count.
     expect(todayItems(carried, "2026-11-23", withResults, [check("sent"), check("applied", "2026-11-22T20:00:00+01:00")]).map((i) => i.subGoal)).toEqual([
       "partner",
       "apply",
     ]);
-    // An automatic result counts again each day, so its sub-goal stays.
+    // Today's own list shows as it is.
     expect(todayItems({ ...carried, date: "2026-11-23" }, "2026-11-23", withResults, [check("sent")])).toHaveLength(4);
   });
 

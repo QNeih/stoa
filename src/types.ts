@@ -24,18 +24,14 @@ export interface SubGoal {
 
 /**
  * A result of a sub-goal. The daily check-in creates results; the app only renames and archives them.
- * A manual result is checked by hand (`result_checks`) and stays done once checked; an automatic one
- * is done on every day with at least `min_minutes` of sessions on its sub-goal, derived on read and
- * never stored; a routine is checked by hand like a manual one, but is due again `every_days` days
- * after its last check.
+ * A manual result is checked by hand (`result_checks`) and stays done once checked; a routine is
+ * checked by hand like a manual one, but is due again `every_days` days after its last check.
  */
 export interface Result {
   id: string;
   subGoal: string;
   name: string;
-  type: "manual" | "auto" | "routine";
-  /** Minutes a day needs for an automatic result; 30 when the sheet leaves it empty. */
-  min_minutes: number;
+  type: "manual" | "routine";
   /** Days from a routine's last check until it is due again (1 = daily); 1 when the sheet leaves it empty. */
   every_days: number;
   archived: boolean;
