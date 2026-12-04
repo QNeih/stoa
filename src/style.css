@@ -191,6 +191,19 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .goal-week { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .goal-week .muted { font-size: 0.85rem; font-weight: 400; }
 .goal-card .goal-week, .goal-week.trend-row { display: flex; align-items: baseline; gap: 6px; }
+.goal-chart { padding: 4px 14px 10px; }
+.goal-chart ul { list-style: none; margin: 0; padding: 0; }
+.goal-chart li + li { border-top: 1px solid var(--line); }
+.goal-chart .goal-card { background: none; border: 0; border-radius: 0; padding: 12px 0; }
+.goal-chart .goal-week { font-size: 1.15rem; }
+.goal-bars { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 6px; }
+.goal-bars span { display: block; border-radius: 3px; }
+.goal-bars .bar-week { height: 14px; background: var(--goal); }
+.goal-bars .bar-last { height: 4px; background: color-mix(in srgb, var(--goal) 45%, transparent); }
+.goal-chart-key { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; }
+.goal-chart-key span { display: inline-block; width: 14px; border-radius: 2px; background: var(--muted); }
+.goal-chart-key .key-week { height: 10px; }
+.goal-chart-key .key-last { height: 3px; margin-left: 10px; opacity: 0.6; }
 a.back {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 0; margin: 0 0 4px;
   color: var(--muted); text-decoration: none; font-size: 0.9rem;

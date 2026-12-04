@@ -173,6 +173,29 @@ describe("Goals tab", () => {
     expect(cards()).toHaveLength(3);
   });
 
+  it("draws this week's and last week's bars to the scale of the goals shown, and hides goals with their chips", async () => {
+    await render();
+    const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".goal-chips .chip")];
+    const width = (c: Element, sel: string) => (c.querySelector(sel) as HTMLElement).style.width;
+    expect(chips().map((c) => c.textContent)).toEqual(["Body", "Craft", "Mind"]);
+    // Body's 2h is the longest bar; Craft has 1h this week and 1h 15m last week.
+    expect(width(cards()[0], ".bar-week")).toBe("100%");
+    expect(width(cards()[1], ".bar-week")).toBe("50%");
+    expect(cards()[1].textContent).toContain("1h 15m last week");
+    await click(chips()[0]);
+    expect(chips()[0].getAttribute("aria-pressed")).toBe("false");
+    expect(cards().map((c) => text(c, ".goal-title"))).toEqual(["Craft", "Mind"]);
+    // Without Body, Craft's last week (1h 15m) sets the scale.
+    expect(width(cards()[0], ".bar-last")).toBe("100%");
+    expect(width(cards()[0], ".bar-week")).toBe("80%");
+    // The last goal shown stays.
+    await click(chips()[1]);
+    await click(chips()[2]);
+    expect(cards()).toHaveLength(1);
+    await click(chips()[0]);
+    expect(cards()).toHaveLength(2);
+  });
+
   it("opens the goal detail on a tap", async () => {
     await render();
     await click(cards()[0]);
