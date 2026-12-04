@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { GoalChips, RangeButtons, TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
+import { GoalChips, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals } from "../components/ChartControls";
 import { GoalLines } from "../components/GoalLines";
 import { Header } from "../components/Header";
 import { ItemMenu } from "../components/ItemMenu";
@@ -60,12 +60,13 @@ function GoalList() {
 
   // Rank order, as on the Time tab, so each chip sits in the same place on both.
   const goals = stats.map((s) => goalOf(s.goal)).sort((a, b) => a.rank - b.rank);
-  const shown = goals.filter((g) => !hidden.has(g.id));
+  const shown = visibleGoals(goals, hidden);
+  const shownIds = new Set(shown.map((g) => g.id));
   const rows = stats
-    .filter((s) => !hidden.has(s.goal))
+    .filter((s) => shownIds.has(s.goal))
     .map((s) => ({ stats: s, now: msAt(s.goal, at), before: msAt(s.goal, at - 1) }))
     .sort((a, b) => b.now - a.now || goalOf(a.stats.goal).rank - goalOf(b.stats.goal).rank);
-  const toggle = (id: string) => setHidden(toggled(hidden, id, shown.length));
+  const toggle = (id: string) => setHidden(toggled(hidden, id, goals));
 
   return (
     <div>

@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import { GoalChips, RANGE_NAMES, RangeButtons, TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
+import { GoalChips, RANGE_NAMES, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals } from "../components/ChartControls";
 import { Header } from "../components/Header";
 import { TimeChart, bucketLabel } from "../components/TimeChart";
 import { PALETTE, goalColor } from "../palette";
@@ -38,10 +38,10 @@ export function TimeScreen() {
   const buckets = useMemo(() => (range ? timeBuckets(config, entries, range, new Date()) : []), [config, entries, range]);
 
   const goals = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => buckets.some((b) => b.byGoal[g.id]));
-  const shown = goals.filter((g) => !hidden.has(g.id));
+  const shown = visibleGoals(goals, hidden);
   const bucket = buckets.find((b) => b.start === selected) ?? null;
 
-  const toggle = (id: string) => setHidden(toggled(hidden, id, shown.length));
+  const toggle = (id: string) => setHidden(toggled(hidden, id, goals));
   const sortBy = (key: SortKey) => setSort(sort.key === key ? { key, desc: !sort.desc } : { key, desc: key === "time" });
 
   const inView = bucket ? [bucket] : buckets;

@@ -1,7 +1,8 @@
 // The controls the Time and Goals tabs share, in the same place on both: the all-time total, the range
 // buttons and the goal chips under the chart. The picked range and the hidden goals are shared too, so
-// switching tabs keeps them (`ChartPrefsProvider` in App; without it each screen keeps its own).
-import { createContext, useContext, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+// switching tabs keeps them, and saved on the phone, so reopening the app keeps them
+// (`ChartPrefsProvider` in App; without it each screen keeps its own, unsaved).
+import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { PALETTE, goalColor } from "../palette";
 import { RANGES, type Range } from "../stats";
 import { formatDuration } from "../time";
@@ -16,29 +17,74 @@ export interface ChartPrefs {
   setHidden: (h: ReadonlySet<string>) => void;
 }
 
-function usePrefsState(): ChartPrefs {
-  const [range, setRange] = useState<Range>("week");
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
+/** Where the range and hidden goals are saved on the phone (no personal data: a range and goal ids). */
+export const PREFS_KEY = "stoa.chartPrefs";
+
+/** The saved range and hidden goals; the defaults when nothing usable is saved. */
+export function loadPrefs(storage: Pick<Storage, "getItem"> | null): { range: Range; hidden: string[] } {
+  try {
+    const saved = JSON.parse(storage?.getItem(PREFS_KEY) ?? "null") as { range?: unknown; hidden?: unknown } | null;
+    return {
+      range: RANGES.find((r) => r === saved?.range) ?? "week",
+      hidden: Array.isArray(saved?.hidden) ? saved.hidden.filter((h): h is string => typeof h === "string") : [],
+    };
+  } catch {
+    return { range: "week", hidden: [] };
+  }
+}
+
+const storage = (): Storage | null => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};
+
+function usePrefsState(persist: boolean): ChartPrefs {
+  const [initial] = useState(() => (persist ? loadPrefs(storage()) : { range: "week" as Range, hidden: [] }));
+  const [range, setRange] = useState<Range>(initial.range);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set(initial.hidden));
+  useEffect(() => {
+    if (!persist) return;
+    try {
+      storage()?.setItem(PREFS_KEY, JSON.stringify({ range, hidden: [...hidden] }));
+    } catch {
+      // Storage full or blocked: the choice still holds until the app closes.
+    }
+  }, [persist, range, hidden]);
   return useMemo(() => ({ range, setRange, hidden, setHidden }), [range, hidden]);
 }
 
 const PrefsContext = createContext<ChartPrefs | null>(null);
 
 export function ChartPrefsProvider({ children }: { children: ReactNode }) {
-  return <PrefsContext.Provider value={usePrefsState()}>{children}</PrefsContext.Provider>;
+  return <PrefsContext.Provider value={usePrefsState(true)}>{children}</PrefsContext.Provider>;
 }
 
 /** The shared range and hidden goals, or this screen's own without a provider. */
 export function useChartPrefs(): ChartPrefs {
-  const own = usePrefsState();
+  const own = usePrefsState(false);
   return useContext(PrefsContext) ?? own;
 }
 
-/** `hidden` with goal `id` shown or hidden; the last of `shown` stays. */
-export function toggled(hidden: ReadonlySet<string>, id: string, shown: number): ReadonlySet<string> {
+/** The goals not hidden; all of them when every one is hidden (a saved choice can outlive the goals shown). */
+export function visibleGoals<G extends { id: string }>(goals: G[], hidden: ReadonlySet<string>): G[] {
+  const shown = goals.filter((g) => !hidden.has(g.id));
+  return shown.length ? shown : goals;
+}
+
+/**
+ * `hidden` with goal `id` of `goals` shown or hidden; the last goal shown stays. Ids of goals not in
+ * `goals` stay as they are, so a goal hidden on one tab stays hidden where it has no chip.
+ */
+export function toggled(hidden: ReadonlySet<string>, id: string, goals: { id: string }[]): ReadonlySet<string> {
+  const shown = new Set(visibleGoals(goals, hidden).map((g) => g.id));
   const next = new Set(hidden);
-  if (next.has(id)) next.delete(id);
-  else if (shown > 1) next.add(id);
+  for (const g of goals) if (shown.has(g.id)) next.delete(g.id);
+  if (shown.has(id)) {
+    if (shown.size > 1) next.add(id);
+  } else next.delete(id);
   return next;
 }
 
@@ -63,10 +109,11 @@ export function RangeButtons({ available, range, onPick }: { available: Range[];
 }
 
 export function GoalChips({ goals, hidden, onToggle }: { goals: Goal[]; hidden: ReadonlySet<string>; onToggle: (id: string) => void }) {
+  const shown = new Set(visibleGoals(goals, hidden).map((g) => g.id));
   return (
     <div className="goal-chips" role="group" aria-label="Goals in the chart">
       {goals.map((g) => {
-        const on = !hidden.has(g.id);
+        const on = shown.has(g.id);
         return (
           <button key={g.id} type="button" className={on ? "chip on" : "chip"} aria-pressed={on} onClick={() => onToggle(g.id)}
                   style={{ "--goal": PALETTE[goalColor(g)] } as CSSProperties}>
