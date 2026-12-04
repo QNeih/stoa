@@ -15,7 +15,7 @@ import type { Config, LogEntry, Plan, Result, ResultCheck, StoredEntry } from ".
 export const TABS = {
   goals: ["id", "name", "rank", "archived", "color"],
   sub_goals: ["id", "goal", "name", "archived", "created"],
-  results: ["id", "sub_goal", "name", "type", "min_minutes", "archived"],
+  results: ["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days"],
   result_checks: ["id", "result", "day", "checked_at", "note", "minutes_since_last", "removed_at"],
   counters: ["id", "goal", "name"],
   plans: ["date", "sub_goal", "task"],
@@ -235,7 +235,12 @@ export const newUid = () => crypto.randomUUID();
 /** Minutes a day needs for an automatic result whose `min_minutes` cell is empty. */
 export const DEFAULT_MIN_MINUTES = 30;
 
-/** The `results` rows with an id; any type other than `auto` counts as manual. */
+/** Days between a routine's checks whose `every_days` cell is empty or below 1. */
+export const DEFAULT_EVERY_DAYS = 1;
+
+const RESULT_TYPES = ["auto", "routine"] as const;
+
+/** The `results` rows with an id; any type other than `auto` or `routine` counts as manual. */
 export function resultsFromRows(rows: Row[]): Result[] {
   return rows
     .filter((r) => r.id?.trim())
@@ -243,8 +248,9 @@ export function resultsFromRows(rows: Row[]): Result[] {
       id: r.id.trim(),
       subGoal: r.sub_goal ?? "",
       name: r.name ?? "",
-      type: (r.type ?? "").trim().toLowerCase() === "auto" ? "auto" : "manual",
+      type: RESULT_TYPES.find((t) => t === (r.type ?? "").trim().toLowerCase()) ?? "manual",
       min_minutes: num(r.min_minutes, DEFAULT_MIN_MINUTES),
+      every_days: Math.max(DEFAULT_EVERY_DAYS, Math.floor(num(r.every_days, DEFAULT_EVERY_DAYS))),
       archived: isTrue(r.archived),
     }));
 }

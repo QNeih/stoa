@@ -7,8 +7,8 @@ import type { Config, LogEntry, Plan, PlanItem, ResultCheck, RunningTimer, Sessi
 
 /**
  * Whether a sub-goal's results are all met for good: it has results, and every one that is not
- * archived is a manual result with a standing check. An automatic result counts again each day, so a
- * sub-goal with one is never met this way.
+ * archived is a manual result with a standing check. An automatic result or a routine counts again,
+ * so a sub-goal with one is never met this way.
  */
 export function subGoalMet(config: Config, checks: ResultCheck[], subGoal: string): boolean {
   const results = config.results.filter((r) => r.subGoal === subGoal && !r.archived);

@@ -56,7 +56,7 @@ const config: Config = {
     { id: "draw", goal: "craft", name: "Draw", archived: true, created: "" },
     { id: "walk", goal: "body", name: "Walk", archived: false, created: "" },
   ],
-  results: [{ id: "read30", subGoal: "read", name: "Read 30 minutes", type: "auto", min_minutes: 30, archived: false }],
+  results: [{ id: "read30", subGoal: "read", name: "Read 30 minutes", type: "auto", min_minutes: 30, every_days: 1, archived: false }],
 };
 
 const entries = (): StoredEntry[] => [

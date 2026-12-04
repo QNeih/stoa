@@ -58,10 +58,10 @@ describe("today's cards", () => {
     const withResults: Config = {
       ...config,
       results: [
-        { id: "sent", subGoal: "cv", name: "CV sent", type: "manual", min_minutes: 30, archived: false },
-        { id: "old", subGoal: "cv", name: "Old", type: "manual", min_minutes: 30, archived: true },
-        { id: "together", subGoal: "partner", name: "Time together", type: "auto", min_minutes: 30, archived: false },
-        { id: "applied", subGoal: "apply", name: "Applied", type: "manual", min_minutes: 30, archived: false },
+        { id: "sent", subGoal: "cv", name: "CV sent", type: "manual", min_minutes: 30, every_days: 1, archived: false },
+        { id: "old", subGoal: "cv", name: "Old", type: "manual", min_minutes: 30, every_days: 1, archived: true },
+        { id: "together", subGoal: "partner", name: "Time together", type: "auto", min_minutes: 30, every_days: 1, archived: false },
+        { id: "applied", subGoal: "apply", name: "Applied", type: "manual", min_minutes: 30, every_days: 1, archived: false },
       ],
     };
     const carried: Plan = { date: "2026-11-22", items: [...plan.items, { subGoal: "apply", task: "" }, { subGoal: "network", task: "" }] };

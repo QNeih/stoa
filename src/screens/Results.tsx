@@ -56,10 +56,14 @@ function Grouped<T>({ config, items, subGoalOf, row }: { config: Config; items: 
   });
 }
 
+/** "Daily" or "Every N days" for a routine. */
+const everyText = (days: number) => (days === 1 ? "Daily" : `Every ${days} days`);
+
 /**
  * The one place where results are checked and unchecked. Open results come first: manual ones with a
- * checkbox (checking offers an optional note), automatic ones with today's progress toward their
- * minimum. The done list below holds the last 7 days of standing checks (each with "Add another") and of days automatic results were reached.
+ * checkbox (checking offers an optional note), routines that are due with a checkbox that checks in one
+ * tap, automatic ones with today's progress toward their minimum. The done list below holds the last
+ * 7 days of standing checks (manual ones with "Add another") and of days automatic results were reached.
  */
 export function ResultsScreen() {
   const { config, checks, entries, timer, checkResult, uncheckResult } = useStoa();
@@ -117,6 +121,17 @@ export function ResultsScreen() {
         </li>
       );
     }
+    if (r.type === "routine") {
+      return (
+        <li key={r.id} className="result routine">
+          <label className="check">
+            <input type="checkbox" checked={false} onChange={() => void checkResult(r.id)} />
+            <span className="result-name">{r.name}</span>
+          </label>
+          <span className="muted small">{everyText(r.every_days)}</span>
+        </li>
+      );
+    }
     const noting = noteFor === r.id;
     return (
       <li key={r.id} className="result">
@@ -163,7 +178,7 @@ export function ResultsScreen() {
             {!compact && d.check.note && <div className="note small">{d.check.note}</div>}
           </div>
         </label>
-        {!compact && (
+        {!compact && d.type === "manual" && (
           <>
             <button type="button" className="link small" onClick={() => startCheck(`copy:${d.check.uid}`)}>
               Add another
@@ -206,7 +221,7 @@ export function ResultsScreen() {
 }
 
 /** Done entries of the same result and note share a card. */
-const groupKey = (d: DoneResult) => `${d.result}\u0000${d.type === "manual" ? d.check.note : ""}`;
+const groupKey = (d: DoneResult) => `${d.result}\u0000${d.type === "auto" ? "" : d.check.note}`;
 
 /** `done` (newest first) grouped by result and note, each group newest first, in the order of its newest entry. */
 function doneGroups(done: DoneResult[]): DoneResult[][] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoDoneDays, doneResults, lastCheck, lastSubGoalCheck, minutesSince, minutesSinceLastCheck, inDoneWindow, openResults, standingCheckByUid, standingChecks } from "../src/results";
+import { autoDoneDays, doneResults, lastCheck, lastSubGoalCheck, minutesSince, minutesSinceLastCheck, inDoneWindow, openResults, routineDue, standingCheckByUid, standingChecks } from "../src/results";
 import type { SubGoal, LogEntry, Result, ResultCheck } from "../src/types";
 
 const s = (subGoal: string, start: string, end: string): LogEntry => ({
@@ -20,8 +20,19 @@ const entries: LogEntry[] = [
   s("read", "2026-11-22T09:00:00", "2026-11-22T11:00:00"),
 ];
 
-const auto: Result = { id: "trained", subGoal: "run", name: "Trained", type: "auto", min_minutes: 30, archived: false };
-const manual: Result = { id: "5k", subGoal: "run", name: "Ran 5k", type: "manual", min_minutes: 30, archived: false };
+const auto: Result = { id: "trained", subGoal: "run", name: "Trained", type: "auto", min_minutes: 30, every_days: 1, archived: false };
+const manual: Result = { id: "5k", subGoal: "run", name: "Ran 5k", type: "manual", min_minutes: 30, every_days: 1, archived: false };
+
+const water: Result = { id: "water", subGoal: "run", name: "Water plants", type: "routine", min_minutes: 30, every_days: 7, archived: false };
+const waterCheck = (uid: string, day: string, removed_at = ""): ResultCheck => ({
+  uid,
+  result: "water",
+  day,
+  checked_at: `${day}T08:00:00+01:00`,
+  note: "",
+  minutes_since_last: 0,
+  removed_at,
+});
 
 const check = (uid: string, day: string, at: string, removed_at = ""): ResultCheck => ({
   uid,
@@ -132,6 +143,36 @@ describe("open results", () => {
   it("keep an automatic result open until it reached its minimum today", () => {
     expect(openResults([auto], [], entries, "2026-11-22")).toEqual([]);
     expect(openResults([auto], [], entries, today)).toEqual([auto]);
+  });
+
+  it("keep a routine open while it is due", () => {
+    expect(openResults([water], [], entries, today)).toEqual([water]);
+    expect(openResults([water], [waterCheck("w", "2026-11-20")], entries, today)).toEqual([]);
+  });
+});
+
+describe("routines", () => {
+  it("are due before their first check", () => {
+    expect(routineDue(water, [], "2026-11-23")).toBe(true);
+  });
+
+  it("are due again every_days after the latest standing check, so a late tick moves the next due day", () => {
+    const checks = [waterCheck("a", "2026-11-10"), waterCheck("b", "2026-11-18")];
+    expect(routineDue(water, checks, "2026-11-24")).toBe(false);
+    expect(routineDue(water, checks, "2026-11-25")).toBe(true);
+  });
+
+  it("count daily ones as done for today only, and ignore undone checks", () => {
+    const daily = { ...water, every_days: 1 };
+    expect(routineDue(daily, [waterCheck("a", "2026-11-23")], "2026-11-23")).toBe(false);
+    expect(routineDue(daily, [waterCheck("a", "2026-11-23")], "2026-11-24")).toBe(true);
+    expect(routineDue(daily, [waterCheck("a", "2026-11-23", "2026-11-23T09:00:00+01:00")], "2026-11-23")).toBe(true);
+  });
+
+  it("list their standing checks as done entries", () => {
+    expect(doneResults([water], [waterCheck("a", "2026-11-20")], entries)).toEqual([
+      { type: "routine", result: "water", day: "2026-11-20", check: waterCheck("a", "2026-11-20") },
+    ]);
   });
 });
 

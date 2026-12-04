@@ -251,7 +251,7 @@ describe("Log screen", () => {
   });
 
   it("editing an old day's session changes its automatic result and marks that day for sync", async () => {
-    const result: Result = { id: "lift", subGoal: "gym", name: "Lift", type: "auto", min_minutes: 30, archived: false };
+    const result: Result = { id: "lift", subGoal: "gym", name: "Lift", type: "auto", min_minutes: 30, every_days: 1, archived: false };
     const old = store.seed(session("gym", "2026-11-02", "07:00", "07:20"));
     store.seed(session("gym", "2026-11-23", "07:00", "07:45"));
     expect(autoDoneDays(result, store.entries)).toEqual(["2026-11-23"]);
