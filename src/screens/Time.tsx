@@ -1,12 +1,12 @@
 import { useMemo, useState, type CSSProperties } from "react";
+import { GoalChips, RANGE_NAMES, RangeButtons, TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
 import { TimeChart, bucketLabel } from "../components/TimeChart";
 import { PALETTE, goalColor } from "../palette";
-import { RANGES, rangesWithData, timeBuckets, type Range } from "../stats";
+import { rangesWithData, timeBuckets } from "../stats";
 import { useStoa } from "../state";
 import { formatDuration } from "../time";
 
-const RANGE_NAMES: Record<Range, string> = { day: "Day", week: "Week", month: "Month", year: "Year" };
 const minutes = (ms: number) => Math.round(ms / 60_000);
 
 type SortKey = "goal" | "time";
@@ -26,10 +26,9 @@ export function sortRows<T extends { name: string; ms: number }>(rows: T[], sort
 export function TimeScreen() {
   const { config, entries } = useStoa();
   const available = rangesWithData(entries, new Date());
-  const [picked, setPicked] = useState<Range>("week");
+  const { range: picked, setRange, hidden, setHidden } = useChartPrefs();
   const range = available.includes(picked) ? picked : (available[0] ?? null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const [sort, setSort] = useState<Sort>({ key: "time", desc: true });
 
   const total = useMemo(
@@ -42,13 +41,7 @@ export function TimeScreen() {
   const shown = goals.filter((g) => !hidden.has(g.id));
   const bucket = buckets.find((b) => b.start === selected) ?? null;
 
-  /** Shows or hides a goal's bars; the last goal shown stays. */
-  const toggle = (id: string) => {
-    const next = new Set(hidden);
-    if (next.has(id)) next.delete(id);
-    else if (shown.length > 1) next.add(id);
-    setHidden(next);
-  };
+  const toggle = (id: string) => setHidden(toggled(hidden, id, shown.length));
   const sortBy = (key: SortKey) => setSort(sort.key === key ? { key, desc: !sort.desc } : { key, desc: key === "time" });
 
   const inView = bucket ? [bucket] : buckets;
@@ -70,31 +63,14 @@ export function TimeScreen() {
         <p className="muted">Not enough time logged yet. A chart appears once your first session is from before today.</p>
       ) : (
         <>
-          <p className="time-total"><strong>{formatDuration(total)}</strong> <span className="muted">in total</span></p>
-          <div className="range-buttons" role="group" aria-label="Range">
-            {RANGES.filter((r) => available.includes(r)).map((r) => (
-              <button key={r} type="button" aria-pressed={r === range} className={r === range ? "on" : ""}
-                      onClick={() => { setPicked(r); setSelected(null); }}>
-                {RANGE_NAMES[r]}
-              </button>
-            ))}
-          </div>
+          <TotalLine ms={total} />
+          <RangeButtons available={available} range={range} onPick={(r) => { setRange(r); setSelected(null); }} />
           <div className="card">
             <TimeChart
               buckets={buckets} goals={shown} range={range} selected={selected} onSelect={(start) => setSelected(start === selected ? null : start)}
               label={`Time per ${range} by goal: ${buckets.map((b) => `${bucketLabel(b.start, range)} ${formatDuration(b.totalMs)}`).join(", ")}`}
             />
-            <div className="goal-chips" role="group" aria-label="Goals in the chart">
-              {goals.map((g) => {
-                const on = !hidden.has(g.id);
-                return (
-                  <button key={g.id} type="button" className={on ? "chip on" : "chip"} aria-pressed={on} onClick={() => toggle(g.id)}
-                          style={{ "--goal": PALETTE[goalColor(g)] } as CSSProperties}>
-                    <span className="swatch" aria-hidden="true" />{g.name}
-                  </button>
-                );
-              })}
-            </div>
+            <GoalChips goals={goals} hidden={hidden} onToggle={toggle} />
           </div>
           <section className="readout" aria-live="polite">
             <div className="readout-head">

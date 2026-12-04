@@ -103,7 +103,7 @@ describe("Goals tab", () => {
   const cards = () => [...container.querySelectorAll(".goal-card")];
   const text = (el: Element, sel: string) => el.querySelector(sel)!.textContent;
   const click = async (el: Element | null) => {
-    act(() => (el as HTMLElement).click());
+    act(() => void el!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
     await settle();
   };
   const buttonByText = (label: string) => [...container.querySelectorAll("button")].find((b) => b.textContent === label)!;
@@ -173,27 +173,47 @@ describe("Goals tab", () => {
     expect(cards()).toHaveLength(3);
   });
 
-  it("draws this week's and last week's bars to the scale of the goals shown, and hides goals with their chips", async () => {
+  it("compares goals as lines, sharing the Time tab's controls, and hides goals with their chips", async () => {
     await render();
     const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".goal-chips .chip")];
-    const width = (c: Element, sel: string) => (c.querySelector(sel) as HTMLElement).style.width;
-    expect(chips().map((c) => c.textContent)).toEqual(["Body", "Craft", "Mind"]);
-    // Body's 2h is the longest bar; Craft has 1h this week and 1h 15m last week.
-    expect(width(cards()[0], ".bar-week")).toBe("100%");
-    expect(width(cards()[1], ".bar-week")).toBe("50%");
-    expect(cards()[1].textContent).toContain("1h 15m last week");
-    await click(chips()[0]);
-    expect(chips()[0].getAttribute("aria-pressed")).toBe("false");
+    const ticks = () => [...container.querySelectorAll("svg > g:not(.bar) > text")].map((t) => t.textContent);
+    expect(container.querySelector(".time-total")!.textContent).toContain("4h 35m");
+    expect(container.querySelector(".range-buttons button[aria-pressed=true]")!.textContent).toBe("Week");
+    expect(chips().map((c) => c.textContent)).toEqual(["Mind", "Craft", "Body"]);
+    expect(container.querySelectorAll(".goal-line")).toHaveLength(3);
+    // Body's 2h this week tops the axis; the change reads like a stock's.
+    expect(ticks().at(-1)).toBe("3h");
+    expect(text(cards()[0], ".pct")).toBe("new");
+    expect(text(cards()[1], ".pct")).toBe("−20%");
+    // Hide Body (last in rank order).
+    await click(chips()[2]);
+    expect(chips()[2].getAttribute("aria-pressed")).toBe("false");
+    expect(container.querySelectorAll(".goal-line")).toHaveLength(2);
     expect(cards().map((c) => text(c, ".goal-title"))).toEqual(["Craft", "Mind"]);
-    // Without Body, Craft's last week (1h 15m) sets the scale.
-    expect(width(cards()[0], ".bar-last")).toBe("100%");
-    expect(width(cards()[0], ".bar-week")).toBe("80%");
+    expect(ticks().at(-1)).toBe("1h 30m");
     // The last goal shown stays.
     await click(chips()[1]);
-    await click(chips()[2]);
-    expect(cards()).toHaveLength(1);
     await click(chips()[0]);
+    expect(cards()).toHaveLength(1);
+    await click(chips()[2]);
     expect(cards()).toHaveLength(2);
+  });
+
+  it("shows a tapped period's time against the one before, and the current period again on a second tap", async () => {
+    await render();
+    const points = () => [...container.querySelectorAll<SVGGElement>("svg .bar")];
+    expect(container.querySelector(".readout-head")!.textContent).toBe("This weekvs last week");
+    // Last week: Craft 1h 15m (45m Friday, 30m on the archived Draw), Body nothing.
+    await click(points().at(-2)!);
+    expect(container.querySelector(".readout-head")!.textContent).toBe("16/11vs 9/11");
+    expect(cards().map((c) => [text(c, ".goal-title"), text(c, ".goal-week")])).toEqual([
+      ["Craft", "1h 15m 16/11"],
+      // Ties keep rank order.
+      ["Mind", "0m 16/11"],
+      ["Body", "0m 16/11"],
+    ]);
+    await click(points().at(-2)!);
+    expect(container.querySelector(".readout-head")!.textContent).toBe("This weekvs last week");
   });
 
   it("opens the goal detail on a tap", async () => {

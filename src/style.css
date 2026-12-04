@@ -191,19 +191,21 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .goal-week { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .goal-week .muted { font-size: 0.85rem; font-weight: 400; }
 .goal-card .goal-week, .goal-week.trend-row { display: flex; align-items: baseline; gap: 6px; }
-.goal-chart { padding: 4px 14px 10px; }
-.goal-chart ul { list-style: none; margin: 0; padding: 0; }
-.goal-chart li + li { border-top: 1px solid var(--line); }
-.goal-chart .goal-card { background: none; border: 0; border-radius: 0; padding: 12px 0; }
-.goal-chart .goal-week { font-size: 1.15rem; }
-.goal-bars { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 6px; }
-.goal-bars span { display: block; border-radius: 3px; }
-.goal-bars .bar-week { height: 14px; background: var(--goal); }
-.goal-bars .bar-last { height: 4px; background: color-mix(in srgb, var(--goal) 45%, transparent); }
-.goal-chart-key { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; }
-.goal-chart-key span { display: inline-block; width: 14px; border-radius: 2px; background: var(--muted); }
-.goal-chart-key .key-week { height: 10px; }
-.goal-chart-key .key-last { height: 3px; margin-left: 10px; opacity: 0.6; }
+.watchlist { margin: 8px 0; }
+.watchlist ul { list-style: none; margin: 0; padding: 0; }
+.watchlist li + li { border-top: 1px solid var(--line); }
+.watchlist .goal-card {
+  display: grid; grid-template-columns: 12px 1fr auto; grid-template-areas: "dot title value" ". meta change";
+  column-gap: 10px; row-gap: 2px; align-items: center; background: none; border: 0; border-radius: 0; padding: 12px 2px;
+}
+.watchlist .swatch { grid-area: dot; width: 10px; height: 10px; border-radius: 50%; background: var(--goal); }
+.watchlist .goal-head { grid-area: title; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.watchlist .goal-week { grid-area: value; font-size: 1.15rem; text-align: right; }
+.watchlist .goal-meta { grid-area: meta; justify-content: flex-start; align-items: center; flex-wrap: wrap; }
+.watchlist .goal-change { grid-area: change; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--muted); }
+.watchlist .goal-change .trend { margin-left: 0; }
+.watchlist .goal-change:has(.trend.up) { color: var(--text); }
+.goal-lines .goal-line { transition: opacity 0.2s; }
 a.back {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 0; margin: 0 0 4px;
   color: var(--muted); text-decoration: none; font-size: 0.9rem;

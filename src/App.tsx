@@ -1,3 +1,4 @@
+import { ChartPrefsProvider } from "./components/ChartControls";
 import { Nav } from "./components/Nav";
 import { StillGoingDialog } from "./components/StillGoingDialog";
 import { Toast } from "./components/Toast";
@@ -20,7 +21,9 @@ export function App() {
     <>
       <div className="shell">
         <main>
-          <TabScreen route={route} />
+          <ChartPrefsProvider>
+            <TabScreen route={route} />
+          </ChartPrefsProvider>
         </main>
         <Nav active={route.tab} />
       </div>

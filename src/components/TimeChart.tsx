@@ -9,11 +9,11 @@ export interface ChartGoal {
   color: Parameters<typeof goalColor>[0]["color"];
 }
 
-const W = 340;
-const H = 190;
-const LEFT = 44;
-const TOP = 8;
-const BOTTOM = 24;
+export const W = 340;
+export const H = 190;
+export const LEFT = 44;
+export const TOP = 8;
+export const BOTTOM = 24;
 
 /** The short x-axis label of a bucket: day/month of a day or week, month name, or year. */
 export function bucketLabel(start: string, range: Range): string {
@@ -32,7 +32,7 @@ export function tickLabel(ms: number): string {
 }
 
 /** A round axis maximum at or above `ms`, and the ticks up to it. */
-function axis(ms: number): { max: number; ticks: number[] } {
+export function axis(ms: number): { max: number; ticks: number[] } {
   const steps = [5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 1800, 3000, 6000].map((m) => m * 60_000);
   const step = steps.find((s) => s * 3 >= ms) ?? Math.ceil(ms / 3 / 3_600_000) * 3_600_000;
   return { max: step * 3, ticks: [0, step, step * 2, step * 3] };
