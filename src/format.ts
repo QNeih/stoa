@@ -20,4 +20,4 @@ export const goalName = (c: Config, id: string) => c.goals.find((g) => g.id === 
 export const activeGoals = (c: Config): Goal[] => c.goals.filter((g) => !g.archived).sort((a, b) => a.rank - b.rank);
 
 /** Inline style that sets the goal's colour as `--goal` for the CSS of a card or dot. */
-export const goalStyle = (goal: Goal) => ({ "--goal": PALETTE[goalColor(goal)] }) as CSSProperties;
+export const goalStyle = (goal: Pick<Goal, "id" | "color">) => ({ "--goal": PALETTE[goalColor(goal)] }) as CSSProperties;

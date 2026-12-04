@@ -224,31 +224,43 @@ describe("Goals tab", () => {
     expect(location.hash).toBe("#/goals/craft");
   });
 
-  it("shows time per sub-goal and restores archived sub-goals", async () => {
+  it("lays out a goal like the Goals tab, over its sub-goals, and restores archived sub-goals", async () => {
     await render("craft");
-    const rows = () => [...container.querySelectorAll(".sub-goal-row")];
-    expect(rows().map((r) => text(r, "strong"))).toEqual(["Read", "Write"]);
-    expect(rows()[0].textContent).toContain("1h 00m this week");
-    expect(rows()[0].textContent).toContain("1h 45m all time");
-    // The same trend as on the card, and a back link to the list.
-    expect(container.querySelector(".trend.down")!.getAttribute("aria-label")).toBe("15m less than last week");
+    const rows = () => cards().map((c) => [text(c, ".goal-title"), text(c, ".goal-week"), text(c, ".goal-meta")]);
+    const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".goal-chips .chip")];
+    // The goal's all-time total counts the archived Draw's 30m; the list and chips leave Draw out.
+    expect(container.querySelector(".time-total")!.textContent).toContain("2h 15m");
+    expect(chips().map((c) => c.textContent)).toEqual(["Read", "Write"]);
+    expect(rows()).toEqual([
+      ["Read", "1h 45m Last 7 days", "1h 45m all time"],
+      ["Write", "0m Last 7 days", "0m all time"],
+    ]);
+    // Running totals, one line per sub-goal, and a back link to the list.
+    expect(container.querySelectorAll(".goal-line")).toHaveLength(2);
     expect(container.querySelector("a.back")!.getAttribute("href")).toBe("#/goals");
-    // The archived Draw is out of the list, but its 30m stays in the goal total.
-    expect(container.textContent).toContain("2h 15m all time");
     expect(container.textContent).toContain("Archived sub-goals");
 
-    await click(container.querySelector("button[aria-label='Menu for Write']"));
+    // A chip hides its sub-goal's line and row; the last one stays.
+    await click(chips()[1]);
+    expect(container.querySelectorAll(".goal-line")).toHaveLength(1);
+    expect(rows().map((r) => r[0])).toEqual(["Read"]);
+    await click(chips()[0]);
+    expect(chips()[0].getAttribute("aria-pressed")).toBe("true");
+    await click(chips()[1]);
+
+    // A tap on a row opens its menu.
+    await click(cards()[1]);
     await click(buttonByText("Rename"));
     typeName("Compose");
     await click(buttonByText("Save"));
     expect(store.config.subGoals.find((h) => h.id === "write")!.name).toBe("Compose");
 
-    await click(container.querySelector("button[aria-label='Menu for Compose']"));
+    await click(cards()[1]);
     await click(buttonByText("Archive"));
     expect(store.config.subGoals.find((h) => h.id === "write")!.archived).toBe(true);
-    expect(rows()).toHaveLength(1);
+    expect(cards()).toHaveLength(1);
 
     await click(buttonByText("Restore"));
-    expect(rows()).toHaveLength(2);
+    expect(cards()).toHaveLength(2);
   });
 });

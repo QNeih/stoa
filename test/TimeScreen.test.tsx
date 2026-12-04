@@ -103,13 +103,12 @@ describe("Time screen", () => {
   });
 
   const click = (el: Element) => act(() => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-  const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".goal-chips .chip")];
-  const rows = () => [...container.querySelectorAll(".breakdown tbody tr")].map((r) => [...r.children].map((c) => c.textContent));
+  const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".breakdown .chip-toggle")];
+  const rows = () => chips().map((r) => [...r.children].map((c) => c.textContent));
   const ticks = () => [...container.querySelectorAll("svg > g:not(.bar) > text")].map((t) => t.textContent);
 
   it("shows a tapped bar's time per goal in the table, and every bar in view when none or the same one is tapped", async () => {
     await render([session("read", "2026-11-18", 60), session("walk", "2026-11-18", 30), session("walk", "2026-11-23", 15)]);
-    expect(chips().map((c) => c.textContent)).toEqual(["Craft", "Body"]);
     expect(rows()).toEqual([["Craft", "1h 00m", "57%"], ["Body", "45m", "43%"]]);
     // The second day of the week, 18/11.
     const bar = container.querySelectorAll(".bar")[1];
@@ -125,29 +124,52 @@ describe("Time screen", () => {
     expect(rows()[1][1]).toBe("45m");
   });
 
-  it("hides a goal's bars with its chip, so the axis shrinks to the goals shown, but never the last goal", async () => {
+  it("hides a goal's bars with its row in the list, so the axis shrinks to the goals shown, but never the last goal", async () => {
     await render([session("read", "2026-11-18", 300), session("walk", "2026-11-19", 30)]);
+    expect(container.querySelector(".goal-chips")).toBeNull();
     expect(ticks().at(-1)).toBe("6h");
     click(chips()[0]);
     expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
     expect(ticks().at(-1)).toBe("30m");
-    expect(rows()).toEqual([["Body", "30m", "100%"]]);
+    // A hidden goal keeps its row and time, without a share.
+    expect(rows()).toEqual([["Craft", "5h 00m", ""], ["Body", "30m", "100%"]]);
+    expect(container.querySelector(".readout-head")!.textContent).toContain("30m");
     click(chips()[1]);
     expect(chips()[1].getAttribute("aria-pressed")).toBe("true");
     click(chips()[0]);
     expect(ticks().at(-1)).toBe("6h");
   });
 
+  it("lists goals without time in view too, so each can be shown or hidden", async () => {
+    await render([session("read", "2026-11-18", 60)]);
+    expect(rows()).toEqual([["Craft", "1h 00m", "100%"], ["Body", "0m", "0%"]]);
+  });
+
+  it("draws side-by-side bars, stacked bars or lines, picked with the icons under the chart", async () => {
+    await render([session("read", "2026-11-18", 60), session("walk", "2026-11-18", 60)]);
+    const kinds = () => [...container.querySelectorAll<HTMLButtonElement>(".chart-kinds button")];
+    expect(kinds().map((b) => b.getAttribute("aria-label"))).toEqual(["Bars side by side", "Stacked bars", "Lines"]);
+    expect(kinds().map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
+    expect(ticks().at(-1)).toBe("1h 30m");
+    // Stacked: one bar of 2h on 18/11, so the axis grows.
+    click(kinds()[1]);
+    expect(container.querySelectorAll(".bar")[1].querySelectorAll("rect[fill^='#']")).toHaveLength(2);
+    expect(ticks().at(-1)).toBe("3h");
+    click(kinds()[2]);
+    expect(container.querySelectorAll(".series-lines polyline")).toHaveLength(2);
+    expect(container.querySelectorAll(".bar rect[fill^='#']")).toHaveLength(0);
+  });
+
   it("sorts the table by time, most first, and by goal name; a second tap flips the order", async () => {
     await render([session("read", "2026-11-18", 20), session("walk", "2026-11-19", 30)]);
     const names = () => rows().map((r) => r[0]);
-    const head = (i: number) => container.querySelectorAll<HTMLButtonElement>(".breakdown thead button")[i];
+    const head = (i: number) => container.querySelectorAll<HTMLButtonElement>(".breakdown-head button")[i];
     expect(names()).toEqual(["Body", "Craft"]);
     click(head(1));
     expect(names()).toEqual(["Craft", "Body"]);
     click(head(0));
     expect(names()).toEqual(["Body", "Craft"]);
-    expect(container.querySelector("th[aria-sort='ascending']")!.textContent).toContain("Goal");
+    expect(container.querySelector("[aria-sort='ascending']")!.textContent).toContain("Goal");
     click(head(0));
     expect(names()).toEqual(["Craft", "Body"]);
   });

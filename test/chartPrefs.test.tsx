@@ -13,10 +13,10 @@ describe("chart prefs", () => {
   afterEach(() => localStorage.clear());
 
   it("read a saved range and hidden goals, and fall back on anything else", () => {
-    expect(loadPrefs(store(JSON.stringify({ range: "month", hidden: ["a", 3] })))).toEqual({ range: "month", hidden: ["a"] });
-    expect(loadPrefs(store(JSON.stringify({ range: "decade" })))).toEqual({ range: "week", hidden: [] });
-    expect(loadPrefs(store("{not json"))).toEqual({ range: "week", hidden: [] });
-    expect(loadPrefs(null)).toEqual({ range: "week", hidden: [] });
+    expect(loadPrefs(store(JSON.stringify({ range: "month", kind: "lines", hidden: ["a", 3] })))).toEqual({ range: "month", kind: "lines", hidden: ["a"] });
+    expect(loadPrefs(store(JSON.stringify({ range: "decade", kind: "pie" })))).toEqual({ range: "week", kind: "grouped", hidden: [] });
+    expect(loadPrefs(store("{not json"))).toEqual({ range: "week", kind: "grouped", hidden: [] });
+    expect(loadPrefs(null)).toEqual({ range: "week", kind: "grouped", hidden: [] });
   });
 
   it("show every goal when all are hidden, and keep ids of goals another tab has no chip for", () => {
@@ -41,12 +41,14 @@ describe("chart prefs", () => {
     let root = mount();
     act(() => {
       prefs.setRange("month");
+      prefs.setKind("stacked");
       prefs.setHidden(new Set(["family"]));
     });
-    expect(JSON.parse(localStorage.getItem(PREFS_KEY)!)).toEqual({ range: "month", hidden: ["family"] });
+    expect(JSON.parse(localStorage.getItem(PREFS_KEY)!)).toEqual({ range: "month", kind: "stacked", hidden: ["family"] });
     act(() => root.unmount());
     root = mount();
     expect(prefs.range).toBe("month");
+    expect(prefs.kind).toBe("stacked");
     expect([...prefs.hidden]).toEqual(["family"]);
     act(() => root.unmount());
   });

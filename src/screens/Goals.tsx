@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { GoalChips, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals, VIEW_SPANS } from "../components/ChartControls";
 import { GoalLines } from "../components/GoalLines";
 import { Header } from "../components/Header";
@@ -7,7 +7,7 @@ import { bucketLabel } from "../components/TimeChart";
 import { Trend } from "../components/Trend";
 import { daysAgoText, goalStyle } from "../format";
 import { goalColor } from "../palette";
-import { goalStats, timeBuckets, viewBuckets, type Bucket, type GoalStats, type Unit } from "../stats";
+import { goalStats, timeBuckets, viewBuckets, type Bucket, type Unit } from "../stats";
 import { useStoa } from "../state";
 import { formatDuration } from "../time";
 import type { Goal } from "../types";
@@ -20,7 +20,7 @@ export function GoalsScreen({ goalId }: { goalId?: string }) {
   return goalId ? <GoalDetail key={goalId} goalId={goalId} /> : <GoalList />;
 }
 
-const NOW_WORDS: Record<Unit, [string, string]> = {
+export const NOW_WORDS: Record<Unit, [string, string]> = {
   hour: ["this hour", "the hour before"],
   day: ["today", "yesterday"],
   week: ["this week", "last week"],
@@ -107,7 +107,9 @@ function GoalList() {
             {rows.map((r) => {
               const goal = goalOf(r.stats.goal);
               return (
-                <GoalCard key={goal.id} goal={goal} stats={r.stats} total={r.total} step={r.step} before={r.before}
+                <WatchRow key={goal.id} item={goal} href={`#/goals/${goal.id}`} neglected={r.stats.neglected}
+                          meta={<>{formatDuration(r.stats.allTimeMs)} all time{r.stats.neglected && <> · {daysAgoText(r.stats.lastSpentDaysAgo)}</>}</>}
+                          total={r.total} step={r.step} before={r.before}
                           span={span} stepLabel={stepLabel} beforeLabel={beforeLabel} onMenu={() => setMenuFor(goal)} />
               );
             })}
@@ -145,20 +147,50 @@ function GoalList() {
 }
 
 
-/** One goal row of the watchlist. A tap opens the detail; a long press (or right click) opens the goal's menu. */
-function GoalCard({ goal, stats, total, step, before, span, stepLabel, beforeLabel, onMenu }: {
-  goal: Goal; stats: GoalStats; total: number; step: number; before: number; span: string; stepLabel: string; beforeLabel: string; onMenu: () => void;
+/**
+ * One row of the watchlist: a goal on the Goals tab, a sub-goal on the goal detail. With `href` a tap
+ * opens it and a long press (or right click) opens its menu; without one (a sub-goal has no page) a tap
+ * opens the menu.
+ */
+export function WatchRow({ item, href, neglected = false, meta, total, step, before, span, stepLabel, beforeLabel, onMenu }: {
+  item: Pick<Goal, "id" | "name" | "color">; href?: string; neglected?: boolean; meta: ReactNode;
+  total: number; step: number; before: number; span: string; stepLabel: string; beforeLabel: string; onMenu: () => void;
 }) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pressed = useRef(false);
   const cancel = () => clearTimeout(timer.current);
 
+  const body = (
+    <>
+      <span className="swatch" aria-hidden="true" />
+      <span className="goal-head">
+        <span className="goal-title">{item.name}</span>
+        {neglected && <span className="neglected">Neglected</span>}
+      </span>
+      <span className="goal-week">
+        {formatDuration(total)} <span className="sr-only">{span}</span>
+      </span>
+      <span className="goal-meta muted">{meta}</span>
+      <span className="goal-change">
+        <Trend now={step} before={before} than={beforeLabel} />
+        <span className="step">+{formatDuration(step)} <span className="sr-only">{stepLabel}</span></span>
+      </span>
+    </>
+  );
+
+  if (!href) {
+    return (
+      <li>
+        <button type="button" className="goal-card" style={goalStyle(item)} aria-haspopup="dialog" onClick={onMenu}>{body}</button>
+      </li>
+    );
+  }
   return (
     <li>
       <a
         className="goal-card"
-        href={`#/goals/${goal.id}`}
-        style={goalStyle(goal)}
+        href={href}
+        style={goalStyle(item)}
         onPointerDown={() => {
           pressed.current = false;
           timer.current = setTimeout(() => {
@@ -181,21 +213,7 @@ function GoalCard({ goal, stats, total, step, before, span, stepLabel, beforeLab
           pressed.current = false;
         }}
       >
-        <span className="swatch" aria-hidden="true" />
-        <span className="goal-head">
-          <span className="goal-title">{goal.name}</span>
-          {stats.neglected && <span className="neglected">Neglected</span>}
-        </span>
-        <span className="goal-week">
-          {formatDuration(total)} <span className="sr-only">{span}</span>
-        </span>
-        <span className="goal-meta muted">
-          {formatDuration(stats.allTimeMs)} all time{stats.neglected && <> · {daysAgoText(stats.lastSpentDaysAgo)}</>}
-        </span>
-        <span className="goal-change">
-          <Trend now={step} before={before} than={beforeLabel} />
-          <span className="step">+{formatDuration(step)} <span className="sr-only">{stepLabel}</span></span>
-        </span>
+        {body}
       </a>
     </li>
   );

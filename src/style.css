@@ -169,16 +169,28 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .goal-chips .chip.on .swatch { background: var(--goal); }
 .readout { margin: 8px 0; }
 .readout-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; margin-bottom: 4px; }
-.breakdown { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.breakdown th, .breakdown td { padding: 10px 4px; text-align: left; font-weight: 400; }
-.breakdown .num { text-align: right; }
-.breakdown thead th { font-size: 0.8rem; color: var(--muted); padding: 4px; }
-.breakdown thead button { background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; min-height: 32px; cursor: pointer; }
-.breakdown thead th[aria-sort="ascending"], .breakdown thead th[aria-sort="descending"] { color: var(--text); font-weight: 700; }
-.breakdown tbody tr { border-top: 1px solid var(--line);
-  background: linear-gradient(to right, color-mix(in srgb, var(--goal) 14%, transparent) var(--share), transparent var(--share)); }
-.breakdown tbody th { display: flex; align-items: center; gap: 8px; }
-.breakdown tbody .swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--goal); }
+.chart-kinds { display: flex; justify-content: flex-end; gap: 4px; margin-top: 6px; }
+.chart-kinds .icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; padding: 0;
+  background: none; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
+.chart-kinds .icon.on { border-color: var(--text); color: var(--text); }
+.breakdown .chip-toggle[aria-pressed] { border: 0; }
+/* Time: the goal list, each row the goal's chip (tap to hide or show its bars). */
+.breakdown-head, .breakdown .chip-toggle { display: grid; grid-template-columns: 1fr 5.5rem 3.5rem; align-items: center; column-gap: 8px; }
+.breakdown-head { padding: 0 14px; font-size: 0.8rem; color: var(--muted); }
+.breakdown-head .num, .breakdown .num { text-align: right; }
+.breakdown-head button { justify-content: flex-start; background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; min-height: 32px; cursor: pointer; text-align: left; }
+.breakdown-head button.num { justify-content: flex-end; text-align: right; }
+.breakdown-head button[aria-sort="ascending"], .breakdown-head button[aria-sort="descending"] { color: var(--text); font-weight: 700; }
+.breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+.breakdown .chip { border: 1px solid var(--line); border-radius: 24px; overflow: hidden; color: var(--muted); }
+.breakdown .chip.on { color: var(--text); border-color: var(--goal);
+  background: linear-gradient(to right, color-mix(in srgb, var(--goal) 22%, transparent) var(--share), color-mix(in srgb, var(--goal) 8%, transparent) var(--share)); }
+.breakdown .chip-toggle { width: 100%; min-height: 48px; padding: 6px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.breakdown .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.breakdown .swatch { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--goal); }
+.breakdown .chip.on .swatch { background: var(--goal); }
+.breakdown .share { color: var(--muted); }
+.breakdown .chip-toggle[aria-pressed], .chart-kinds .icon[aria-pressed] { box-shadow: none; }
 /* Hidden but read aloud. Wrap tables in a div: a table grows to its content and would widen the page. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Goals: list cards and the goal detail. */
@@ -190,10 +202,11 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .goal-title { font-weight: 600; }
 .goal-week { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .goal-week .muted { font-size: 0.85rem; font-weight: 400; }
-.goal-card .goal-week, .goal-week.trend-row { display: flex; align-items: baseline; gap: 6px; }
+.goal-card .goal-week { display: flex; align-items: baseline; gap: 6px; }
 .watchlist { margin: 8px 0; }
 .watchlist ul { list-style: none; margin: 0; padding: 0; }
 .watchlist li + li { border-top: 1px solid var(--line); }
+.watchlist button.goal-card { width: 100%; margin: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .watchlist .goal-card {
   display: grid; grid-template-columns: 12px 1fr auto; grid-template-areas: "dot title value" ". meta change";
   column-gap: 10px; row-gap: 2px; align-items: center; background: none; border: 0; border-radius: 0; padding: 12px 2px;
@@ -214,11 +227,7 @@ a.back {
 .trend.up { color: var(--text); }
 .goal-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; }
 .neglected { font-size: 0.75rem; padding: 2px 8px; border: 1px solid var(--muted); border-radius: 999px; color: var(--muted); }
-.sub-goal-row { display: flex; flex-direction: column; gap: 2px; }
 button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
-.bar-chart { width: 100%; height: auto; margin-top: 8px; }
-.chart-text { font-size: 9px; fill: var(--muted); }
-.chart-axis { stroke: var(--line); }
 .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .swatches .pick { margin-top: 0; }
 .swatch { flex: none; width: 18px; height: 18px; border-radius: 50%; }

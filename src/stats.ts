@@ -97,7 +97,7 @@ export const MAX_BUCKETS: Record<Range, number> = { day: 14, week: 12, month: 12
 export interface Bucket {
   /** First day of the bucket: the day itself, a Monday, the 1st of a month, or January 1st. */
   start: string;
-  /** Time per goal id (archived goals included); goals without time are left out. */
+  /** Time per goal id (archived goals included), or per sub-goal id from `viewBuckets(..., "subGoal")`; ids without time are left out. */
   byGoal: Record<string, number>;
   totalMs: number;
 }
@@ -206,16 +206,16 @@ function viewWindow(view: View, entries: LogEntry[], now: Date): { unit: Unit; f
  * Week the last 7 days and Month the last 30 days by day, Year the last 12 months by month, all ending
  * with the current hour, day or month; Max is all time since the first session at the size `maxSize`
  * picks. Time is cut at bucket edges and at `now`; a session counts for the goal its sub-goal belongs
- * to now. Empty without sessions.
+ * to now, or with `by` "subGoal" for its sub-goal (keyed by sub-goal id in `byGoal`). Empty without sessions.
  */
-export function viewBuckets(config: Config, entries: LogEntry[], view: View, now: Date): { size: Unit; buckets: Bucket[] } {
+export function viewBuckets(config: Config, entries: LogEntry[], view: View, now: Date, by: "goal" | "subGoal" = "goal"): { size: Unit; buckets: Bucket[] } {
   const w = viewWindow(view, entries, now);
   if (!w) return { size: view === "day" ? "hour" : view === "year" ? "month" : "day", buckets: [] };
   const edges: Date[] = [];
   for (let b = w.from; b <= now; b = step(b, w.unit, 1)) edges.push(b);
   const ends = edges.map((b, i) => Math.min((edges[i + 1] ?? step(b, w.unit, 1)).getTime(), now.getTime()));
   const buckets: Bucket[] = edges.map((b) => ({ start: bucketKey(b, w.unit), byGoal: {}, totalMs: 0 }));
-  const goalOf = new Map(config.subGoals.map((h) => [h.id, h.goal]));
+  const goalOf = new Map(config.subGoals.map((h) => [h.id, by === "subGoal" ? h.id : h.goal]));
   const from = w.from.getTime();
   for (const s of entries) {
     const goal = goalOf.get(s.subGoal);

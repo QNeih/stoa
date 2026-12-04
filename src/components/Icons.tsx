@@ -78,3 +78,25 @@ export const ChevronIcon = () => (
     <path d="M6 9l6 6 6-6" />
   </Icon>
 );
+
+/** Chart types: bars side by side, stacked bars, lines. */
+export const GroupedBarsIcon = () => (
+  <Icon size={18}>
+    <path d="M4 20V10M8 20V6M14 20V12M18 20V8" />
+  </Icon>
+);
+
+export const StackedBarsIcon = () => (
+  <Icon size={18}>
+    <rect x="5" y="11" width="5" height="9" rx="1" />
+    <rect x="14" y="5" width="5" height="15" rx="1" />
+    <path d="M5 15h5M14 11h5" />
+  </Icon>
+);
+
+export const LinesIcon = () => (
+  <Icon size={18}>
+    <path d="M3 17l5-5 4 3 9-9" />
+    <path d="M3 20l6-3 5 1 7-5" />
+  </Icon>
+);

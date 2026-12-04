@@ -1,125 +1,38 @@
-import { useMemo, useState, type CSSProperties } from "react";
-import { GoalChips, RANGE_NAMES, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals, VIEW_SPANS } from "../components/ChartControls";
+import { useMemo } from "react";
+import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
-import { TimeChart, bucketLabel } from "../components/TimeChart";
-import { PALETTE, goalColor } from "../palette";
+import { TimeBreakdown } from "../components/TimeBreakdown";
 import { timeBuckets, viewBuckets } from "../stats";
 import { useStoa } from "../state";
-import { formatDuration } from "../time";
-
-const minutes = (ms: number) => Math.round(ms / 60_000);
-
-type SortKey = "goal" | "time";
-interface Sort { key: SortKey; desc: boolean }
-
-/** `rows` sorted by goal name or by time; ties keep goal rank order. */
-export function sortRows<T extends { name: string; ms: number }>(rows: T[], sort: Sort): T[] {
-  const dir = sort.desc ? -1 : 1;
-  return [...rows].sort((a, b) => dir * (sort.key === "time" ? a.ms - b.ms : a.name.localeCompare(b.name)));
-}
 
 /**
- * Time per day, week, month or year, one bar per goal. Goal chips toggle their bars; the axis follows the
- * goals shown, so the tallest shown bar always reaches near the top. Below, a sortable table of time per
- * shown goal for the tapped bar, or for every bar in view when none is tapped.
+ * Time per hour, day or month in the picked range, by goal (`TimeBreakdown`): the chart, its chart type
+ * icons, and the goal list that hides or shows goals and shows each one's time. Hidden goals are shared
+ * with the Goals tab.
  */
 export function TimeScreen() {
   const { config, entries } = useStoa();
-  const { range: view, setRange, hidden, setHidden } = useChartPrefs();
-  const [selected, setSelected] = useState<string | null>(null);
-  const [sort, setSort] = useState<Sort>({ key: "time", desc: true });
+  const prefs = useChartPrefs();
+  const { range: view, hidden, setHidden } = prefs;
 
   const total = useMemo(
     () => timeBuckets(config, entries, "year", new Date(), Infinity).reduce((n, b) => n + b.totalMs, 0),
     [config, entries],
   );
   const { size, buckets } = useMemo(() => viewBuckets(config, entries, view, new Date()), [config, entries, view]);
-  // The bucket size behind the view; null without sessions.
-  const range = buckets.length ? size : null;
 
-  // Every active goal in rank order, as on Goals, so chips keep their place; an archived goal only while it has time in view.
+  // Every active goal in rank order, as on Goals; an archived goal only while it has time in view.
   const goals = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => !g.archived || buckets.some((b) => b.byGoal[g.id]));
-  const shown = visibleGoals(goals, hidden);
-  const bucket = buckets.find((b) => b.start === selected) ?? null;
-
-  const toggle = (id: string) => setHidden(toggled(hidden, id, goals));
-  const sortBy = (key: SortKey) => setSort(sort.key === key ? { key, desc: !sort.desc } : { key, desc: key === "time" });
-
-  const inView = bucket ? [bucket] : buckets;
-  const rows = sortRows(
-    shown.map((g) => ({ goal: g, name: g.name, ms: inView.reduce((n, b) => n + (b.byGoal[g.id] ?? 0), 0) })).filter((r) => r.ms > 0),
-    sort,
-  );
-  const rowsMs = rows.reduce((n, r) => n + r.ms, 0);
-  const span = range && bucket ? bucketLabel(bucket.start, range) : VIEW_SPANS[view];
-  const ariaSort = (key: SortKey) => (sort.key === key ? (sort.desc ? "descending" : "ascending") : "none");
-  const arrow = (key: SortKey) => (sort.key === key ? (sort.desc ? " ↓" : " ↑") : "");
 
   return (
     <div>
       <Header title="Time" />
-      {!range ? (
+      {!buckets.length ? (
         <p className="muted">No time logged yet. A chart appears after your first session.</p>
       ) : (
         <>
           <TotalLine ms={total} />
-          <RangeButtons range={view} onPick={(r) => { setRange(r); setSelected(null); }} />
-          <div className="card">
-            <TimeChart
-              buckets={buckets} goals={shown} range={range} selected={selected} onSelect={(start) => setSelected(start === selected ? null : start)}
-              label={`Time per ${range} by goal: ${buckets.map((b) => `${bucketLabel(b.start, range)} ${formatDuration(b.totalMs)}`).join(", ")}`}
-            />
-            <GoalChips goals={goals} hidden={hidden} onToggle={toggle} />
-          </div>
-          <section className="readout" aria-live="polite">
-            <div className="readout-head">
-              <strong>{span}</strong>
-              <span>{formatDuration(rowsMs)}</span>
-            </div>
-            {rows.length ? (
-              <table className="breakdown">
-                <thead>
-                  <tr>
-                    <th aria-sort={ariaSort("goal")}><button type="button" onClick={() => sortBy("goal")}>Goal{arrow("goal")}</button></th>
-                    <th aria-sort={ariaSort("time")} className="num"><button type="button" onClick={() => sortBy("time")}>Time{arrow("time")}</button></th>
-                    <th className="num">Share</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => {
-                    const share = rowsMs ? r.ms / rowsMs : 0;
-                    return (
-                      <tr key={r.goal.id} style={{ "--goal": PALETTE[goalColor(r.goal)], "--share": `${share * 100}%` } as CSSProperties}>
-                        <th scope="row"><span className="swatch" aria-hidden="true" />{r.name}</th>
-                        <td className="num">{formatDuration(r.ms)}</td>
-                        <td className="num muted">{Math.round(share * 100)}%</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            ) : (
-              <p className="muted small">No time on the goals shown.</p>
-            )}
-            <p className="muted small">{bucket ? "Tap the bar again to see every bar in view." : "Tap a bar to see only its time."}</p>
-          </section>
-          <div className="sr-only">
-          <table>
-            <caption>Minutes per goal by {range} ({RANGE_NAMES[view]})</caption>
-            <thead>
-              <tr><th>{range[0].toUpperCase() + range.slice(1)}</th>{shown.map((g) => <th key={g.id}>{g.name}</th>)}<th>Total</th></tr>
-            </thead>
-            <tbody>
-              {buckets.map((b) => (
-                <tr key={b.start}>
-                  <th>{bucketLabel(b.start, range)}</th>
-                  {shown.map((g) => <td key={g.id}>{minutes(b.byGoal[g.id] ?? 0)}</td>)}
-                  <td>{minutes(b.totalMs)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
+          <TimeBreakdown prefs={prefs} series={goals} buckets={buckets} size={size} noun="Goal" hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, goals))} />
         </>
       )}
     </div>
