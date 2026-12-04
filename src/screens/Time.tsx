@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import { GoalChips, RANGE_NAMES, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals } from "../components/ChartControls";
+import { GoalChips, RANGE_NAMES, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals, VIEW_SPANS } from "../components/ChartControls";
 import { Header } from "../components/Header";
 import { TimeChart, bucketLabel } from "../components/TimeChart";
 import { PALETTE, goalColor } from "../palette";
@@ -37,7 +37,8 @@ export function TimeScreen() {
   // The bucket size behind the view; null without sessions.
   const range = buckets.length ? size : null;
 
-  const goals = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => buckets.some((b) => b.byGoal[g.id]));
+  // Every active goal in rank order, as on Goals, so chips keep their place; an archived goal only while it has time in view.
+  const goals = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => !g.archived || buckets.some((b) => b.byGoal[g.id]));
   const shown = visibleGoals(goals, hidden);
   const bucket = buckets.find((b) => b.start === selected) ?? null;
 
@@ -50,9 +51,7 @@ export function TimeScreen() {
     sort,
   );
   const rowsMs = rows.reduce((n, r) => n + r.ms, 0);
-  const span = range && buckets.length
-    ? bucket ? bucketLabel(bucket.start, range) : `${bucketLabel(buckets[0].start, range)} – ${bucketLabel(buckets[buckets.length - 1].start, range)}`
-    : "";
+  const span = range && bucket ? bucketLabel(bucket.start, range) : VIEW_SPANS[view];
   const ariaSort = (key: SortKey) => (sort.key === key ? (sort.desc ? "descending" : "ascending") : "none");
   const arrow = (key: SortKey) => (sort.key === key ? (sort.desc ? " ↓" : " ↑") : "");
 
@@ -108,7 +107,7 @@ export function TimeScreen() {
           <table>
             <caption>Minutes per goal by {range} ({RANGE_NAMES[view]})</caption>
             <thead>
-              <tr><th>{RANGE_NAMES[range]}</th>{shown.map((g) => <th key={g.id}>{g.name}</th>)}<th>Total</th></tr>
+              <tr><th>{range[0].toUpperCase() + range.slice(1)}</th>{shown.map((g) => <th key={g.id}>{g.name}</th>)}<th>Total</th></tr>
             </thead>
             <tbody>
               {buckets.map((b) => (

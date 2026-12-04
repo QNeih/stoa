@@ -121,11 +121,11 @@ describe("Goals tab", () => {
 
   it("lists active goals by their total in the view and marks the ones without time in 7 days as neglected", async () => {
     await render();
-    // Week view, 26/10 to 23/11: Craft 2h 15m (45m Friday, the archived Draw's 30m, 1h today), Body 2h, Mind 20m.
+    // Week view, the last 7 days: Craft 2h 15m (45m Friday, the archived Draw's 30m, 1h today), Body 2h, Mind nothing.
     expect(cards().map((c) => [text(c, ".goal-title"), text(c, ".goal-week")])).toEqual([
-      ["Craft", "2h 15m 26/10 – 23/11"],
-      ["Body", "2h 00m 26/10 – 23/11"],
-      ["Mind", "20m 26/10 – 23/11"],
+      ["Craft", "2h 15m Last 7 days"],
+      ["Body", "2h 00m Last 7 days"],
+      ["Mind", "0m Last 7 days"],
     ]);
     expect(cards()[0].textContent).toContain("2h 15m all time");
     expect(cards().map((c) => !!c.querySelector(".neglected"))).toEqual([false, false, true]);
@@ -134,13 +134,12 @@ describe("Goals tab", () => {
     expect(container.querySelector("section")!.textContent).toContain("Old");
   });
 
-  it("shows what this week added, with the trend against all of last week", async () => {
+  it("shows what today added, with the trend against yesterday", async () => {
     await render();
-    expect(text(cards()[0], ".step")).toBe("+1h 00m this week");
-    // Craft: 1h this Monday morning against all of last week (45m Friday, the archived Draw's 30m Sunday).
-    expect(cards()[0].querySelector(".trend.down")!.getAttribute("aria-label")).toBe("15m less than last week");
-    // Body had nothing last week, so it is up by its whole week.
-    expect(cards()[1].querySelector(".trend.up")!.getAttribute("aria-label")).toBe("2h 00m more than last week");
+    expect(text(cards()[0], ".step")).toBe("+1h 00m today");
+    // Craft: 1h this morning against the archived Draw's 30m yesterday.
+    expect(cards()[0].querySelector(".trend.up")!.getAttribute("aria-label")).toBe("30m more than yesterday");
+    expect(cards()[1].querySelector(".trend.up")!.getAttribute("aria-label")).toBe("2h 00m more than yesterday");
   });
 
   it("renames, recolours and archives a goal from the long-press menu", async () => {
@@ -187,14 +186,15 @@ describe("Goals tab", () => {
     expect(container.querySelectorAll(".goal-line")).toHaveLength(3);
     // Each line starts at nothing and climbs: Craft's 2h 15m total tops the axis.
     const craft = container.querySelectorAll(".goal-line")[1].getAttribute("points")!.split(" ");
-    expect(craft).toHaveLength(6);
+    // A start point and one per day of the week.
+    expect(craft).toHaveLength(8);
     expect(ticks().at(-1)).toBe("3h");
-    // Hide Craft and Body: Mind's 20m sets the axis.
+    // Hide Craft and Body: Mind has no time this week, so the axis is at its smallest.
     await click(chips()[1]);
     await click(chips()[2]);
     expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "false", "false"]);
     expect(cards().map((c) => text(c, ".goal-title"))).toEqual(["Mind"]);
-    expect(ticks().at(-1)).toBe("30m");
+    expect(ticks().at(-1)).toBe("15m");
     // The last goal shown stays.
     await click(chips()[0]);
     expect(cards()).toHaveLength(1);
@@ -206,16 +206,16 @@ describe("Goals tab", () => {
     await render();
     const points = () => [...container.querySelectorAll<SVGGElement>("svg .bar")];
     const head = () => container.querySelector(".readout-head")!.textContent;
-    expect(head()).toBe("26/10 – 23/11added this week");
+    expect(head()).toBe("Last 7 daysadded today");
     await click(points().at(-2)!);
-    expect(head()).toBe("26/10 – 16/11added 16/11");
+    expect(head()).toBe("Last 7 days, up to 22/11added 22/11");
     expect(cards().map((c) => [text(c, ".goal-title"), text(c, ".goal-week")])).toEqual([
-      ["Craft", "1h 15m 26/10 – 16/11"],
-      ["Mind", "20m 26/10 – 16/11"],
-      ["Body", "0m 26/10 – 16/11"],
+      ["Craft", "1h 15m Last 7 days, up to 22/11"],
+      ["Mind", "0m Last 7 days, up to 22/11"],
+      ["Body", "0m Last 7 days, up to 22/11"],
     ]);
     await click(points().at(-2)!);
-    expect(head()).toBe("26/10 – 23/11added this week");
+    expect(head()).toBe("Last 7 daysadded today");
   });
 
   it("opens the goal detail on a tap", async () => {

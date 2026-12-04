@@ -7,15 +7,16 @@ import { Trend } from "../components/Trend";
 import { ItemMenu } from "../components/ItemMenu";
 import { goalStyle } from "../format";
 import { PALETTE, goalColor } from "../palette";
-import { goalStats, viewBuckets, type Range } from "../stats";
+import { goalStats, viewBuckets, type Unit } from "../stats";
 import { useStoa } from "../state";
 import { formatDuration, parseLocalDate } from "../time";
 import type { SubGoal } from "../types";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Short bucket label: "23 Nov" for a week, "Nov" for a month, "2026" for a year. */
-function bucketLabel(start: string, range: Range): string {
+/** Short bucket label: "17:00" for an hour, "23 Nov" for a day or week, "Nov" for a month, "2026" for a year. */
+function bucketLabel(start: string, range: Unit): string {
+  if (range === "hour") return `${Number(start.slice(11, 13))}:00`;
   const d = parseLocalDate(start);
   if (range === "year") return String(d.getFullYear());
   return range === "month" ? MONTHS[d.getMonth()] : `${d.getDate()} ${MONTHS[d.getMonth()]}`;

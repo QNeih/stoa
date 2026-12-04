@@ -1,8 +1,8 @@
 import type { KeyboardEvent } from "react";
 import { PALETTE, goalColor } from "../palette";
-import type { Bucket, Range } from "../stats";
+import type { Bucket, Unit } from "../stats";
 import { formatDuration } from "../time";
-import { BOTTOM, H, LEFT, TOP, W, axis, bucketLabel, tickLabel, type ChartGoal } from "./TimeChart";
+import { BOTTOM, H, LEFT, TOP, W, axis, bucketLabel, labelEvery, tickLabel, type ChartGoal } from "./TimeChart";
 
 /**
  * Line chart comparing goals like stocks: x is time, y the running total of time on each goal, from
@@ -16,7 +16,7 @@ export function GoalLines({
   buckets: Bucket[];
   totals: Record<string, number[]>;
   goals: ChartGoal[];
-  range: Range;
+  range: Unit;
   selected: number;
   onSelect: (index: number) => void;
   label: string;
@@ -25,10 +25,10 @@ export function GoalLines({
   const { max, ticks } = axis(Math.max(...goals.map((g) => at(g.id, buckets.length - 1)), 1));
   const plotH = H - TOP - BOTTOM;
   const colW = (W - LEFT) / buckets.length;
-  const crowded = (range === "week" || range === "day") && colW < 30;
+  const every = labelEvery(colW);
   const x = (i: number) => LEFT + i * colW + colW / 2;
   const y = (ms: number) => TOP + plotH - (ms / max) * plotH;
-  const nextToSelected = (i: number) => Math.abs(i - selected) === 1;
+  const nearSelected = (i: number) => i !== selected && Math.abs(i - selected) < every;
 
   return (
     <svg className="time-chart goal-lines" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label}>
@@ -59,8 +59,8 @@ export function GoalLines({
              aria-label={`${bucketLabel(b.start, range)}, ${formatDuration(goals.reduce((n, g) => n + at(g.id, i), 0))} in total`}
              onClick={() => onSelect(i)} onKeyDown={press}>
             <rect x={LEFT + i * colW} y={TOP} width={colW} height={plotH + BOTTOM} fill="transparent" />
-            {(on || !crowded || ((buckets.length - 1 - i) % 2 === 0 && !nextToSelected(i))) && (
-              <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10" fontWeight={on ? 700 : 400} fill={on ? "var(--text)" : "var(--muted)"}>
+            {(on || ((buckets.length - 1 - i) % every === 0 && !nearSelected(i))) && (
+              <text x={Math.min(x(i), W - 15)} y={H - 8} textAnchor="middle" fontSize="10" fontWeight={on ? 700 : 400} fill={on ? "var(--text)" : "var(--muted)"}>
                 {bucketLabel(b.start, range)}
               </text>
             )}

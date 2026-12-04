@@ -154,9 +154,12 @@ export function timeBuckets(config: Config, entries: LogEntry[], range: Range, n
   return [...buckets.values()].slice(-max);
 }
 
-/** What the range buttons pick: a bucket size, or "max" for all time at a size that fits. */
+/** What the range buttons pick: a time window ending now (a day, week, month or year), or all time. */
 export type View = Range | "max";
 export const VIEWS: View[] = [...RANGES, "max"];
+
+/** The step of a view's buckets: hours for a day, days for a week or month, months for a year. */
+export type Unit = "hour" | Range;
 
 /** The bucket size that shows all time from `first` to `today` in a readable number of buckets. */
 export function maxSize(first: string, today: string): Range {
@@ -164,14 +167,69 @@ export function maxSize(first: string, today: string): Range {
   return days <= 31 ? "day" : days <= 26 * 7 ? "week" : days <= 3 * 366 ? "month" : "year";
 }
 
-/**
- * The buckets of a view and their size: the last `MAX_BUCKETS` days, weeks, months or years, or for
- * "max" every bucket since the first session at the size `maxSize` picks. Empty without sessions.
- */
-export function viewBuckets(config: Config, entries: LogEntry[], view: View, now: Date): { size: Range; buckets: Bucket[] } {
-  if (view !== "max") return { size: view, buckets: timeBuckets(config, entries, view, now) };
+/** The start of the `unit` that holds `d`, local time. */
+function floorTo(d: Date, unit: Unit): Date {
+  if (unit === "hour") return new Date(d.getFullYear(), d.getMonth(), d.getDate(), d.getHours());
+  if (unit === "day") return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (unit === "week") return startOfWeek(d);
+  return unit === "month" ? new Date(d.getFullYear(), d.getMonth(), 1) : new Date(d.getFullYear(), 0, 1);
+}
+
+/** `d` moved by `n` units, local time. */
+function step(d: Date, unit: Unit, n: number): Date {
+  const out = new Date(d);
+  if (unit === "hour") out.setHours(out.getHours() + n);
+  else if (unit === "day") out.setDate(out.getDate() + n);
+  else if (unit === "week") out.setDate(out.getDate() + 7 * n);
+  else if (unit === "month") out.setMonth(out.getMonth() + n);
+  else out.setFullYear(out.getFullYear() + n);
+  return out;
+}
+
+/** A bucket's `start`: YYYY-MM-DD, or YYYY-MM-DDTHH:00 for an hour. */
+const bucketKey = (d: Date, unit: Unit) => (unit === "hour" ? `${localDate(d)}T${String(d.getHours()).padStart(2, "0")}:00` : localDate(d));
+
+/** The first bucket and the step of a view: the window ends with the bucket that holds `now`. */
+function viewWindow(view: View, entries: LogEntry[], now: Date): { unit: Unit; from: Date } | null {
   const first = firstDay(entries);
-  const size = first ? maxSize(first, localDate(now)) : "week";
-  return { size, buckets: timeBuckets(config, entries, size, now, Infinity) };
+  if (!first) return null;
+  if (view === "day") return { unit: "hour", from: step(floorTo(now, "hour"), "hour", -23) };
+  if (view === "week") return { unit: "day", from: step(floorTo(now, "day"), "day", -6) };
+  if (view === "month") return { unit: "day", from: step(floorTo(now, "day"), "day", -29) };
+  if (view === "year") return { unit: "month", from: step(floorTo(now, "month"), "month", -11) };
+  const unit = maxSize(first, localDate(now));
+  return { unit, from: floorTo(parseLocalDate(first), unit) };
+}
+
+/**
+ * The buckets of a view and their step, like a stock chart's range: Day is the last 24 hours by hour,
+ * Week the last 7 days and Month the last 30 days by day, Year the last 12 months by month, all ending
+ * with the current hour, day or month; Max is all time since the first session at the size `maxSize`
+ * picks. Time is cut at bucket edges and at `now`; a session counts for the goal its sub-goal belongs
+ * to now. Empty without sessions.
+ */
+export function viewBuckets(config: Config, entries: LogEntry[], view: View, now: Date): { size: Unit; buckets: Bucket[] } {
+  const w = viewWindow(view, entries, now);
+  if (!w) return { size: view === "day" ? "hour" : view === "year" ? "month" : "day", buckets: [] };
+  const edges: Date[] = [];
+  for (let b = w.from; b <= now; b = step(b, w.unit, 1)) edges.push(b);
+  const ends = edges.map((b, i) => Math.min((edges[i + 1] ?? step(b, w.unit, 1)).getTime(), now.getTime()));
+  const buckets: Bucket[] = edges.map((b) => ({ start: bucketKey(b, w.unit), byGoal: {}, totalMs: 0 }));
+  const goalOf = new Map(config.subGoals.map((h) => [h.id, h.goal]));
+  const from = w.from.getTime();
+  for (const s of entries) {
+    const goal = goalOf.get(s.subGoal);
+    if (!goal) continue;
+    const start = Math.max(new Date(s.start).getTime(), from);
+    const end = Math.min(new Date(s.end).getTime(), now.getTime());
+    if (end <= start) continue;
+    edges.forEach((b, i) => {
+      const ms = Math.min(end, ends[i]) - Math.max(start, b.getTime());
+      if (ms <= 0) return;
+      buckets[i].byGoal[goal] = (buckets[i].byGoal[goal] ?? 0) + ms;
+      buckets[i].totalMs += ms;
+    });
+  }
+  return { size: w.unit, buckets };
 }
 

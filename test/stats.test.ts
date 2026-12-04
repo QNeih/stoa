@@ -123,6 +123,25 @@ describe("time per bucket", () => {
     expect(max.size).toBe("month");
     expect(max.buckets[0].start).toBe("2025-12-01");
     expect(max.buckets.reduce((n, b) => n + b.totalMs, 0)).toBe(6 * h);
-    expect(viewBuckets(config, older, "month", now)).toEqual({ size: "month", buckets: timeBuckets(config, older, "month", now) });
+  });
+
+  it("shows windows ending now: a day by hour, a week or month by day, a year by month", () => {
+    const day = viewBuckets(config, entries, "day", now);
+    expect(day.size).toBe("hour");
+    expect(day.buckets).toHaveLength(24);
+    expect([day.buckets[0].start, day.buckets.at(-1)!.start]).toEqual(["2026-11-24T13:00", "2026-11-25T12:00"]);
+    const week = viewBuckets(config, entries, "week", now);
+    expect(week.size).toBe("day");
+    expect(week.buckets.map((b) => b.start)).toEqual(["2026-11-19", "2026-11-20", "2026-11-21", "2026-11-22", "2026-11-23", "2026-11-24", "2026-11-25"]);
+    expect(viewBuckets(config, entries, "month", now).buckets).toHaveLength(30);
+    const year = viewBuckets(config, entries, "year", now);
+    expect([year.size, year.buckets.length, year.buckets[0].start]).toEqual(["month", 12, "2025-12-01"]);
+    // The same time in every window that covers it.
+    const sum = (v: "week" | "month" | "year" | "max") => viewBuckets(config, entries, v, now).buckets.reduce((n, b) => n + b.totalMs, 0);
+    expect(new Set([sum("month"), sum("year"), sum("max")]).size).toBe(1);
+    // The week matches the day buckets from the 19th on.
+    const days = timeBuckets(config, entries, "day", now, Infinity).filter((b) => b.start >= "2026-11-19");
+    expect(sum("week")).toBe(days.reduce((n, b) => n + b.totalMs, 0));
+    expect(sum("week")).toBeLessThan(sum("month"));
   });
 });

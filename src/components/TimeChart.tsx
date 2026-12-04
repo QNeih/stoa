@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { PALETTE, goalColor } from "../palette";
-import type { Bucket, Range } from "../stats";
+import type { Bucket, Unit } from "../stats";
 import { formatDuration, parseLocalDate } from "../time";
 
 export interface ChartGoal {
@@ -15,8 +15,9 @@ export const LEFT = 44;
 export const TOP = 8;
 export const BOTTOM = 24;
 
-/** The short x-axis label of a bucket: day/month of a day or week, month name, or year. */
-export function bucketLabel(start: string, range: Range): string {
+/** The short x-axis label of a bucket: hour, day/month of a day or week, month name, or year. */
+export function bucketLabel(start: string, range: Unit): string {
+  if (range === "hour") return `${Number(start.slice(11, 13))}:00`;
   const d = parseLocalDate(start);
   if (range === "year") return String(d.getFullYear());
   if (range === "month") return d.toLocaleDateString("en-GB", { month: "short" });
@@ -30,6 +31,9 @@ export function tickLabel(ms: number): string {
   if (min % 60 === 0) return `${min / 60}h`;
   return min < 60 ? `${min}m` : formatDuration(ms);
 }
+
+/** Label every n-th column so labels about 30 units wide never overlap; the newest is always labelled. */
+export const labelEvery = (colW: number) => Math.max(1, Math.ceil(30 / colW));
 
 /** A round axis maximum at or above `ms`, and the ticks up to it. */
 export function axis(ms: number): { max: number; ticks: number[] } {
@@ -47,7 +51,7 @@ export function TimeChart({
 }: {
   buckets: Bucket[];
   goals: ChartGoal[];
-  range: Range;
+  range: Unit;
   selected: string | null;
   onSelect: (start: string) => void;
   label: string;
@@ -56,14 +60,14 @@ export function TimeChart({
   const plotH = H - TOP - BOTTOM;
   const colW = (W - LEFT) / buckets.length;
   // Day and week labels are too wide for every column on a phone: label every second one, the newest included.
-  const crowded = (range === "week" || range === "day") && colW < 30;
+  const every = labelEvery(colW);
   const gap = 1;
   const barW = Math.max(1.5, Math.min(6, (colW * 0.75 - gap * (goals.length - 1)) / Math.max(goals.length, 1)));
   const groupW = goals.length * barW + (goals.length - 1) * gap;
   const y = (ms: number) => TOP + plotH - (ms / max) * plotH;
-  // A selected bar's label shows even when crowded; its neighbours then give way so labels never overlap.
+  // A selected bar's label always shows; labels too close to it give way so labels never overlap.
   const sel = buckets.findIndex((b) => b.start === selected);
-  const nextToSelected = (i: number) => sel >= 0 && Math.abs(i - sel) === 1;
+  const nearSelected = (i: number) => sel >= 0 && i !== sel && Math.abs(i - sel) < every;
 
   return (
     <svg className="time-chart" viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label}>
@@ -93,8 +97,8 @@ export function TimeChart({
               const top = Math.min(y(ms), y(0) - 1.5);
               return <rect key={g.id} x={x0 + k * (barW + gap)} y={top} width={barW} height={y(0) - top} rx={Math.min(1.5, barW / 2)} fill={PALETTE[goalColor(g)]} />;
             })}
-            {(on || !crowded || ((buckets.length - 1 - i) % 2 === 0 && !nextToSelected(i))) && (
-              <text x={LEFT + i * colW + colW / 2} y={H - 8} textAnchor="middle" fontSize="10" fontWeight={on ? 700 : 400} fill={on ? "var(--text)" : "var(--muted)"}>
+            {(on || ((buckets.length - 1 - i) % every === 0 && !nearSelected(i))) && (
+              <text x={Math.min(LEFT + i * colW + colW / 2, W - 15)} y={H - 8} textAnchor="middle" fontSize="10" fontWeight={on ? 700 : 400} fill={on ? "var(--text)" : "var(--muted)"}>
                 {bucketLabel(b.start, range)}
               </text>
             )}

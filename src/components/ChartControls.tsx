@@ -10,6 +10,11 @@ import type { Goal } from "../types";
 
 export const RANGE_NAMES: Record<View, string> = { day: "Day", week: "Week", month: "Month", year: "Year", max: "Max" };
 
+/** What each range button shows, for headings. */
+export const VIEW_SPANS: Record<View, string> = {
+  day: "Last 24 hours", week: "Last 7 days", month: "Last 30 days", year: "Last 12 months", max: "All time",
+};
+
 export interface ChartPrefs {
   range: View;
   setRange: (r: View) => void;

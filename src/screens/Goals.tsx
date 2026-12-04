@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { GoalChips, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals } from "../components/ChartControls";
+import { GoalChips, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals, VIEW_SPANS } from "../components/ChartControls";
 import { GoalLines } from "../components/GoalLines";
 import { Header } from "../components/Header";
 import { ItemMenu } from "../components/ItemMenu";
@@ -7,7 +7,7 @@ import { bucketLabel } from "../components/TimeChart";
 import { Trend } from "../components/Trend";
 import { daysAgoText, goalStyle } from "../format";
 import { goalColor } from "../palette";
-import { goalStats, timeBuckets, viewBuckets, type Bucket, type GoalStats, type Range } from "../stats";
+import { goalStats, timeBuckets, viewBuckets, type Bucket, type GoalStats, type Unit } from "../stats";
 import { useStoa } from "../state";
 import { formatDuration } from "../time";
 import type { Goal } from "../types";
@@ -20,7 +20,8 @@ export function GoalsScreen({ goalId }: { goalId?: string }) {
   return goalId ? <GoalDetail key={goalId} goalId={goalId} /> : <GoalList />;
 }
 
-const NOW_WORDS: Record<Range, [string, string]> = {
+const NOW_WORDS: Record<Unit, [string, string]> = {
+  hour: ["this hour", "the hour before"],
   day: ["today", "yesterday"],
   week: ["this week", "last week"],
   month: ["this month", "last month"],
@@ -67,7 +68,7 @@ function GoalList() {
   const beforeLabel = at === last ? words[1] : at > 0 ? bucketLabel(buckets[at - 1].start, size) : "before";
   const msAt = (goal: string, i: number) => (i >= 0 ? (buckets[i]?.byGoal[goal] ?? 0) : 0);
   const totalAt = (goal: string, i: number) => (i >= 0 ? (totals[goal]?.[i] ?? 0) : 0);
-  const span = buckets.length ? `${bucketLabel(buckets[0].start, size)} – ${bucketLabel(buckets[at].start, size)}` : "";
+  const span = at === last || at < 0 ? VIEW_SPANS[view] : `${VIEW_SPANS[view]}, up to ${bucketLabel(buckets[at].start, size)}`;
 
   // Rank order, as on the Time tab, so each chip sits in the same place on both.
   const goals = stats.map((s) => goalOf(s.goal)).sort((a, b) => a.rank - b.rank);
@@ -90,7 +91,7 @@ function GoalList() {
           <div className="card">
             <GoalLines
               buckets={buckets} totals={totals} goals={shown} range={size} selected={at} onSelect={(i) => setSelected(i === at && i !== last ? null : i)}
-              label={`Total time by goal since ${bucketLabel(buckets[0].start, size)}: ${shown.map((g) => `${g.name} ${formatDuration(totalAt(g.id, at))}`).join(", ")}`}
+              label={`Total time by goal, ${VIEW_SPANS[view].toLowerCase()}: ${shown.map((g) => `${g.name} ${formatDuration(totalAt(g.id, at))}`).join(", ")}`}
             />
             <GoalChips goals={goals} hidden={hidden} onToggle={toggle} />
           </div>
