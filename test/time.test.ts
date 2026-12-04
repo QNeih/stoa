@@ -11,9 +11,9 @@ describe("validateStart", () => {
   it("rejects a start in the future", () => {
     expect(validateStart(at("20:01:00"), now, null)).toMatch(/future/);
   });
-  it("rejects a start more than 24 hours back and accepts exactly 24", () => {
-    expect(validateStart(new Date("2026-11-21T19:59:00+01:00"), now, null)).toMatch(/24 hours/);
-    expect(validateStart(new Date("2026-11-21T20:00:00+01:00"), now, null)).toBeNull();
+  it("rejects a start more than 7 days back and accepts exactly 7 days", () => {
+    expect(validateStart(new Date("2026-11-15T19:59:00+01:00"), now, null)).toMatch(/7 days/);
+    expect(validateStart(new Date("2026-11-15T20:00:00+01:00"), now, null)).toBeNull();
   });
   it("rejects a start before the last session ended and names that time", () => {
     expect(validateStart(at("18:50:00"), now, at("19:00:00"))).toMatch(/before 19:00/);
