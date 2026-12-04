@@ -99,4 +99,4 @@ npm run icons     # redraw the PNG icons in public/
 
 Every push to `main` runs the tests, builds, and deploys to GitHub Pages (`.github/workflows/pages.yml`).
 `dist/` is a static site with relative paths, so any static host works. Installing to the home screen needs HTTPS.
-The service worker caches the build, and a new deploy is picked up on the next app start.
+The service worker caches the build. A new deploy is looked for at each app start and each return to the foreground; once it is installed, a "New version ready" bar offers Reload.
