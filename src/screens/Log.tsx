@@ -126,6 +126,9 @@ function EntryRow({ entry: e, clash, onMenu }: { entry: StoredEntry; clash: bool
   const { config } = useStoa();
   const goal = config.goals.find((g) => g.id === config.subGoals.find((h) => h.id === e.subGoal)?.goal);
   const accent = goal ? goalStyle(goal) : undefined;
+  const name = subGoalName(config, e.subGoal);
+  /** "Ends next day", task and note share the muted second line, so the main line always fits. */
+  const detail = [localDate(new Date(e.end)) !== e.day && "Ends next day", e.task, e.note].filter(Boolean).join(" · ");
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   /** Set when a long press opened the menu, so the click that ends the press does not also edit. */
@@ -172,14 +175,17 @@ function EntryRow({ entry: e, clash, onMenu }: { entry: StoredEntry; clash: bool
     >
       <div className="row">
         <span className="entry-main">
-          <strong>{subGoalName(config, e.subGoal)}</strong> · {formatTime(new Date(e.start))}–{formatTime(new Date(e.end))}
-          {localDate(new Date(e.end)) !== e.day ? " (next day)" : ""}
+          {name ? <strong className="entry-name">{name}</strong> : <span className="entry-name muted">No sub-goal</span>}
+          <span className="entry-time">
+            {" · "}
+            {formatTime(new Date(e.start))}–{formatTime(new Date(e.end))}
+          </span>
         </span>
         <span className="actions">
-          <span>{formatDuration(length(e))}</span>
+          <span className="entry-length">{formatDuration(length(e))}</span>
           <button
             className="icon more"
-            aria-label={`Actions for ${subGoalName(config, e.subGoal)} ${formatTime(new Date(e.start))}`}
+            aria-label={`Actions for ${name || "No sub-goal"} ${formatTime(new Date(e.start))}`}
             onPointerDown={(p) => p.stopPropagation()}
             onClick={(c) => {
               c.stopPropagation();
@@ -190,7 +196,7 @@ function EntryRow({ entry: e, clash, onMenu }: { entry: StoredEntry; clash: bool
           </button>
         </span>
       </div>
-      {(e.task || e.note) && <div className="muted small entry-detail">{[e.task, e.note].filter(Boolean).join(" · ")}</div>}
+      {detail && <div className="muted small entry-detail">{detail}</div>}
       {clash && <div className="warn small">Overlaps another session</div>}
     </li>
   );

@@ -23,7 +23,7 @@ It is an installable offline web app (PWA): React and TypeScript, IndexedDB, and
   for 7 days after that day (older entries drop out of the list; the sheet keeps them): manual and routine checks with their note can be unchecked,
   and "Add another" (manual only) records a further check of the same result with its own note (for example "Job applied" three times).
   Entries of the same result and note share one card; the newest shows, "N more" expands the rest.
-- **Log**: fix sessions. The past week shows by day; scrolling down loads a week more at a time. Each session is one line with its goal colour at the left; day headings stay in view with the day total. The pen button beside quick add opens the full form.
+- **Log**: fix sessions. The past week shows by day; scrolling down loads a week more at a time. Each session is one line (sub-goal, time, duration) with its goal colour at the left, and a muted second line for "Ends next day", task and note; a session without a sub-goal says "No sub-goal"; day headings stay in view with the day total. The pen button beside quick add opens the full form.
   Tap a session to edit it (note included); a long press or "…" opens Edit and Delete. Delete acts at once, with Undo.
   Quick input at the top reads one line, e.g. "45m gym yesterday", "1h30 job search 14:00", "gym 9:00-10:15 friday" or
   "gym 45 min on 2026-11-20": a duration or start-end times, a sub-goal (any part of its name), and a date (today by

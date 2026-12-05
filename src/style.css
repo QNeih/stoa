@@ -86,8 +86,9 @@ input, select {
 label.stack { font-size: 0.9rem; color: var(--muted); }
 form.stack > .button, form.stack > button { width: 100%; }
 
+/* Above the sticky headings of the tabs, below sheets and toasts. */
 nav.tabs {
-  position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card);
+  position: fixed; z-index: 6; bottom: 0; left: 0; right: 0; display: flex; background: var(--card);
   border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
 }
 nav.tabs a { flex: 1; text-align: center; padding: 14px 0; color: var(--muted); text-decoration: none; font-size: 0.85rem; }
@@ -248,9 +249,12 @@ a.link { display: inline-block; padding: 8px 0; }
 .quick-field { display: flex; align-items: center; gap: 8px; }
 .quick-field input { flex: 1; min-width: 0; }
 .quick-full { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--muted); border: 1px solid var(--line); border-radius: 12px; }
-.log-day { position: sticky; top: 64px; z-index: 4; display: flex; justify-content: space-between; margin: 12px -16px 4px; padding: 4px 16px; background: var(--bg); font-size: 0.8rem; }
+.log-day { position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 4; display: flex; justify-content: space-between; margin: 12px -16px 4px; padding: 4px 16px; background: var(--bg); font-size: 0.8rem; }
 .list li.entry { border-left: 6px solid var(--goal, var(--line)); padding-top: 8px; padding-bottom: 8px; }
-.entry-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The name gives way first; time and duration never wrap or cut. */
+.entry-main { flex: 1; min-width: 0; display: flex; white-space: pre; overflow: hidden; }
+.entry-name { min-width: 5em; overflow: hidden; text-overflow: ellipsis; }
+.entry-time, .entry-length { flex: none; white-space: pre; }
 .entry-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list li.entry .more { min-height: 36px; margin: -8px -8px -8px 0; border: 0; background: none; color: var(--muted); font-size: 1.2rem; }
 button.older { width: 100%; margin: 8px 0; }
