@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
 import { BackIcon } from "../components/Icons";
-import { ItemMenu } from "../components/ItemMenu";
+import { ColorSheet, ItemMenu } from "../components/ItemMenu";
 import { TimeBreakdown } from "../components/TimeBreakdown";
 import type { ChartGoal } from "../components/TimeChart";
 import { goalStyle } from "../format";
@@ -18,7 +18,8 @@ export function subGoalSeries(goal: Goal, subGoals: SubGoal[]): ChartGoal[] {
 }
 
 /**
- * One goal, laid out as the Goals tab over its sub-goals: the goal's all-time total, the range buttons
+ * One goal, laid out as the Goals tab over its sub-goals: the goal's all-time total with its colour dot
+ * (tap to pick the goal's colour), the range buttons
  * and chart type (shared), and the sub-goal list that hides or shows sub-goals (not kept); the menu at
  * the end of a row renames or archives the sub-goal. Then the archived sub-goals.
  */
@@ -26,7 +27,8 @@ export function GoalDetail({ goalId }: { goalId: string }) {
   const stoa = useStoa();
   const { config, entries } = stoa;
   const goal = config.goals.find((g) => g.id === goalId);
-  const [menu, setMenu] = useState<"goal" | SubGoal | null>(null);
+  const [menu, setMenu] = useState<SubGoal | null>(null);
+  const [colorOpen, setColorOpen] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const prefs = useChartPrefs();
   const subGoals = useMemo(() => config.subGoals.filter((h) => h.goal === goalId), [config.subGoals, goalId]);
@@ -55,11 +57,7 @@ export function GoalDetail({ goalId }: { goalId: string }) {
 
   return (
     <div style={goalStyle(goal)}>
-      <Header title={goal.name}>
-        <button className="icon" aria-label="Goal menu" onClick={() => setMenu("goal")}>
-          ⋯
-        </button>
-      </Header>
+      <Header title={goal.name} />
       <a className="back" href="#/goals">
         <BackIcon />
         Back
@@ -72,7 +70,9 @@ export function GoalDetail({ goalId }: { goalId: string }) {
         </section>
       ) : (
         <>
-          <TotalLine ms={total} />
+          <TotalLine ms={total}>
+            <button type="button" className="color-dot" aria-label={`Colour of ${goal.name}`} onClick={() => setColorOpen(true)} />
+          </TotalLine>
           {series.length === 0 ? (
             <p className="muted">No sub-goals yet. The daily check-in creates them.</p>
           ) : !buckets.length ? (
@@ -106,21 +106,10 @@ export function GoalDetail({ goalId }: { goalId: string }) {
         </section>
       )}
 
-      {menu === "goal" && (
-        <ItemMenu
-          title={goal.name}
-          name={goal.name}
-          color={goalColor(goal)}
-          onRename={(name) => void stoa.renameGoal(goal.id, name)}
-          onColor={(key) => void stoa.setGoalColor(goal.id, key)}
-          onArchive={() => {
-            void stoa.setGoalArchived(goal.id, true);
-            location.hash = "#/goals";
-          }}
-          onClose={() => setMenu(null)}
-        />
+      {colorOpen && (
+        <ColorSheet title={`Colour of ${goal.name}`} color={goalColor(goal)} onColor={(key) => void stoa.setGoalColor(goal.id, key)} onClose={() => setColorOpen(false)} />
       )}
-      {menu && menu !== "goal" && (
+      {menu && (
         <ItemMenu
           title={menu.name}
           name={menu.name}

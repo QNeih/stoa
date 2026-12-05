@@ -127,26 +127,14 @@ describe("Goals tab", () => {
     expect(store.config.goals.find((g) => g.id === "old")!.archived).toBe(false);
   });
 
-  it("renames, recolours and archives a goal from its page's menu", async () => {
+  it("picks a goal's colour with the dot next to its total; the page has no goal menu", async () => {
     await render("craft");
-    await click(container.querySelector("button[aria-label='Goal menu']"));
-    await click(buttonByText("Rename"));
-    typeName("Making");
-    await click(buttonByText("Save"));
-    expect(store.config.goals.find((g) => g.id === "craft")!.name).toBe("Making");
-
-    await click(container.querySelector("button[aria-label='Goal menu']"));
-    await click(buttonByText("Change colour"));
+    expect(container.querySelector("button[aria-label='Goal menu']")).toBeNull();
+    await click(container.querySelector(".time-total button[aria-label='Colour of Craft']"));
     expect(container.querySelectorAll(".swatches .pick")).toHaveLength(8);
     await click(buttonByText("Sky"));
     expect(store.config.goals.find((g) => g.id === "craft")!.color).toBe("sky");
-
-    await click(container.querySelector("button[aria-label='Goal menu']"));
-    await click(buttonByText("Archive"));
-    expect(store.config.goals.find((g) => g.id === "craft")!.archived).toBe(true);
-    expect(location.hash).toBe("#/goals");
-    // Nothing is deleted: the goal keeps its sub-goals and time.
-    expect(store.config.subGoals).toHaveLength(5);
+    expect(container.querySelector(".sheet")).toBeNull();
   });
 
   it("lays out a goal like the Goals tab, over its sub-goals, and restores archived sub-goals", async () => {

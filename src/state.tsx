@@ -336,8 +336,6 @@ export function useStoaState(store: Store, initial: StoaData) {
 
   const setSubGoalArchived = (id: string, archived: boolean) =>
     editConfig((c) => ({ ...c, subGoals: c.subGoals.map((x) => (x.id === id ? { ...x, archived } : x)) }));
-  const renameGoal = (id: string, name: string) =>
-    editConfig((c) => ({ ...c, goals: c.goals.map((g) => (g.id === id ? { ...g, name } : g)) }));
   const setGoalColor = (id: string, color: PaletteKey) =>
     editConfig((c) => ({ ...c, goals: c.goals.map((g) => (g.id === id ? { ...g, color } : g)) }));
   const renameSubGoal = (id: string, name: string) =>
@@ -458,7 +456,6 @@ export function useStoaState(store: Store, initial: StoaData) {
     loadEntries,
     latestDayBefore,
     setSubGoalArchived,
-    renameGoal,
     setGoalColor,
     setGoalArchived,
     renameSubGoal,
