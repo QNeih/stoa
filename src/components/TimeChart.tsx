@@ -16,6 +16,16 @@ export const LEFT = 44;
 export const TOP = 8;
 export const BOTTOM = 24;
 
+/** All-time total of each id at the end of each bucket: `base[id]` plus buckets 0..i. */
+export function runningTotals(buckets: Bucket[], ids: string[], base: Record<string, number> = {}): Record<string, number[]> {
+  const out: Record<string, number[]> = {};
+  for (const id of ids) {
+    let sum = base[id] ?? 0;
+    out[id] = buckets.map((b) => (sum += b.byGoal[id] ?? 0));
+  }
+  return out;
+}
+
 /** The short x-axis label of a bucket: hour, day/month of a day or week, month name, or year. */
 export function bucketLabel(start: string, range: Unit): string {
   if (range === "hour") return `${Number(start.slice(11, 13))}:00`;
@@ -46,11 +56,12 @@ export function axis(ms: number): { max: number; ticks: number[] } {
 /**
  * Time per bucket in one of three kinds: `grouped`, one thin bar per series side by side, each series in
  * the same slot in every bucket (the order of `goals`); `stacked`, one bar per bucket with the series
- * stacked in that order from the bottom; `lines`, one line per series through its time in each bucket.
- * The axis follows the series given. A bucket is tapped or focused to select it.
+ * stacked in that order from the bottom; `lines`, one line per series through its all-time total at the
+ * end of each bucket (`base`, the total before the first bucket, plus the buckets so far). The axis
+ * follows the series given. A bucket is tapped or focused to select it.
  */
 export function TimeChart({
-  buckets, goals, range, selected, onSelect, label, kind = "grouped",
+  buckets, goals, range, selected, onSelect, label, kind = "grouped", base = {},
 }: {
   buckets: Bucket[];
   goals: ChartGoal[];
@@ -59,11 +70,15 @@ export function TimeChart({
   onSelect: (start: string) => void;
   label: string;
   kind?: ChartKind;
+  base?: Record<string, number>;
 }) {
   const at = (b: Bucket, id: string) => b.byGoal[id] ?? 0;
+  const totals = runningTotals(buckets, goals.map((g) => g.id), base);
   const peak = kind === "stacked"
     ? Math.max(...buckets.map((b) => goals.reduce((n, g) => n + at(b, g.id), 0)), 1)
-    : Math.max(...buckets.flatMap((b) => goals.map((g) => at(b, g.id))), 1);
+    : kind === "lines"
+      ? Math.max(...goals.map((g) => totals[g.id].at(-1) ?? 0), 1)
+      : Math.max(...buckets.flatMap((b) => goals.map((g) => at(b, g.id))), 1);
   const { max, ticks } = axis(peak);
   const plotH = H - TOP - BOTTOM;
   const colW = (W - LEFT) / buckets.length;
@@ -137,10 +152,10 @@ export function TimeChart({
         <g className="series-lines" pointerEvents="none">
           {goals.map((g) => (
             <polyline key={g.id} fill="none" stroke={PALETTE[goalColor(g)]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round"
-                      points={buckets.map((b, i) => `${cx(i)},${y(at(b, g.id))}`).join(" ")} />
+                      points={buckets.map((_, i) => `${cx(i)},${y(totals[g.id][i])}`).join(" ")} />
           ))}
           {sel >= 0 && goals.map((g) => (
-            <circle key={g.id} cx={cx(sel)} cy={y(at(buckets[sel], g.id))} r={3.5} fill={PALETTE[goalColor(g)]} stroke="var(--card)" strokeWidth={1.5} />
+            <circle key={g.id} cx={cx(sel)} cy={y(totals[g.id][sel])} r={3.5} fill={PALETTE[goalColor(g)]} stroke="var(--card)" strokeWidth={1.5} />
           ))}
         </g>
       )}

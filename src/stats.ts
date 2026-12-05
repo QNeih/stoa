@@ -233,3 +233,12 @@ export function viewBuckets(config: Config, entries: LogEntry[], view: View, now
   return { size: w.unit, buckets };
 }
 
+
+/** All-time time per goal id, or per sub-goal id with `by` "subGoal", up to `now`. */
+export function allTimeBy(config: Config, entries: LogEntry[], now: Date, by: "goal" | "subGoal" = "goal"): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const b of viewBuckets(config, entries, "max", now, by).buckets) {
+    for (const [id, ms] of Object.entries(b.byGoal)) out[id] = (out[id] ?? 0) + ms;
+  }
+  return out;
+}

@@ -79,6 +79,9 @@ export function splitByDay(start: Date, end: Date): { day: string; ms: number }[
 }
 
 /** "1h 05m", "25m", "0m". */
+/** Hours with two decimals: "138.60h". */
+export const formatHours = (ms: number): string => `${(ms / 3_600_000).toFixed(2)}h`;
+
 export function formatDuration(ms: number): string {
   const totalMin = Math.floor(ms / 60_000);
   const h = Math.floor(totalMin / 60);

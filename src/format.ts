@@ -7,12 +7,6 @@ import type { Config, Goal } from "./types";
 /** Value for a datetime-local input: local time to the minute. */
 export const toLocalInput = (d: Date) => isoLocal(d).slice(0, 16);
 
-export const daysAgoText = (n: number | null) =>
-  n === null ? "no time yet"
-  : n === 0 ? "last time spent: today"
-  : n === 1 ? "last time spent: yesterday"
-  : `last time spent: ${n} days ago`;
-
 export const subGoalName = (c: Config, id: string) => c.subGoals.find((x) => x.id === id)?.name ?? id;
 export const goalName = (c: Config, id: string) => c.goals.find((g) => g.id === id)?.name ?? id;
 

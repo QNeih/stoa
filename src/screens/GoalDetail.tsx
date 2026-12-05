@@ -1,17 +1,15 @@
 import { useMemo, useState } from "react";
-import { GoalChips, RangeButtons, TotalLine, toggled, useChartPrefs, visibleGoals, VIEW_SPANS } from "../components/ChartControls";
-import { GoalLines } from "../components/GoalLines";
+import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
 import { BackIcon } from "../components/Icons";
 import { ItemMenu } from "../components/ItemMenu";
-import { bucketLabel, type ChartGoal } from "../components/TimeChart";
+import { TimeBreakdown } from "../components/TimeBreakdown";
+import type { ChartGoal } from "../components/TimeChart";
 import { goalStyle } from "../format";
 import { PALETTE_KEYS, goalColor } from "../palette";
-import { goalStats, viewBuckets } from "../stats";
+import { allTimeBy, viewBuckets } from "../stats";
 import { useStoa } from "../state";
-import { formatDuration } from "../time";
 import type { Goal, SubGoal } from "../types";
-import { NOW_WORDS, WatchRow, runningTotals } from "./Goals";
 
 /** Sub-goal colours: the goal's own for the first, then the palette onward from it, so neighbours differ. */
 export function subGoalSeries(goal: Goal, subGoals: SubGoal[]): ChartGoal[] {
@@ -21,8 +19,8 @@ export function subGoalSeries(goal: Goal, subGoals: SubGoal[]): ChartGoal[] {
 
 /**
  * One goal, laid out as the Goals tab over its sub-goals: the goal's all-time total, the range buttons
- * (shared), running totals per sub-goal with chips that hide or show them, and a watchlist row per shown
- * sub-goal (a tap opens its menu). Then the archived sub-goals.
+ * and chart type (shared), and the sub-goal list that hides or shows sub-goals (not kept); the menu at
+ * the end of a row renames or archives the sub-goal. Then the archived sub-goals.
  */
 export function GoalDetail({ goalId }: { goalId: string }) {
   const stoa = useStoa();
@@ -30,16 +28,15 @@ export function GoalDetail({ goalId }: { goalId: string }) {
   const goal = config.goals.find((g) => g.id === goalId);
   const [menu, setMenu] = useState<"goal" | SubGoal | null>(null);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
-  const [selected, setSelected] = useState<number | null>(null);
-  const { range: view, setRange } = useChartPrefs();
+  const prefs = useChartPrefs();
   const subGoals = useMemo(() => config.subGoals.filter((h) => h.goal === goalId), [config.subGoals, goalId]);
   const goalEntries = useMemo(() => {
     const ids = new Set(subGoals.map((h) => h.id));
     return entries.filter((e) => ids.has(e.subGoal));
   }, [entries, subGoals]);
-  // The same views as Time and Goals, over this goal's sessions, by sub-goal.
-  const { size, buckets } = useMemo(() => viewBuckets(config, goalEntries, view, new Date(), "subGoal"), [config, goalEntries, view]);
-  const totals = useMemo(() => runningTotals(buckets, subGoals.map((h) => h.id)), [buckets, subGoals]);
+  const allTime = useMemo(() => allTimeBy(config, goalEntries, new Date(), "subGoal"), [config, goalEntries]);
+  // The same views as the Goals tab, over this goal's sessions, by sub-goal.
+  const { size, buckets } = useMemo(() => viewBuckets(config, goalEntries, prefs.range, new Date(), "subGoal"), [config, goalEntries, prefs.range]);
 
   if (!goal) {
     return (
@@ -52,24 +49,9 @@ export function GoalDetail({ goalId }: { goalId: string }) {
   }
 
   const archivedSubGoals = subGoals.filter((h) => h.archived);
-  const stats = goalStats(config, entries, new Date()).find((s) => s.goal === goal.id);
-  // Active sub-goals in their order, and an archived one only while it has time, as goalStats lists them.
-  const listed = new Set(stats?.subGoals.filter((s) => !subGoals.find((h) => h.id === s.subGoal)!.archived).map((s) => s.subGoal));
-  const series = subGoalSeries(goal, subGoals).filter((s) => listed.has(s.id));
-  const shown = visibleGoals(series, hidden);
-  const allTime = new Map(stats?.subGoals.map((s) => [s.subGoal, s.allTimeMs]));
-
-  const last = buckets.length - 1;
-  const at = selected !== null && selected <= last ? selected : last;
-  const words = NOW_WORDS[size];
-  const stepLabel = at === last || at < 0 ? words[0] : bucketLabel(buckets[at].start, size);
-  const beforeLabel = at === last ? words[1] : at > 0 ? bucketLabel(buckets[at - 1].start, size) : "before";
-  const msAt = (id: string, i: number) => (i >= 0 ? (buckets[i]?.byGoal[id] ?? 0) : 0);
-  const totalAt = (id: string, i: number) => (i >= 0 ? (totals[id]?.[i] ?? 0) : 0);
-  const span = at === last || at < 0 ? VIEW_SPANS[view] : `${VIEW_SPANS[view]}, up to ${bucketLabel(buckets[at].start, size)}`;
-  const rows = shown
-    .map((s, rank) => ({ series: s, rank, total: totalAt(s.id, at), step: msAt(s.id, at), before: msAt(s.id, at - 1) }))
-    .sort((a, b) => b.total - a.total || a.rank - b.rank);
+  // Active sub-goals, and an archived one only while it has time in view, as goals on the Goals tab.
+  const series = subGoalSeries(goal, subGoals).filter((s) => !subGoals.find((h) => h.id === s.id)!.archived || buckets.some((b) => b.byGoal[s.id]));
+  const total = Object.values(allTime).reduce((n, ms) => n + ms, 0);
 
   return (
     <div style={goalStyle(goal)}>
@@ -83,43 +65,27 @@ export function GoalDetail({ goalId }: { goalId: string }) {
         Back
       </a>
 
-      {!stats ? (
+      {goal.archived ? (
         <section className="card">
           <p className="muted">This goal is archived. Its time still counts in your totals.</p>
           <button onClick={() => void stoa.setGoalArchived(goal.id, false)}>Restore</button>
         </section>
       ) : (
         <>
-          <TotalLine ms={stats.allTimeMs} />
-          {buckets.length > 0 && series.length > 0 && (
-            <>
-              <RangeButtons range={view} onPick={(r) => { setRange(r); setSelected(null); }} />
-              <div className="card">
-                <GoalLines
-                  buckets={buckets} totals={totals} goals={shown} range={size} selected={at}
-                  onSelect={(i) => setSelected(i === at && i !== last ? null : i)}
-                  label={`Total time by sub-goal, ${VIEW_SPANS[view].toLowerCase()}: ${shown.map((s) => `${s.name} ${formatDuration(totalAt(s.id, at))}`).join(", ")}`}
-                />
-                <GoalChips goals={series} hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, series))} />
-              </div>
-            </>
-          )}
+          <TotalLine ms={total} />
           {series.length === 0 ? (
             <p className="muted">No sub-goals yet. The daily check-in creates them.</p>
+          ) : !buckets.length ? (
+            <p className="muted">No time tracked on this goal yet.</p>
           ) : (
-            <div className="watchlist" aria-live="polite">
-              <div className="readout-head">
-                <strong>{span}</strong>
-                <span className="muted small">added {stepLabel}</span>
-              </div>
-              <ul>
-                {rows.map((r) => (
-                  <WatchRow key={r.series.id} item={r.series} meta={<>{formatDuration(allTime.get(r.series.id) ?? 0)} all time</>}
-                            total={r.total} step={r.step} before={r.before} span={span} stepLabel={stepLabel} beforeLabel={beforeLabel}
-                            onMenu={() => setMenu(subGoals.find((h) => h.id === r.series.id) ?? null)} />
-                ))}
-              </ul>
-            </div>
+            <TimeBreakdown
+              prefs={prefs} series={series} buckets={buckets} size={size} allTime={allTime} noun="Sub-goal"
+              hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, series))}
+              rowAction={(s) => (
+                <button type="button" className="row-action" aria-label={`Menu for ${s.name}`}
+                        onClick={() => setMenu(subGoals.find((h) => h.id === s.id) ?? null)}>⋯</button>
+              )}
+            />
           )}
         </>
       )}

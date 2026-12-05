@@ -1,13 +1,10 @@
-// The controls the Time and Goals tabs and the goal detail share: the all-time total, the range buttons,
-// the chips under the Goals and goal detail charts and the chart type icons under the time chart. The picked range,
-// chart type and hidden goals are shared too, so switching tabs keeps them, and saved on the phone, so
-// reopening the app keeps them (`ChartPrefsProvider` in App; without it each screen keeps its own, unsaved).
+// The controls the Goals tab and the goal detail share: the all-time total, the range buttons and the
+// chart type icons under the chart. The picked range and chart type are shared, and with the hidden goals
+// saved on the phone, so opening a goal or reopening the app keeps them (`ChartPrefsProvider` in App; without it each screen keeps its own, unsaved).
 import { GroupedBarsIcon, LinesIcon, StackedBarsIcon } from "./Icons";
-import { createContext, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { PALETTE, goalColor } from "../palette";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { VIEWS, type View } from "../stats";
-import { formatDuration } from "../time";
-import type { Goal } from "../types";
+import { formatHours } from "../time";
 
 export const RANGE_NAMES: Record<View, string> = { day: "Day", week: "Week", month: "Month", year: "Year", max: "Max" };
 
@@ -109,7 +106,7 @@ export function toggled(hidden: ReadonlySet<string>, id: string, goals: { id: st
 export function TotalLine({ ms }: { ms: number }) {
   return (
     <p className="time-total">
-      <strong>{formatDuration(ms)}</strong> <span className="muted">in total</span>
+      <strong>{formatHours(ms)}</strong> <span className="muted">in total</span>
     </p>
   );
 }
@@ -123,23 +120,6 @@ export function RangeButtons({ range, onPick }: { range: View; onPick: (r: View)
           {RANGE_NAMES[r]}
         </button>
       ))}
-    </div>
-  );
-}
-
-export function GoalChips({ goals, hidden, onToggle }: { goals: Pick<Goal, "id" | "name" | "color">[]; hidden: ReadonlySet<string>; onToggle: (id: string) => void }) {
-  const shown = new Set(visibleGoals(goals, hidden).map((g) => g.id));
-  return (
-    <div className="goal-chips" role="group" aria-label="Goals in the chart">
-      {goals.map((g) => {
-        const on = shown.has(g.id);
-        return (
-          <button key={g.id} type="button" className={on ? "chip on" : "chip"} aria-pressed={on} onClick={() => onToggle(g.id)}
-                  style={{ "--goal": PALETTE[goalColor(g)] } as CSSProperties}>
-            <span className="swatch" aria-hidden="true" />{g.name}
-          </button>
-        );
-      })}
     </div>
   );
 }

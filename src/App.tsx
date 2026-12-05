@@ -8,7 +8,6 @@ import { LogScreen } from "./screens/Log";
 import { ResultsScreen } from "./screens/Results";
 import { SessionForm } from "./screens/SessionForm";
 import { SettingsScreen } from "./screens/Settings";
-import { TimeScreen } from "./screens/Time";
 import { TodayScreen } from "./screens/Today";
 import { useStoa } from "./state";
 import { useHashRoute, type Route } from "./useHashRoute";
@@ -36,8 +35,7 @@ export function App() {
 
 function TabScreen({ route }: { route: Route }) {
   switch (route.tab) {
-    case "time":
-      return <TimeScreen />;
+    case "time": // The old Time tab, now Goals.
     case "goals":
       return <GoalsScreen goalId={route.sub} />;
     case "results":

@@ -44,27 +44,6 @@ export const ArchiveIcon = () => (
   </Icon>
 );
 
-export const TrendUpIcon = () => (
-  <Icon size={22}>
-    <path d="M3 17l6-6 4 4 8-8" />
-    <path d="M15 7h6v6" />
-  </Icon>
-);
-
-export const TrendDownIcon = () => (
-  <Icon size={22}>
-    <path d="M3 7l6 6 4-4 8 8" />
-    <path d="M15 17h6v-6" />
-  </Icon>
-);
-
-export const TrendFlatIcon = () => (
-  <Icon size={22}>
-    <path d="M3 12h18" />
-    <path d="M17 8l4 4-4 4" />
-  </Icon>
-);
-
 export const BackIcon = () => (
   <Icon size={18}>
     <path d="M19 12H5" />
