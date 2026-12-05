@@ -3,9 +3,11 @@ import { Header } from "../components/Header";
 import { ChevronIcon } from "../components/Icons";
 import { activeGoals } from "../format";
 import { PALETTE, goalColor } from "../palette";
-import { doneResults, inDoneWindow, openResults, type DoneResult } from "../results";
+import { doneResults, inDoneWindow, isKeyResult, keyResultCount, openResults, type DoneResult } from "../results";
 import { useStoa } from "../state";
+import { weekMs } from "../stats";
 import { daysBetween, localDate, parseLocalDate } from "../time";
+import { timerSession } from "../today";
 import type { Config, Goal, Result } from "../types";
 
 /** Results that show: not archived, on a sub-goal that is not archived, of a goal that is not archived. */
@@ -39,13 +41,30 @@ function ordered<T>(config: Config, items: T[], subGoalOf: (t: T) => string): { 
 /** "Daily" or "Every N days" for a routine. */
 const everyText = (days: number) => (days === 1 ? "Daily" : `Every ${days} days`);
 
+/** A key result's progress: "4 / 24", then its window ("in 30 days") and deadline ("by 31 Jan") if any. */
+function progressText(r: Result, count: number, today: string): string {
+  const parts = [`${count} / ${r.target}`];
+  if (r.every_days) parts.push(`in ${r.every_days} days`);
+  if (r.due) {
+    const due = parseLocalDate(r.due);
+    const year = r.due.slice(0, 4) !== today.slice(0, 4);
+    parts.push(`by ${due.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) })}`);
+  }
+  return parts.join(" · ");
+}
+
+/** Hours with two decimals, as on Goals: "3.25". */
+const hours = (ms: number) => (ms / 3_600_000).toFixed(2);
+
 /**
- * The one place where results are checked and unchecked. Open results come first: manual ones with a
- * checkbox (checking offers an optional note), routines that are due with a checkbox that checks in one
- * tap. The done list below holds the last 7 days of standing checks (manual ones with "Add another").
+ * The one place where results are checked and unchecked. Key results come first: each with its count
+ * towards its target (a check adds one, with an optional note), and each goal's time this week against
+ * its weekly cap. Open results follow: manual ones with a checkbox (checking offers an optional note),
+ * routines that are due with a checkbox that checks in one tap. The done list below holds the last 7
+ * days of standing checks (manual ones and key results with "Add another").
  */
 export function ResultsScreen() {
-  const { config, checks, checkResult, uncheckResult } = useStoa();
+  const { config, entries, timer, checks, checkResult, uncheckResult } = useStoa();
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [doneOpen, setDoneOpen] = useState(false);
@@ -55,6 +74,9 @@ export function ResultsScreen() {
   const results = visibleResults(config);
   const byId = new Map(results.map((r) => [r.id, r]));
   const open = openResults(results, checks, today);
+  const keyResults = ordered(config, results.filter(isKeyResult), (r) => r.subGoal);
+  const capped = activeGoals(config).filter((g) => g.weekly_cap_h != null);
+  const weekEntries = timer ? [...entries, timerSession(timer, now)] : entries;
   const shownDone = doneResults(results, checks)
     .filter((d) => inDoneWindow(d.day, today))
     .reverse();
@@ -119,6 +141,49 @@ export function ResultsScreen() {
     );
   };
 
+  const keyRow = (r: Result, goal: Goal, path: string) => {
+    const noting = noteFor === r.id;
+    return (
+      <li key={r.id} className="result key" style={goalStyle(goal)}>
+        <div className="key-row">
+          <label className="check">
+            <input type="checkbox" checked={noting} aria-label={`Add one to ${r.name}`} onChange={() => startCheck(r.id)} />
+            <div className="result-body">
+              <div className="result-path">{path}</div>
+              <span className="result-name">{r.name}</span>
+            </div>
+          </label>
+          <span className="key-count">{progressText(r, keyResultCount(r, checks, today), today)}</span>
+        </div>
+        {noting && noteForm(r.id)}
+      </li>
+    );
+  };
+
+  const capRow = (goal: Goal) => {
+    const ms = weekMs(config, weekEntries, goal.id, now);
+    const over = ms > goal.weekly_cap_h! * 3_600_000;
+    return (
+      <li key={`cap:${goal.id}`} className="result key cap" style={goalStyle(goal)}>
+        <div className="key-row">
+          <div className="result-body">
+            <div className="result-path">{goal.name}</div>
+            <span className="result-name">Time this week</span>
+          </div>
+          <span className="key-count">
+            {hours(ms)} / {goal.weekly_cap_h} h{over && <strong> · Over cap</strong>}
+          </span>
+        </div>
+      </li>
+    );
+  };
+
+  /** Per goal by rank: its weekly cap, then its key results. */
+  const keyBlock = activeGoals(config).flatMap((goal) => [
+    ...(goal.weekly_cap_h != null ? [capRow(goal)] : []),
+    ...keyResults.filter((k) => k.goal.id === goal.id).map(({ item, path }) => keyRow(item, goal, path)),
+  ]);
+
   /** One done entry: the first of its card in full, the others (`compact`) as a day line. */
   const doneEntry = (d: DoneResult, compact: boolean, path: string) => {
     const r = byId.get(d.result)!;
@@ -149,8 +214,14 @@ export function ResultsScreen() {
   return (
     <div>
       <Header title="Results" />
+      {keyBlock.length > 0 && (
+        <>
+          <h2 className="results-label">Key results</h2>
+          <ul className="result-list key-list">{keyBlock}</ul>
+        </>
+      )}
       {!results.length ? (
-        <p className="muted">No results yet. The daily check-in adds them to your Stoa sheet; they load on the next sync.</p>
+        !capped.length && <p className="muted">No results yet. The daily check-in adds them to your Stoa sheet; they load on the next sync.</p>
       ) : (
         <>
           {open.length ? (

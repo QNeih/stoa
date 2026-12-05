@@ -26,9 +26,9 @@ export interface SyncStatus {
 /** A config as stored by any app version, with fields older versions lacked filled in. */
 function normalizeConfig(c: Partial<Config> | undefined): Config {
   return {
-    goals: (c?.goals ?? []).map((g) => ({ ...g, color: g.color && isPaletteKey(g.color) ? g.color : "" })),
+    goals: (c?.goals ?? []).map((g) => ({ ...g, color: g.color && isPaletteKey(g.color) ? g.color : "", weekly_cap_h: g.weekly_cap_h ?? null })),
     subGoals: (c?.subGoals ?? []).map((h) => ({ ...h, created: h.created ?? "" })),
-    results: c?.results ?? [],
+    results: (c?.results ?? []).map((r) => ({ ...r, target: r.target ?? null, due: r.due ?? "" })),
   };
 }
 
@@ -280,6 +280,13 @@ export class Store implements SyncStore {
   async importChecks(checks: ResultCheck[]): Promise<void> {
     const tx = this.db.transaction(CHECKS, "readwrite");
     for (const c of checks) tx.objectStore(CHECKS).add(c);
+    await done(tx);
+  }
+
+  /** Checks taken from the sheet: one with an `id` replaces that stored check, one without is added. Marks no day. */
+  async putChecks(checks: StoredCheck[]): Promise<void> {
+    const tx = this.db.transaction(CHECKS, "readwrite");
+    for (const c of checks) tx.objectStore(CHECKS).put(c);
     await done(tx);
   }
 }

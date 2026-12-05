@@ -1,9 +1,9 @@
-// Roll-up: rewrite the `logs` and `result_checks` rows of changed days, sync the config tabs,
-// read the latest plan up to today.
-import type { Config, LogEntry, Plan, ResultCheck, StoredEntry } from "./types";
+// Roll-up: take in the sheet's result checks, rewrite the `logs` and `result_checks` rows of changed
+// days, sync the config tabs, read the latest plan up to today.
+import type { Config, LogEntry, Plan, ResultCheck, StoredCheck, StoredEntry } from "./types";
 import {
   cellsText,
-  checkFromRow,
+  checksFromRows,
   checkOrder,
   checkToRow,
   configFromRows,
@@ -15,12 +15,11 @@ import {
   mergePlan,
   mergeResults,
   latestPlanFromRows,
-  rowCells,
-  type Cell,
   type Row,
   type SheetsApi,
   type Tab,
   type Tables,
+  type Values,
 } from "./sheets";
 
 export interface SyncStore {
@@ -41,6 +40,9 @@ export interface SyncStore {
   importEntries(entries: (LogEntry & { uid: string })[]): Promise<void>;
   hasChecks(): Promise<boolean>;
   importChecks(checks: ResultCheck[]): Promise<void>;
+  allChecks(): Promise<StoredCheck[]>;
+  /** Stores checks as given: one with an `id` replaces the stored check of that id, one without is added. Marks no day. */
+  putChecks(checks: StoredCheck[]): Promise<void>;
 }
 
 export interface RollUpResult {
@@ -51,7 +53,8 @@ export interface RollUpResult {
 }
 
 const message = (e: unknown) => String(e instanceof Error ? e.message : e);
-const same = (a: Cell[][], b: Cell[][]) => JSON.stringify(a.map(cellsText)) === JSON.stringify(b.map(cellsText));
+const same = (tab: Tab, a: Values[], b: Values[]) =>
+  JSON.stringify(a.map((r) => cellsText(tab, r))) === JSON.stringify(b.map((r) => cellsText(tab, r)));
 const isEmpty = (c: Config) => !c.goals.length && !c.subGoals.length;
 
 /** A tab whose rows the phone writes per day: the phone's copy of a changed day replaces the rows it owns. */
@@ -59,19 +62,51 @@ interface DayTab {
   tab: Extract<Tab, "logs" | "result_checks">;
   /** Rows the phone owns; others on the same day stay as they are. */
   owned(row: Row): boolean;
-  rows(store: SyncStore, day: string): Promise<Cell[][]>;
-  order(a: Cell[], b: Cell[]): number;
+  rows(store: SyncStore, day: string): Promise<Values[]>;
+  order(a: Values, b: Values): number;
 }
 
 const DAY_TABS: DayTab[] = [
   // Old counter rows are not the phone's and stay.
   { tab: "logs", owned: isSessionRow, rows: async (s, d) => (await s.entriesForDay(d)).map(entryToRow), order: logOrder },
+  // Every check row is the phone's: `pullChecks` has taken in the ones written elsewhere first.
   { tab: "result_checks", owned: () => true, rows: async (s, d) => (await s.checksForDay(d)).map(checkToRow), order: checkOrder },
 ];
 
+const sameCheck = (a: ResultCheck, b: ResultCheck) =>
+  a.result === b.result &&
+  a.day === b.day &&
+  a.checked_at === b.checked_at &&
+  a.note === b.note &&
+  a.minutes_since_last === b.minutes_since_last &&
+  a.removed_at === b.removed_at;
+
+/**
+ * Takes the sheet's result checks into the phone by row id, before any rewrite of `result_checks`, so
+ * rows written elsewhere (the daily Jobs task, the check-in, by hand) are never dropped: checks the
+ * phone has not seen are added; a check it has is updated to the sheet's row, unless its day waits to
+ * be written, where the phone's copy wins.
+ */
+export async function pullChecks(store: SyncStore, rows: Row[]): Promise<number> {
+  const dirty = new Set(await store.dirtyDays());
+  const mine = new Map((await store.allChecks()).map((c) => [c.uid, c]));
+  const put: StoredCheck[] = [];
+  const seen = new Set<string>();
+  for (const c of checksFromRows(rows)) {
+    if (seen.has(c.uid)) continue;
+    seen.add(c.uid);
+    const m = mine.get(c.uid);
+    if (!m) put.push(c);
+    else if (!dirty.has(m.day) && !dirty.has(c.day) && !sameCheck(m, c)) put.push({ ...c, id: m.id });
+  }
+  if (put.length) await store.putChecks(put);
+  return put.length;
+}
+
 /**
  * Replaces the owned rows of the dirty days in `logs` and `result_checks` with the phone's copy,
- * writing only the tabs that changed. Returns the days whose rows changed.
+ * writing only the tabs that changed. A rewritten row keeps the cells of columns the app does not
+ * know from the sheet's row of the same id. Returns the days whose rows changed.
  */
 async function pushDays(store: SyncStore, api: SheetsApi, sheetId: string, remote: Pick<Tables, DayTab["tab"]>): Promise<string[]> {
   const days = await store.dirtyDays();
@@ -80,21 +115,22 @@ async function pushDays(store: SyncStore, api: SheetsApi, sheetId: string, remot
   for (const day of days) await store.unmarkDirty(day);
   try {
     const changed = new Set<string>();
-    const writes: Partial<Record<Tab, Cell[][]>> = {};
+    const writes: Partial<Record<Tab, Values[]>> = {};
     for (const t of DAY_TABS) {
-      const kept: Cell[][] = [];
-      const before = new Map<string, Cell[][]>();
+      const kept: Values[] = [];
+      const before = new Map<string, Values[]>();
+      const byId = new Map<string, Row>();
       for (const row of remote[t.tab]) {
-        const cells = rowCells(t.tab, row);
         const day = row.day?.trim();
-        if (days.includes(day) && t.owned(row)) before.set(day, [...(before.get(day) ?? []), cells]);
-        else kept.push(cells);
+        if (row.id?.trim()) byId.set(row.id.trim(), row);
+        if (days.includes(day) && t.owned(row)) before.set(day, [...(before.get(day) ?? []), row]);
+        else kept.push(row);
       }
-      const fresh: Cell[][] = [];
+      const fresh: Values[] = [];
       let tabChanged = false;
       for (const day of days) {
-        const rows = (await t.rows(store, day)).sort(t.order);
-        if (!same(rows, (before.get(day) ?? []).sort(t.order))) {
+        const rows = (await t.rows(store, day)).map((r) => ({ ...byId.get(String(r.id)), ...r })).sort(t.order);
+        if (!same(t.tab, rows, (before.get(day) ?? []).sort(t.order))) {
           changed.add(day);
           tabChanged = true;
         }
@@ -125,11 +161,17 @@ async function syncConfig(store: SyncStore, api: SheetsApi, sheetId: string, rem
   await store.setConfig(local, false);
   try {
     const merged = mergeResults(remote.results, local.results);
-    const rows = { ...configToRows(local), results: merged.rows };
-    const changed = (["goals", "sub_goals", "results"] as const).filter((t) => !same(rows[t], remote[t].map((r) => rowCells(t, r))));
+    const rows = { ...configToRows(local, remote), results: merged.rows };
+    const changed = (["goals", "sub_goals", "results"] as const).filter((t) => !same(t, rows[t], remote[t]));
     if (changed.length) await api.write(sheetId, Object.fromEntries(changed.map((t) => [t, rows[t]])));
     // An edit made during the push leaves the config dirty; the next roll-up merges it.
-    if (!(await store.isConfigDirty())) await store.setConfig({ ...(await store.getConfig()), results: merged.results }, false);
+    if (!(await store.isConfigDirty())) {
+      // The phone never edits a weekly cap: a goal the sheet has takes the sheet's.
+      const caps = new Map(remoteConfig.goals.map((g) => [g.id, g.weekly_cap_h]));
+      const current = await store.getConfig();
+      const goals = current.goals.map((g) => (caps.has(g.id) ? { ...g, weekly_cap_h: caps.get(g.id)! } : g));
+      await store.setConfig({ ...current, goals, results: merged.results }, false);
+    }
     return changed.length > 0;
   } catch (e) {
     await store.setConfig(local, true);
@@ -149,8 +191,7 @@ async function pushPlan(store: SyncStore, api: SheetsApi, sheetId: string, remot
   if (!plan) return remote;
   try {
     const rows = mergePlan(remote, plan);
-    const cells = rows.map((r) => rowCells("plans", r));
-    if (!same(cells, remote.map((r) => rowCells("plans", r)))) await api.write(sheetId, { plans: cells });
+    if (!same("plans", rows, remote)) await api.write(sheetId, { plans: rows });
     return rows;
   } catch (e) {
     if (!(await store.isPlanDirty())) await store.setPlan(plan, true);
@@ -163,6 +204,8 @@ export async function rollUp(store: SyncStore, api: SheetsApi, sheetId: string, 
   const remote = await api.read(sheetId, ["logs", "result_checks", "goals", "sub_goals", "results", "plans"]);
 
   try {
+    // Checks written elsewhere come in first, so the rewrite of their days keeps them.
+    await pullChecks(store, remote.result_checks);
     result.pushedDays = await pushDays(store, api, sheetId, remote);
   } catch (e) {
     result.errors.push(message(e));
@@ -211,7 +254,7 @@ export async function restore(store: SyncStore, api: SheetsApi, sheetId: string)
     out.entries = entries.length;
   }
   if (needChecks) {
-    const checks = remote.result_checks.map(checkFromRow).filter((c) => c !== null);
+    const checks = checksFromRows(remote.result_checks);
     if (checks.length) await store.importChecks(checks);
     out.checks = checks.length;
   }

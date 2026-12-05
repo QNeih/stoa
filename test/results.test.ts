@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { doneResults, lastCheck, lastSubGoalCheck, minutesSince, minutesSinceLastCheck, inDoneWindow, openResults, routineDue, standingCheckByUid, standingChecks } from "../src/results";
+import { doneResults, keyResultCount, keyResultMet, lastCheck, lastSubGoalCheck, minutesSince, minutesSinceLastCheck, inDoneWindow, openResults, routineDue, standingCheckByUid, standingChecks } from "../src/results";
 import type { SubGoal, LogEntry, Result, ResultCheck } from "../src/types";
 
 const s = (subGoal: string, start: string, end: string): LogEntry => ({
@@ -156,5 +156,29 @@ describe("done window", () => {
   it("lists entries up to 7 days after their day", () => {
     expect(inDoneWindow("2026-11-16", "2026-11-23")).toBe(true);
     expect(inDoneWindow("2026-11-15", "2026-11-23")).toBe(false);
+  });
+});
+
+describe("key results", () => {
+  const apps: Result = { id: "apps", subGoal: "job-search", name: "Applications", type: "manual", every_days: 0, archived: false, target: 3, due: "2027-01-31" };
+  const c = (uid: string, day: string, removed_at = ""): ResultCheck => ({ uid, result: "apps", day, checked_at: `${day}T08:00:00+01:00`, note: "", minutes_since_last: 0, removed_at });
+  const checks = [c("a", "2026-10-01"), c("b", "2026-11-10"), c("x", "2026-11-20", "2026-11-20T09:00:00+01:00"), c("d", "2026-11-23")];
+
+  it("count every standing check, or only those in the last every_days days", () => {
+    expect(keyResultCount(apps, checks, "2026-11-23")).toBe(3);
+    expect(keyResultCount({ ...apps, every_days: 30 }, checks, "2026-11-23")).toBe(2);
+    expect(keyResultCount({ ...apps, every_days: 14 }, checks, "2026-11-23")).toBe(2);
+    expect(keyResultCount({ ...apps, every_days: 13 }, checks, "2026-11-23")).toBe(1);
+  });
+
+  it("are met for good only without a window, once the count reaches the target", () => {
+    expect(keyResultMet(apps, checks)).toBe(true);
+    expect(keyResultMet({ ...apps, target: 4 }, checks)).toBe(false);
+    expect(keyResultMet({ ...apps, every_days: 30 }, checks)).toBe(false);
+  });
+
+  it("are never on the open list, checked or not", () => {
+    expect(openResults([apps], [], "2026-11-23")).toEqual([]);
+    expect(openResults([apps], checks, "2026-11-23")).toEqual([]);
   });
 });

@@ -78,12 +78,30 @@ export function routineDue(result: Result, checks: ResultCheck[], today: string)
   return !last || daysBetween(last, today) >= result.every_days;
 }
 
+/** Whether a result is a key result: a manual result with a target count. */
+export const isKeyResult = (r: Result): boolean => r.type === "manual" && r.target != null;
+
+/**
+ * A key result's count on `today`: its standing checks, only those of the last `every_days` days
+ * (today included) when it has a rolling window.
+ */
+export function keyResultCount(result: Result, checks: ResultCheck[], today: string): number {
+  return standingChecks(checks, result.id).filter((c) => !result.every_days || daysBetween(c.day, today) < result.every_days).length;
+}
+
+/** Whether a key result is met for good: no rolling window, and its count has reached the target. */
+export function keyResultMet(result: Result, checks: ResultCheck[]): boolean {
+  return isKeyResult(result) && !result.every_days && standingChecks(checks, result.id).length >= result.target!;
+}
+
 /**
  * Results still open on `today`: a manual result until it has a standing check (of any day), a
- * routine while it is due (`routineDue`).
+ * routine while it is due (`routineDue`). Key results are never in this list; they show their count.
  */
 export function openResults(results: Result[], checks: ResultCheck[], today: string): Result[] {
-  return results.filter((r) => (r.type === "routine" ? routineDue(r, checks, today) : !standingChecks(checks, r.id).length));
+  return results.filter((r) =>
+    isKeyResult(r) ? false : r.type === "routine" ? routineDue(r, checks, today) : !standingChecks(checks, r.id).length,
+  );
 }
 
 /** One done result on one day: a standing check of a manual result or routine. */

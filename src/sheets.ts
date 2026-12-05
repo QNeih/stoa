@@ -5,8 +5,9 @@ import { isPaletteKey } from "./palette";
 import type { Config, LogEntry, Plan, Result, ResultCheck, StoredEntry } from "./types";
 
 /**
- * Tabs and their header rows. Rows are read by header name, written in this order. A column added
- * to a tab goes at the end of its list, so opening an older sheet only appends it to the header row.
+ * Tabs and their header rows. Rows are read and written by header name, in the order the sheet's
+ * header row has them; columns the app does not know keep their cells. A column added to a tab goes
+ * at the end of its list, so opening an older sheet only appends it to the header row.
  * Counters are retired: the `counters` tab and the `counter` and `delta` columns of `logs` stay for
  * old rows, which the app neither reads nor removes. Time planning is retired too: older sheets keep a
  * `minutes` column on `plans` (see `RETIRED_COLUMNS`) and a `plan_days` tab, which the app ignores.
@@ -15,9 +16,9 @@ import type { Config, LogEntry, Plan, Result, ResultCheck, StoredEntry } from ".
  * Sub-goals were once habits: an older sheet's `habits` tab and `habit` columns are renamed on open.
  */
 export const TABS = {
-  goals: ["id", "name", "rank", "archived", "color"],
+  goals: ["id", "name", "rank", "archived", "color", "weekly_cap_h"],
   sub_goals: ["id", "goal", "name", "archived", "created"],
-  results: ["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days"],
+  results: ["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days", "target", "due"],
   result_checks: ["id", "result", "day", "checked_at", "note", "minutes_since_last", "removed_at"],
   counters: ["id", "goal", "name"],
   plans: ["date", "sub_goal", "task"],
@@ -25,10 +26,10 @@ export const TABS = {
 } as const;
 
 /**
- * Columns retired from the end of a tab, as how many an older sheet may still hold after the tab's
- * header. Rewriting the tab clears them, so a stale column never sits next to rewritten rows.
+ * Columns retired from a tab that an older sheet may still hold. Rewriting the tab clears them (header
+ * cell included), so a stale column never sits next to rewritten rows.
  */
-const RETIRED_COLUMNS: Partial<Record<Tab, number>> = { plans: 1 };
+const RETIRED_COLUMNS: Partial<Record<Tab, string[]>> = { plans: ["minutes"] };
 
 /** Tabs renamed since older sheets: old title to new. Opening an older sheet renames the tab in place. */
 const RENAMED_TABS: Record<string, Tab> = { habits: "sub_goals" };
@@ -40,6 +41,8 @@ export type Tab = keyof typeof TABS;
 export type Cell = string | number | boolean;
 /** A data row keyed by its tab's header names; every value is the text Sheets shows. */
 export type Row = Record<string, string>;
+/** A row to write, keyed by header name; a column it leaves out is written empty. */
+export type Values = Record<string, Cell>;
 export type Tables = Record<Tab, Row[]>;
 
 /** The Drive app property that marks a user's Stoa spreadsheet, so a new phone finds it again. */
@@ -62,7 +65,13 @@ const range = (tab: Tab, a1 = "") => `'${tab}'${a1 ? `!${a1}` : ""}`;
 /** Column letters for a zero-based column index: 0 is A, 26 is AA. */
 const column = (i: number): string => (i >= 26 ? column(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26));
 
+/** The key a blank header cell at column `j` gets in a `Row`, so its cells are kept on rewrite. */
+const blankKey = (j: number) => `\u0000${j}`;
+
 export class SheetsApi {
+  /** Each tab's header row as last read, by spreadsheet id and tab; a write lays rows out in this order. */
+  private headers = new Map<string, string[]>();
+
   constructor(
     private token: () => Promise<string>,
     private fetchFn: typeof fetch = (...a) => fetch(...a),
@@ -193,7 +202,8 @@ export class SheetsApi {
     const out = {} as Pick<Tables, T>;
     tabs.forEach((t, i) => {
       const [header = [], ...rows] = r.valueRanges[i]?.values ?? [];
-      const keys = header.map((h) => String(h).trim());
+      const keys = header.map((h, j) => String(h).trim() || blankKey(j));
+      this.headers.set(`${id}/${t}`, keys);
       out[t] = rows
         .filter((row) => row.some((c) => String(c ?? "").trim() !== ""))
         .map((row) => Object.fromEntries(keys.map((k, j) => [k, String(row[j] ?? "")])));
@@ -202,21 +212,34 @@ export class SheetsApi {
   }
 
   /**
-   * Rewrites whole tabs: header plus rows, as raw values so times stay text.
+   * The header a rewrite of `tab` writes: the sheet's header row as last read (the tab's columns when
+   * it was not read), any of the tab's columns it lacks appended, retired columns blanked.
+   */
+  private headerOf(id: string, tab: Tab): string[] {
+    const read = this.headers.get(`${id}/${tab}`) ?? [...TABS[tab]];
+    const retired = RETIRED_COLUMNS[tab] ?? [];
+    return [...read.map((k) => (retired.includes(k) ? "" : k)), ...TABS[tab].filter((k) => !read.includes(k))];
+  }
+
+  /**
+   * Rewrites whole tabs: header plus rows, as raw values so times stay text. Cells go under their
+   * header name, so a row read with `read` keeps the cells of columns the app does not know.
    * Writes first, then clears the rows below, so a failed write loses nothing.
    */
-  async write(id: string, tables: Partial<Record<Tab, Cell[][]>>): Promise<void> {
+  async write(id: string, tables: Partial<Record<Tab, Values[]>>): Promise<void> {
     const tabs = Object.keys(tables) as Tab[];
     if (!tabs.length) return;
+    const headers = new Map(tabs.map((t) => [t, this.headerOf(id, t)]));
     await this.call("POST", `${SHEETS}/${id}/values:batchUpdate`, {
       valueInputOption: "RAW",
-      data: tabs.map((t) => ({ range: range(t, "A1"), values: [[...TABS[t]], ...tables[t]!] })),
+      data: tabs.map((t) => {
+        const header = headers.get(t)!;
+        const cells = tables[t]!.map((row) => header.map((k) => (k ? (row[k] ?? "") : "")));
+        return { range: range(t, "A1"), values: [header.map((k) => (k.startsWith("\u0000") ? "" : k)), ...cells] };
+      }),
     });
     await this.call("POST", `${SHEETS}/${id}/values:batchClear`, {
-      ranges: tabs.flatMap((t) => [
-        range(t, `A${tables[t]!.length + 2}:Z`),
-        ...(RETIRED_COLUMNS[t] ? [range(t, `${column(TABS[t].length)}1:${column(TABS[t].length + RETIRED_COLUMNS[t]! - 1)}`)] : []),
-      ]),
+      ranges: tabs.map((t) => range(t, `A${tables[t]!.length + 2}:${column(Math.max(25, headers.get(t)!.length - 1))}`)),
     });
   }
 }
@@ -234,6 +257,12 @@ const num = (s: string | undefined, fallback = 0) => {
 /** A row id for a new log entry or result check. */
 export const newUid = () => crypto.randomUUID();
 
+/** A whole number from a cell, or null when it holds none. */
+const intOrNull = (s: string | undefined) => {
+  const n = Math.floor(num(s, NaN));
+  return Number.isFinite(n) ? n : null;
+};
+
 /** Days between a routine's checks whose `every_days` cell is empty or below 1. */
 export const DEFAULT_EVERY_DAYS = 1;
 
@@ -246,14 +275,22 @@ const resultType = (r: Row) => (r.type ?? "").trim().toLowerCase();
 export function resultsFromRows(rows: Row[]): Result[] {
   return rows
     .filter((r) => r.id?.trim() && resultType(r) !== RETIRED_TYPE)
-    .map((r) => ({
-      id: r.id.trim(),
-      subGoal: r.sub_goal ?? "",
-      name: r.name ?? "",
-      type: resultType(r) === "routine" ? "routine" : "manual",
-      every_days: Math.max(DEFAULT_EVERY_DAYS, Math.floor(num(r.every_days, DEFAULT_EVERY_DAYS))),
-      archived: isTrue(r.archived),
-    }));
+    .map((r) => {
+      const type = resultType(r) === "routine" ? "routine" : "manual";
+      // A target makes a manual result a key result; its every_days, when set, is a rolling window.
+      const target = type === "manual" ? intOrNull(r.target) : null;
+      const every = intOrNull(r.every_days);
+      return {
+        id: r.id.trim(),
+        subGoal: r.sub_goal ?? "",
+        name: r.name ?? "",
+        type,
+        every_days: target !== null ? Math.max(0, every ?? 0) : Math.max(DEFAULT_EVERY_DAYS, every ?? DEFAULT_EVERY_DAYS),
+        archived: isTrue(r.archived),
+        target,
+        due: isoDay(r.due),
+      };
+    });
 }
 
 /**
@@ -261,13 +298,13 @@ export function resultsFromRows(rows: Row[]): Result[] {
  * added since the phone last read them stay; results the sheet no longer has are dropped, since only
  * the check-in creates or removes results. Other cells keep their text.
  */
-export function mergeResults(remote: Row[], local: Result[]): { rows: Cell[][]; results: Result[] } {
+export function mergeResults(remote: Row[], local: Result[]): { rows: Values[]; results: Result[] } {
   const mine = new Map(local.map((r) => [r.id, r]));
   const rows = remote.map((r) => {
-    const cells = rowCells("results", r);
+    const cells: Values = { ...r };
     const l = mine.get(r.id?.trim());
-    if (l && l.name !== (r.name ?? "")) cells[TABS.results.indexOf("name")] = l.name;
-    if (l && l.archived !== isTrue(r.archived)) cells[TABS.results.indexOf("archived")] = l.archived;
+    if (l && l.name !== (r.name ?? "")) cells.name = l.name;
+    if (l && l.archived !== isTrue(r.archived)) cells.archived = l.archived;
     return cells;
   });
   const results = resultsFromRows(remote).map((r) => {
@@ -283,7 +320,15 @@ export function configFromRows(t: Pick<Tables, "goals" | "sub_goals" | "results"
       .filter((r) => r.id)
       .map((r) => {
         const color = (r.color ?? "").trim();
-        return { id: r.id, name: r.name ?? "", rank: num(r.rank), archived: isTrue(r.archived), color: isPaletteKey(color) ? color : "" };
+        const cap = num(r.weekly_cap_h, NaN);
+        return {
+          id: r.id,
+          name: r.name ?? "",
+          rank: num(r.rank),
+          archived: isTrue(r.archived),
+          color: isPaletteKey(color) ? color : "",
+          weekly_cap_h: cap > 0 ? cap : null,
+        };
       }),
     subGoals: t.sub_goals
       .filter((r) => r.id)
@@ -292,10 +337,25 @@ export function configFromRows(t: Pick<Tables, "goals" | "sub_goals" | "results"
   };
 }
 
-export function configToRows(c: Config): Record<"goals" | "sub_goals", Cell[][]> {
+/**
+ * The phone's goals and sub-goals as rows, each over the sheet's row of the same id so columns the app
+ * does not know keep their cells. The phone never edits a weekly cap: a goal the sheet has keeps its own.
+ */
+export function configToRows(c: Config, remote: Pick<Tables, "goals" | "sub_goals"> = { goals: [], sub_goals: [] }): Record<"goals" | "sub_goals", Values[]> {
+  const byId = (rows: Row[]) => new Map(rows.filter((r) => r.id).map((r) => [r.id, r]));
+  const goals = byId(remote.goals);
+  const subGoals = byId(remote.sub_goals);
   return {
-    goals: c.goals.map((g) => [g.id, g.name, g.rank, g.archived, g.color]),
-    sub_goals: c.subGoals.map((h) => [h.id, h.goal, h.name, h.archived, h.created]),
+    goals: c.goals.map((g) => ({
+      weekly_cap_h: g.weekly_cap_h ?? "",
+      ...goals.get(g.id),
+      id: g.id,
+      name: g.name,
+      rank: g.rank,
+      archived: g.archived,
+      color: g.color,
+    })),
+    sub_goals: c.subGoals.map((h) => ({ ...subGoals.get(h.id), id: h.id, goal: h.goal, name: h.name, archived: h.archived, created: h.created })),
   };
 }
 
@@ -334,8 +394,8 @@ export function mergePlan(remote: Row[], plan: Plan): Row[] {
 }
 
 /** A session as a `logs` row. */
-export function entryToRow(e: StoredEntry): Cell[] {
-  return [e.uid, e.day, "session", e.subGoal, e.task, e.start, e.end, e.note, "", ""];
+export function entryToRow(e: StoredEntry): Values {
+  return { id: e.uid, day: e.day, type: "session", sub_goal: e.subGoal, task: e.task, start: e.start, end: e.end, note: e.note };
 }
 
 /** Whether the app owns a `logs` row: sessions. Other rows (old counter taps) are kept as they are. */
@@ -349,8 +409,36 @@ export function entryFromRow(r: Row): (LogEntry & { uid: string }) | null {
 }
 
 /** A result check as a `result_checks` row. */
-export function checkToRow(c: ResultCheck): Cell[] {
-  return [c.uid, c.result, c.day, c.checked_at, c.note, c.minutes_since_last, c.removed_at];
+export function checkToRow(c: ResultCheck): Values {
+  return {
+    id: c.uid,
+    result: c.result,
+    day: c.day,
+    checked_at: c.checked_at,
+    note: c.note,
+    minutes_since_last: c.minutes_since_last,
+    removed_at: c.removed_at,
+  };
+}
+
+/**
+ * The `result_checks` rows as checks; rows without a result or day are skipped. A row without an id
+ * gets one made from its result, day and place among such rows, the same on every read, so it is
+ * taken in once and the next rewrite of its day writes that id.
+ */
+export function checksFromRows(rows: Row[]): ResultCheck[] {
+  const seen = new Map<string, number>();
+  return rows.flatMap((r) => {
+    let id = r.id?.trim() ?? "";
+    if (!id) {
+      const key = `sheet-${r.result?.trim()}-${isoDay(r.day)}`;
+      const n = seen.get(key) ?? 0;
+      seen.set(key, n + 1);
+      id = `${key}-${n}`;
+    }
+    const c = checkFromRow({ ...r, id });
+    return c ? [c] : [];
+  });
 }
 
 /** A `result_checks` row as a check (a new row id when the row has none); null without a result or day. */
@@ -369,19 +457,20 @@ export function checkFromRow(r: Row): ResultCheck | null {
   };
 }
 
-/** A row in header order as the text Sheets would show, without trailing blanks, for comparing. */
-export function cellsText(cells: Cell[]): string[] {
-  const text = cells.map((c) => (typeof c === "boolean" ? (c ? "TRUE" : "FALSE") : String(c)));
+/** A row's cells in the tab's column order as the text Sheets would show, without trailing blanks, for comparing. */
+export function cellsText(tab: Tab, row: Values): string[] {
+  const text = TABS[tab].map((k) => {
+    const c = row[k] ?? "";
+    return typeof c === "boolean" ? (c ? "TRUE" : "FALSE") : String(c);
+  });
   while (text.length && text[text.length - 1] === "") text.pop();
   return text;
 }
 
-export const rowCells = (tab: Tab, r: Row): Cell[] => TABS[tab].map((k) => r[k] ?? "");
-
 /** Sort key for `logs` rows: day, then start time. */
-export const logOrder = (a: Cell[], b: Cell[]) =>
-  String(a[1]).localeCompare(String(b[1])) || Date.parse(String(a[5])) - Date.parse(String(b[5])) || 0;
+export const logOrder = (a: Values, b: Values) =>
+  String(a.day ?? "").localeCompare(String(b.day ?? "")) || Date.parse(String(a.start)) - Date.parse(String(b.start)) || 0;
 
 /** Sort key for `result_checks` rows: day, then check time. */
-export const checkOrder = (a: Cell[], b: Cell[]) =>
-  String(a[2]).localeCompare(String(b[2])) || Date.parse(String(a[3])) - Date.parse(String(b[3])) || 0;
+export const checkOrder = (a: Values, b: Values) =>
+  String(a.day ?? "").localeCompare(String(b.day ?? "")) || Date.parse(String(a.checked_at)) - Date.parse(String(b.checked_at)) || 0;

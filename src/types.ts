@@ -10,6 +10,8 @@ export interface Goal {
   archived: boolean;
   /** Key into the palette; "" until one is picked (goalColor then picks one from the id). */
   color: PaletteKey | "";
+  /** Hours a week the goal may take at most; null without a cap. */
+  weekly_cap_h: number | null;
 }
 
 /** A sub-goal of a goal. Sessions and results belong to sub-goals. */
@@ -26,15 +28,24 @@ export interface SubGoal {
  * A result of a sub-goal. The daily check-in creates results; the app only renames and archives them.
  * A manual result is checked by hand (`result_checks`) and stays done once checked; a routine is
  * checked by hand like a manual one, but is due again `every_days` days after its last check.
+ * A manual result with a `target` is a key result: a count of its standing checks towards the target,
+ * checked by hand as often as it happens, by `due` if it has a deadline.
  */
 export interface Result {
   id: string;
   subGoal: string;
   name: string;
   type: "manual" | "routine";
-  /** Days from a routine's last check until it is due again (1 = daily); 1 when the sheet leaves it empty. */
+  /**
+   * Days from a routine's last check until it is due again (1 = daily); 1 when the sheet leaves it empty.
+   * For a key result, the rolling window its checks count in (30 = the last 30 days); 0 when empty: all count.
+   */
   every_days: number;
   archived: boolean;
+  /** The count that meets a key result; null for a result that is not a key result. */
+  target: number | null;
+  /** A key result's deadline (YYYY-MM-DD); "" without one. */
+  due: string;
 }
 
 export interface Config {

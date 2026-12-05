@@ -340,4 +340,54 @@ describe("Results", () => {
       expect(openRow("Ran 5k")).toBeDefined();
     });
   });
+  describe("key results", () => {
+    const withKeyResults = (cap: number | null): FakeStore => {
+      const s = seeded();
+      s.config = {
+        ...config,
+        goals: config.goals.map((g) => (g.id === "body" ? { ...g, weekly_cap_h: cap } : g)),
+        results: [
+          ...config.results,
+          { id: "apps", subGoal: "run", name: "Applications", type: "manual", every_days: 30, archived: false, target: 24, due: "2027-01-31" },
+        ],
+      };
+      const check = (uid: string, day: string, removed_at = "") =>
+        s.checks.push({ id: s.checks.length + 1, uid, result: "apps", day, checked_at: `${day}T08:00:00+01:00`, note: "", minutes_since_last: 0, removed_at });
+      check("k1", "2026-11-23");
+      check("k2", "2026-10-01");
+      check("k3", "2026-11-22", at("22", "09:00"));
+      return s;
+    };
+    const keyRows = () => [...container.querySelectorAll(".key-list .result")];
+
+    it("show their count in the window against the target and the deadline, above the open results and off the open list", async () => {
+      await render(withKeyResults(null));
+      expect(container.querySelector(".results-label")!.textContent).toBe("Key results");
+      expect(keyRows()).toHaveLength(1);
+      expect(keyRows()[0].querySelector(".result-path")!.textContent).toBe("Body · Run");
+      const count = keyRows()[0].querySelector(".key-count")!.textContent!;
+      expect(count).toMatch(/^1 \/ 24 · in 30 days · by .*2027/);
+      expect(text(container.querySelectorAll(".result-list:not(.key-list) .result:not(.done) .result-name"))).not.toContain("Applications");
+    });
+
+    it("are checked by hand with a note, adding one to the count", async () => {
+      await render(withKeyResults(null));
+      await tap(container.querySelector('input[aria-label="Add one to Applications"]')!);
+      type(container.querySelector<HTMLInputElement>('input[aria-label="Note"]')!, "Acme");
+      await tap(button("Save"));
+      expect(store.checks.at(-1)).toMatchObject({ result: "apps", day: "2026-11-23", note: "Acme" });
+      expect(keyRows()[0].querySelector(".key-count")!.textContent).toMatch(/^2 \/ 24/);
+    });
+
+    it("show a goal's time this week against its weekly cap, and say when it is passed", async () => {
+      await render(withKeyResults(1));
+      expect(keyRows()[0].querySelector(".result-name")!.textContent).toBe("Time this week");
+      // Monday the 23rd: only the 12 minutes of gym that morning count.
+      expect(keyRows()[0].querySelector(".key-count")!.textContent).toBe("0.20 / 1 h");
+      act(() => root.unmount());
+      root = createRoot(container);
+      await render(withKeyResults(0.1));
+      expect(keyRows()[0].querySelector(".key-count")!.textContent).toBe("0.20 / 0.1 h · Over cap");
+    });
+  });
 });

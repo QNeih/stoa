@@ -1,18 +1,22 @@
 // Logic behind the Today tab: today's plan cards (yesterday's carried over without a new list), their order, the sub-goals that can be added,
 // switching the one running timer, and today's time including the running timer.
 import { activeGoals } from "./format";
-import { standingChecks } from "./results";
+import { isKeyResult, keyResultMet, standingChecks } from "./results";
 import { daysBetween, formatTime, isoLocal, localDate, splitByDay } from "./time";
 import type { Config, LogEntry, Plan, PlanItem, ResultCheck, RunningTimer, SessionEntry, SubGoal } from "./types";
 
 /**
  * Whether a sub-goal's results are all met for good: it has results, and every one that is not
- * archived is a manual result with a standing check. A routine counts again, so a sub-goal with one
- * is never met this way, and neither is a sub-goal without results.
+ * archived is a manual result with a standing check, or a key result met for good (`keyResultMet`).
+ * A routine counts again, so a sub-goal with one is never met this way, and neither is a sub-goal
+ * without results.
  */
 export function subGoalMet(config: Config, checks: ResultCheck[], subGoal: string): boolean {
   const results = config.results.filter((r) => r.subGoal === subGoal && !r.archived);
-  return results.length > 0 && results.every((r) => r.type === "manual" && standingChecks(checks, r.id).length > 0);
+  return (
+    results.length > 0 &&
+    results.every((r) => (isKeyResult(r) ? keyResultMet(r, checks) : r.type === "manual" && standingChecks(checks, r.id).length > 0))
+  );
 }
 
 /**

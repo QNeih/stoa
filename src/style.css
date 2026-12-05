@@ -228,6 +228,13 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
 }
 .result-path { font-size: 0.75rem; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .result-every { flex: none; font-size: 0.7rem; color: var(--muted); opacity: 0.8; }
+/* Key results: a count towards a target, or a goal's time this week against its cap, at the right. */
+.results-label { margin: 4px 0 6px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+.key-list { margin-bottom: 16px; }
+.key-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+.key-row .check { min-width: 0; }
+.key-count { flex: none; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.key-count strong { color: var(--text); }
 .done-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin: 6px 0 4px; padding: 0 12px;
   background: none; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 0.9rem; }
 .result.routine { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }

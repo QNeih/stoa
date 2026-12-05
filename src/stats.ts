@@ -105,6 +105,19 @@ export function viewBuckets(config: Config, entries: LogEntry[], view: View, now
 }
 
 
+/** Time on goal `goal`'s sub-goals in the week of `now` (from Monday 00:00 local) up to `now`. */
+export function weekMs(config: Config, entries: LogEntry[], goal: string, now: Date): number {
+  const subGoals = new Set(config.subGoals.filter((h) => h.goal === goal).map((h) => h.id));
+  const from = startOfWeek(now).getTime();
+  let ms = 0;
+  for (const s of entries) {
+    if (!subGoals.has(s.subGoal)) continue;
+    const span = Math.min(new Date(s.end).getTime(), now.getTime()) - Math.max(new Date(s.start).getTime(), from);
+    if (span > 0) ms += span;
+  }
+  return ms;
+}
+
 /** All-time time per goal id, or per sub-goal id with `by` "subGoal", up to `now`. */
 export function allTimeBy(config: Config, entries: LogEntry[], now: Date, by: "goal" | "subGoal" = "goal"): Record<string, number> {
   const out: Record<string, number> = {};

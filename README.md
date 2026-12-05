@@ -9,8 +9,8 @@ The tabs at the bottom are Goals (a rising chart), Results (a checkbox), Tracker
 
 - **Tracker**: today's list of sub-goals from the Stoa sheet as cards in row order, each with its goal colour, under the time spent today.
   Until the check-in writes a list for today, the latest earlier list carries over ("From yesterday's list"), without archived
-  sub-goals and without sub-goals whose results are all met (every result manual and checked; a routine counts again, so its
-  sub-goal stays, and so does a sub-goal without results). Moving a card or adding one makes the carried list today's.
+  sub-goals and without sub-goals whose results are all met (every result manual and checked, or a key result without a window
+  at its target; a routine counts again, so its sub-goal stays, and so does a sub-goal without results). Moving a card or adding one makes the carried list today's.
   Drag a card's handle to reorder. Play starts a timer; one timer at a time, so starting another ends the running one as a session.
   Pause ends the session; a note can be added later in Log. The running card stands out and counts today's time on its sub-goal.
   Each card's right corner shows its time today and when its sub-goal last started ("Last: 13:00", "Last: yesterday", "Last: Mon");
@@ -18,14 +18,18 @@ The tabs at the bottom are Goals (a rising chart), Results (a checkbox), Tracker
   The timer survives closing the app; after 4 hours a reopened app asks "still going?", where an earlier end can be set.
   "+ Add", pinned above the tabs, puts another sub-goal on today's list and starts it.
 - **Goals**: time on your goals. The all-time total sits large at the top, in hours with two decimals. The range buttons under the chart Day, Week, Month, Year and Max are always there and equally wide, and work like a stock chart's: Day shows the last 24 hours by hour, Week the last 7 days and Month the last 30 days by day, Year the last 12 months by month, Max all time at a bar size that fits (days up to a month, weeks up to half a year, months up to three years, then years). The chart shows bars side by side, stacked bars or lines, picked with the icons in a column at its right. Each chart (this one, each goal's) keeps its own range; range and chart type are kept on the phone. Below, a list with a row per goal, styled as the goal's chip: tap a row to open the goal, or the eye at its end to show or hide it in the chart (one always stays; the axis follows the goals shown). The list follows the chart type, in hours with two decimals: side-by-side bars show each goal's total for every bar in view or only a tapped bar (tap it again for all); stacked bars add its share of the time shown; lines plot each goal's all-time total and the list shows the total up to the latest or a tapped point and its growth since the start of the range. Tap Goal or Total to sort, again to flip the order. A goal's page has the same layout over its sub-goals; the goal's name and a colour dot (tap it to pick one of 16 colours) sit above its total, under the same Goals top bar; tap a sub-goal to rename or archive it. The Goals tab leads back. Archived goals and sub-goals are hidden, still counted, and restorable. Goals and sub-goals come from the daily check-in, not the app.
-- **Results**: the only place where results are checked and unchecked, open results first, then a collapsed "Done this week" row; each card names its goal and sub-goal, in goal and sub-goal order; archived ones are hidden.
-  Open results come first: a manual result has a checkbox, and checking it offers an optional note (Skip note checks it in one tap).
+- **Results**: the only place where results are checked and unchecked, key results first, then open results, then a collapsed "Done this week" row; each card names its goal and sub-goal, in goal and sub-goal order; archived ones are hidden.
+  Key results come first, under "Key results": each shows its count against its target and its deadline, e.g. "4 / 24 · by 31 Jan"
+  ("in 30 days" when only the last 30 days count). Its checkbox adds one, with an optional note, and its checks are unchecked
+  in the done list like a manual result's. A goal with a weekly cap shows "Time this week" as "3.25 / 5 h" (Monday to now,
+  the running timer included), with "Over cap" once it is passed.
+  Then open results: a manual result has a checkbox, and checking it offers an optional note (Skip note checks it in one tap).
   A manual result is checked once: it then stays done and does not reopen on a later day. Unchecking its check reopens it.
   A routine (e.g. supplements daily, water the plants every 7 days) shows while it is due, with "Daily" or "Every N days";
   one tap on its checkbox checks it, no note. It is due again N days after its last check, so a late tick moves the next due day.
   Below, the done list shows each day a result was done
   for 7 days after that day (older entries drop out of the list; the sheet keeps them): manual and routine checks with their note can be unchecked,
-  and "Add another" (manual only) records a further check of the same result with its own note (for example "Job applied" three times).
+  and "Add another" (manual and key results) records a further check of the same result with its own note (for example "Job applied" three times).
   Entries of the same result and note share one card; the newest shows, "N more" expands the rest.
 - **Log**: fix sessions. The past week shows by day; scrolling down loads a week more at a time. Each session is one line (sub-goal, time, duration) with its goal colour at the left, and a muted second line for "Ends next day", task and note; a session without a sub-goal says "No sub-goal"; day headings stay in view with the day total. The pen button beside quick add opens the full form.
   Tap a session to edit it (note included); a long press or "…" opens Edit and Delete. Delete acts at once, with Undo.
@@ -56,23 +60,28 @@ It belongs to a Google Cloud project with the Drive and Sheets APIs enabled and 
 ### Sheet layout
 
 On first sign-in Stoa creates the sheet with a Drive app property (`stoa=sheet`), so a new phone finds it again.
-Every tab starts with a header row; rows are read by header name. Values are written raw, so times stay text.
+Every tab starts with a header row; rows are read and written by header name, in the sheet's own column order.
+A column the app does not know keeps its cells when the app rewrites a tab. Values are written raw, so times stay text.
 
 A newer app version adds its new columns to the end of an existing tab's header row; old rows stay as they are.
 Sub-goals were once called habits: opening an older sheet renames its `habits` tab to `sub_goals` and every `habit` header cell to `sub_goal`, keeping the rows.
 
-- `goals`: id, name, rank, archived, color (one of sixteen palette keys; empty picks one of the first eight from the id).
+- `goals`: id, name, rank, archived, color (one of sixteen palette keys; empty picks one of the first eight from the id),
+  weekly_cap_h (hours a week the goal may take; empty means no cap; set in the sheet, never by the app).
   `sub_goals`: id, goal, name, archived, created (local date; empty means older than any session).
   The app reads them, and writes them back after a change on the phone. An empty sheet takes the phone's config.
 - `results`: id, sub_goal, name, type (`manual` or `routine`), min_minutes (retired), archived,
-  every_days (routine only; empty means 1, daily).
+  every_days (routine: empty means 1, daily; key result: a rolling window, empty means all checks count),
+  target (a whole number; a manual result with one is a key result, counted by its standing checks), due (YYYY-MM-DD deadline; empty means none).
   Created by the daily check-in, never by the app; the app only renames and archives them, merged by id.
   Automatic results (type `auto`, done on days with at least min_minutes of sessions) are retired: such rows stay
   in the sheet but are not read, since the Goals tab already shows session time. A routine is due when it has no standing check from the last
   every_days days (counted from its latest check's day).
 - `result_checks`: id, result, day, checked_at, note, minutes_since_last, removed_at. Written by the app when a
-  manual result or routine is checked; unchecking fills `removed_at` and keeps the row. A roll-up replaces the rows of each
-  changed day, like `logs`. `minutes_since_last` is the sub-goal time since the previous check of any of its results
+  manual result, key result or routine is checked; unchecking fills `removed_at` and keeps the row. Rows also come from
+  outside the app (the daily Jobs task appends key-result checks). Every roll-up first takes the sheet's rows into the
+  phone by id (a row without an id gets one made from its result and day), then replaces the rows of each changed day
+  with the phone's copy, like `logs`, so no row written elsewhere is lost. On a changed day the phone's copy of a row wins. `minutes_since_last` is the sub-goal time since the previous check of any of its results
   (or since the sub-goal was created, for its first check).
 - `plans`: date, sub_goal, task (one row per sub-goal on the day's list; row order is the card order). Written by
   the daily check-in, which only picks the sub-goals; Stoa plans no minutes or time budget. The app may reorder a
@@ -84,8 +93,8 @@ Sub-goals were once called habits: opening an older sheet renames its `habits` t
 - Counters are retired: the `counters` tab and the `counter` and `delta` columns stay for old rows, which the
   app neither reads nor removes.
 
-A phone with no sessions restores them from `logs` on sign-in, and a phone with no result checks restores them
-from `result_checks`; a phone that had sessions writes all its days.
+A phone with no sessions restores them from `logs` on sign-in, and result checks always come in from
+`result_checks` (see above); a phone that had sessions writes all its days.
 
 ## Develop
 
