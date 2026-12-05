@@ -87,7 +87,7 @@ describe("Goals tab chart and list", () => {
 
   it("shows the all-time total and switches range with a single selection; Max shows all time", async () => {
     await render([session("read", "2025-10-05", 60), session("read", "2026-11-16", 60), session("walk", "2026-11-23", 30)]);
-    expect(container.querySelector(".time-total")!.textContent).toBe("2.50h in total");
+    expect(container.querySelector(".time-total strong")!.textContent).toBe("2.50h in total");
     act(() => rangeButtons()[3].click());
     expect(rangeButtons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "true", "false"]);
     // Year: the last 12 months, one bar group each.
@@ -117,7 +117,7 @@ describe("Goals tab chart and list", () => {
     expect(container.querySelector(".sr-only table")).not.toBeNull();
     // One thin bar per goal, side by side: Craft and Body on 18/11.
     expect(bar.querySelectorAll("rect[fill^='#']")).toHaveLength(2);
-    expect(container.querySelector("svg")!.getAttribute("aria-label")).toContain("18/11 1.50h");
+    expect(container.querySelector("svg.time-chart")!.getAttribute("aria-label")).toContain("18/11 1.50h");
     click(container.querySelectorAll(".bar")[1]);
     expect(rows()).toHaveLength(2);
     expect(rows()[1][1]).toBe("0.75h");

@@ -1,13 +1,14 @@
 /** The bottom tabs. Settings is not a tab; the gear in the Header opens it. */
 const TABS = [
-  ["today", "Today"],
   ["goals", "Goals"],
   ["results", "Results"],
+  ["tracker", "Tracker"],
   ["log", "Log"],
 ] as const;
 
 export function Nav({ active: tab }: { active: string }) {
-  const active = tab === "time" ? "goals" : tab;
+  // Old links: #/time opens Goals, #/today the Tracker.
+  const active = tab === "time" ? "goals" : tab === "today" ? "tracker" : tab;
   return (
     <nav className="tabs">
       {TABS.map(([id, label]) => (

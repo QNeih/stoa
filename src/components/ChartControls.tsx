@@ -117,11 +117,11 @@ export function toggled(hidden: ReadonlySet<string>, id: string, goals: { id: st
   return next;
 }
 
-/** The all-time total in hours, on the right; `children` (a goal's name and colour dot) on the left. */
+/** The all-time total in hours, large, under its label: "All time", or `children` (a goal's name and colour dot). */
 export function TotalLine({ ms, children }: { ms: number; children?: ReactNode }) {
   return (
     <div className="time-total">
-      {children && <div className="total-name">{children}</div>}
+      <div className="total-name">{children ?? "All time"}</div>
       <strong>{formatHours(ms)}<span className="sr-only"> in total</span></strong>
     </div>
   );

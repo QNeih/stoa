@@ -88,3 +88,23 @@ export const EyeOffIcon = () => (
     <path d="M3 3l18 18" />
   </Icon>
 );
+
+/** A cloud: the sync state in the top bar, with a tick (synced), arrows (syncing), a dot (to sync) or a cross (issue). */
+const Cloud = ({ children }: { children?: ReactNode }) => (
+  <Icon>
+    <path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 9.5a4.25 4.25 0 0 1-.5 8.5z" />
+    {children}
+  </Icon>
+);
+
+export const CloudDoneIcon = () => <Cloud><path d="M9.5 13.5l2 2 3.5-3.5" /></Cloud>;
+export const CloudSyncIcon = () => <Cloud><path d="M9.5 12.5a2.5 2.5 0 0 1 4.5-1M14.5 14a2.5 2.5 0 0 1-4.5 1" /></Cloud>;
+export const CloudPendingIcon = () => <Cloud><path d="M12 11v3" /><path d="M12 16.5h.01" /></Cloud>;
+export const CloudIssueIcon = () => <Cloud><path d="M10 11.5l4 4M14 11.5l-4 4" /></Cloud>;
+
+export const GearIcon = () => (
+  <Icon size={22}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+  </Icon>
+);

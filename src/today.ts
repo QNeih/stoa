@@ -2,7 +2,7 @@
 // switching the one running timer, and today's time including the running timer.
 import { activeGoals } from "./format";
 import { standingChecks } from "./results";
-import { isoLocal, localDate, splitByDay } from "./time";
+import { daysBetween, formatTime, isoLocal, localDate, splitByDay } from "./time";
 import type { Config, LogEntry, Plan, PlanItem, ResultCheck, RunningTimer, SessionEntry, SubGoal } from "./types";
 
 /**
@@ -103,4 +103,24 @@ export function msToday(entries: LogEntry[], timer: RunningTimer | null, now: Da
   for (const s of entries) if (!subGoal || s.subGoal === subGoal) ms += msOnDay(new Date(s.start), new Date(s.end), day);
   if (timer && (!subGoal || timer.subGoal === subGoal)) ms += msOnDay(new Date(timer.start), now, day);
   return ms;
+}
+
+/** When a session on `subGoal` last started, or null when it has none. */
+export function lastStart(entries: LogEntry[], subGoal: string): Date | null {
+  let latest = -Infinity;
+  for (const e of entries) if (e.subGoal === subGoal) latest = Math.max(latest, Date.parse(e.start));
+  return Number.isFinite(latest) ? new Date(latest) : null;
+}
+
+/**
+ * When a card's sub-goal last started, short enough for the card's corner: the time when it was on
+ * `today`, else "yesterday", the weekday within a week, or the day and month.
+ */
+export function lastStartLabel(start: Date, today: string): string {
+  const day = localDate(start);
+  if (day === today) return formatTime(start);
+  const days = daysBetween(day, today);
+  if (days === 1) return "yesterday";
+  if (days < 7) return start.toLocaleDateString(undefined, { weekday: "short" });
+  return start.toLocaleDateString(undefined, { day: "numeric", month: "short" });
 }

@@ -12,6 +12,8 @@
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 17px;
   line-height: 1.4;
+  /* The bottom tabs' height, so what is pinned above them knows where to sit. */
+  --nav-h: 53px;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,16 +40,16 @@ main { flex: 1; padding: 0 16px calc(84px + env(safe-area-inset-bottom)); max-wi
 /* One row however long the title: the title wraps onto more lines, the badge and gear stay on the right. */
 header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px 12px; margin: 0 -16px 4px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: var(--bg); }
-header.top h1 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
+header.top h1 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; overflow-wrap: anywhere; }
 header.top > :not(h1) { flex: none; }
-.sync-badge { margin-left: auto; font-size: 0.75rem; color: var(--muted); }
+.sync-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--muted); }
 .sync-badge.warn { color: var(--danger); }
 .gear {
   display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
-  margin-right: -10px; font-size: 1.3rem; color: var(--muted); text-decoration: none;
+  margin-right: -10px; color: var(--muted); text-decoration: none;
 }
 
-h2 { font-size: 0.8rem; margin: 13px 0 5px; color: var(--muted); font-weight: 600; }
+h2 { font-size: 0.8rem; margin: 24px 0 8px; color: var(--muted); font-weight: 600; }
 .card h2 { margin-top: 0; color: var(--text); }
 section { margin-bottom: 8px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; }
@@ -91,11 +93,11 @@ nav.tabs {
   position: fixed; z-index: 6; bottom: 0; left: 0; right: 0; display: flex; background: var(--card);
   border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
 }
-nav.tabs a { flex: 1; text-align: center; padding: 14px 0; color: var(--muted); text-decoration: none; font-size: 0.85rem; }
+nav.tabs a { flex: 1; display: flex; align-items: center; justify-content: center; height: calc(var(--nav-h) - 1px); color: var(--muted); text-decoration: none; font-size: 0.85rem; }
 nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3px 0 var(--stone); }
 
 /* Today: plan cards. Starting or pausing never changes a card's size; the running card stands out by a flat tint and its border. */
-.plan-list { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .plan-card {
   position: relative; display: flex; align-items: center; gap: 8px; min-height: 72px; padding: 8px 12px 8px 4px;
   background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--goal); border-radius: 12px;
@@ -118,15 +120,23 @@ nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3p
   margin-top: 1px; color: var(--muted); font-size: 0.85rem; line-height: 1.25; overflow-wrap: anywhere;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-.plan-card .today-time { font-size: 0.95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.plan-card .clock { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* The right corner: time today over when it started (running) or last started. */
+.plan-card .side { flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; font-variant-numeric: tabular-nums; }
+.plan-card .today-time { font-size: 0.95rem; font-weight: 600; }
+.plan-card .clock { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+.plan-card .started { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
+.plan-card button.started { min-height: 24px; padding: 0; border: 0; background: none; text-decoration: underline dotted; text-underline-offset: 3px; }
 .play {
   flex: none; min-width: 48px; min-height: 48px; padding: 0; border-radius: 50%;
   background: var(--goal); border-color: var(--goal); color: #1f2933;
 }
 .play.pause { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.timer-start { display: flex; align-items: center; gap: 4px; margin: 0; }
-button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--muted); }
+.carried { margin: 0 0 8px; }
+/* "+ Add" is pinned above the tabs; the Tracker leaves room for it at the end of the list. */
+.tracker { padding-bottom: 64px; }
+.add-dock { position: fixed; z-index: 5; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding: 16px 16px 8px;
+  background: linear-gradient(to bottom, transparent, var(--bg) 16px); pointer-events: none; }
+button.add { pointer-events: auto; display: flex; width: 100%; max-width: 608px; margin: 0 auto; font-weight: 600; }
 
 .sheet-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; background: rgb(0 0 0 / 0.45); }
 .sheet {
@@ -146,7 +156,7 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .modal label { flex-direction: column; gap: 6px; color: var(--muted); }
 
 .toast {
-  position: fixed; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 480px;
+  position: fixed; left: 16px; right: 16px; bottom: calc(var(--nav-h) + 72px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 480px;
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 10px 14px; border-radius: 12px; background: var(--text); color: var(--bg);
 }
@@ -154,39 +164,41 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .update-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; z-index: 10; }
 
 /* Goals: range buttons, chart, chart type icons, goal list. */
-.time-total { display: flex; align-items: center; gap: 12px; font-size: 1.6rem; margin: 4px 0; }
-.time-total strong { margin-left: auto; }
-.total-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.total-name h2 { margin: 0; font-size: 1.3rem; color: var(--text); text-transform: none; letter-spacing: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The big number at the top of Goals, a goal and the Tracker, under its label. */
+.time-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 16px; }
+.time-total strong { font-size: 2.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.total-name { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.total-name h2 { margin: 0; font-size: 1.05rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .color-dot { flex: none; width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; border-radius: 50%; background: var(--goal);
   border: 2px solid var(--bg); box-shadow: 0 0 0 1.5px var(--goal); }
-.range-buttons { display: flex; gap: 6px; }
-.range-buttons button { flex: 1; min-width: 0; padding: 8px 4px; background: none; border-color: transparent; }
-.range-buttons button.on { border-color: var(--text); font-weight: 700; }
+/* One segmented control: the picked range is a filled segment. */
+.range-buttons { display: flex; gap: 4px; margin: 0 0 24px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.range-buttons button { flex: 1; min-width: 0; min-height: 36px; padding: 4px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 0.9rem; }
+.range-buttons button.on, .range-buttons button[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 12%, var(--card)); color: var(--text); font-weight: 600; box-shadow: none; }
 .time-chart { width: 100%; height: auto; display: block; }
 .time-chart .bar { cursor: pointer; outline-offset: -2px; }
 .time-chart .bar:focus:not(:focus-visible) { outline: none; }
-.readout { margin: 4px 0; }
-.chart-card { padding: 10px 8px 10px 12px; margin: 8px 0; }
+.readout { margin: 0; }
+.chart-card { padding: 12px 8px 12px 12px; margin: 0 0 12px; }
 .readout-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; margin-bottom: 4px; }
 .chart-row { display: flex; align-items: center; gap: 6px; }
 .chart-main { flex: 1; min-width: 0; }
-.chart-kinds { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.chart-kinds { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .chart-kinds .icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 30px; min-height: 30px; padding: 0;
   background: none; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
 .chart-kinds .icon.on { border-color: var(--text); color: var(--text); }
 /* Goals: the goal list, each row the goal's chip (tap to hide or show its bars). */
 .breakdown-head, .breakdown .chip-open { display: grid; grid-template-columns: 1fr 5.5rem 3.5rem; align-items: center; column-gap: 8px; }
-.breakdown-head { padding: 0 14px; font-size: 0.8rem; color: var(--muted); }
+.breakdown-head { padding: 0 14px 4px; font-size: 0.8rem; color: var(--muted); }
 .breakdown-head .num, .breakdown .num { text-align: right; }
 .breakdown-head button { justify-content: flex-start; background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; min-height: 32px; cursor: pointer; text-align: left; }
 .breakdown-head button.num { justify-content: flex-end; text-align: right; }
 .breakdown-head button[aria-sort="ascending"], .breakdown-head button[aria-sort="descending"] { color: var(--text); font-weight: 700; }
-.breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
+.breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
 .breakdown .chip { border: 1px solid var(--line); border-radius: 24px; overflow: hidden; color: var(--muted); }
 .breakdown .chip.on { color: var(--text); border-color: var(--goal);
   background: linear-gradient(to right, color-mix(in srgb, var(--goal) 22%, transparent) var(--share), color-mix(in srgb, var(--goal) 8%, transparent) var(--share)); }
-.breakdown .chip-open { width: 100%; min-height: 44px; padding: 4px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.breakdown .chip-open { width: 100%; min-height: 48px; padding: 4px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .breakdown .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .breakdown .swatch { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--goal); }
 .breakdown .chip.on .swatch { background: var(--goal); }
@@ -194,12 +206,12 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .breakdown.no-extra .chip-open, .breakdown-head.no-extra { grid-template-columns: 1fr 6rem; }
 .breakdown .chip { display: flex; align-items: center; }
 .breakdown .chip-open { flex: 1; min-width: 0; }
-.breakdown .row-action { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; min-height: 44px; padding: 0;
+.breakdown .row-action { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; min-height: 48px; padding: 0;
   margin: 0; background: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; color: var(--muted); text-decoration: none; }
 .breakdown .chip:not(.on) .row-action { color: var(--muted); }
 .breakdown .chip.on .row-action { color: var(--text); }
-.breakdown-head { padding-right: 54px; }
-.chart-label { margin: 0 0 2px; font-size: 0.8rem; color: var(--muted); }
+.breakdown-head { padding-right: 62px; }
+.chart-label { margin: 0 0 4px; font-size: 0.8rem; color: var(--muted); }
 .breakdown .row-action[aria-pressed] { box-shadow: none; border-color: var(--line); }
 .chart-kinds .icon[aria-pressed] { box-shadow: none; }
 /* Hidden but read aloud. Wrap tables in a div: a table grows to its content and would widen the page. */

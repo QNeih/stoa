@@ -8,11 +8,11 @@ import { LogScreen } from "./screens/Log";
 import { ResultsScreen } from "./screens/Results";
 import { SessionForm } from "./screens/SessionForm";
 import { SettingsScreen } from "./screens/Settings";
-import { TodayScreen } from "./screens/Today";
+import { TrackerScreen } from "./screens/Tracker";
 import { useStoa } from "./state";
 import { useHashRoute, type Route } from "./useHashRoute";
 
-/** The URL hash picks a tab; a running timer shows on its Today card, never over other tabs. */
+/** The URL hash picks a tab; a running timer shows on its Tracker card, never over other tabs. */
 export function App() {
   const { timer, stillGoingOpen } = useStoa();
   const route = useHashRoute();
@@ -45,7 +45,7 @@ function TabScreen({ route }: { route: Route }) {
       return route.sub ? <SessionForm key={`${route.sub}/${route.id}`} id={route.id} /> : <LogScreen />;
     case "settings":
       return <SettingsScreen />;
-    default:
-      return <TodayScreen />;
+    default: // The Tracker, also for the old #/today.
+      return <TrackerScreen />;
   }
 }

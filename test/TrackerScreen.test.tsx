@@ -4,13 +4,13 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Store } from "../src/db";
 import { dayOf } from "../src/logs";
-import { TodayScreen } from "../src/screens/Today";
+import { TrackerScreen } from "../src/screens/Tracker";
 import { StoaProvider, loadData, type StoaData } from "../src/state";
 import type { Config, LogEntry, Plan, RunningTimer, StoredCheck, StoredEntry } from "../src/types";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** The part of the phone's store the Today tab uses, in memory. Signed out, so nothing syncs. */
+/** The part of the phone's store the Tracker tab uses, in memory. Signed out, so nothing syncs. */
 class FakeStore {
   entries: StoredEntry[] = [];
   checks: StoredCheck[] = [];
@@ -62,7 +62,7 @@ const plan = (date = "2026-11-23"): Plan => ({
   ],
 });
 
-describe("Today screen", () => {
+describe("Tracker screen", () => {
   let container: HTMLDivElement;
   let root: Root;
   let store: FakeStore;
@@ -83,7 +83,7 @@ describe("Today screen", () => {
   async function render(s: FakeStore): Promise<void> {
     store = s;
     const initial: StoaData = await loadData(s as unknown as Store);
-    act(() => root.render(<StoaProvider store={s as unknown as Store} initial={initial}><TodayScreen /></StoaProvider>));
+    act(() => root.render(<StoaProvider store={s as unknown as Store} initial={initial}><TrackerScreen /></StoaProvider>));
   }
 
   /** Lets the store calls of a tapped action finish. */
@@ -97,13 +97,14 @@ describe("Today screen", () => {
     await settle();
   };
 
-  it("shows today's plan as cards in row order, with goal and sub-goal, and time today at the top", async () => {
+  it("shows today's plan as cards in row order, with goal and sub-goal, and time today above the list", async () => {
     const s = new FakeStore(config, plan(), null);
     s.entries.push({ type: "session", subGoal: "read", task: "", start: at("08:00"), end: at("08:25"), note: "", id: 1, uid: "a", day: "2026-11-23" });
     await render(s);
     expect(names()).toEqual(["Read", "Write"]);
     expect(cards().map((c) => c.querySelector(".goal-name")!.textContent)).toEqual(["Craft", "Craft"]);
-    expect(container.querySelector("header")!.textContent).toContain("25m today");
+    expect(container.querySelector(".time-total")!.textContent).toBe("Today25m");
+    expect(container.querySelector("header")!.textContent).not.toContain("25m");
     expect(running()).toEqual([false, false]);
     expect(button("Start Read")).not.toBeNull();
   });
@@ -144,6 +145,23 @@ describe("Today screen", () => {
     expect(cards()[1].querySelector(".clock")!.textContent).toBe("0:45:00");
     act(() => vi.advanceTimersByTime(1000));
     expect(cards()[1].querySelector(".clock")!.textContent).toBe("0:45:01");
+  });
+
+  it("shows on each card when its sub-goal last started, and on the running card when it started", async () => {
+    const s = new FakeStore(config, plan(), { subGoal: "write", task: "", start: at("09:15") });
+    s.entries.push(
+      { type: "session", subGoal: "read", task: "", start: "2026-11-22T20:00:00", end: "2026-11-22T20:30:00", note: "", id: 1, uid: "a", day: "2026-11-22" },
+      { type: "session", subGoal: "read", task: "", start: "2026-11-20T08:00:00", end: "2026-11-20T08:30:00", note: "", id: 2, uid: "b", day: "2026-11-20" },
+    );
+    await render(s);
+    expect(cards().map((c) => c.querySelector(".started")!.textContent)).toEqual(["Last: yesterday", "Started 09:15"]);
+  });
+
+  it("moves the running timer's start from its card", async () => {
+    await render(new FakeStore(config, plan(), { subGoal: "write", task: "", start: at("09:15") }));
+    await tap(cards()[1].querySelector("button.started")!);
+    const input = container.querySelector<HTMLInputElement>(".sheet input[type=datetime-local]")!;
+    expect(input.value).toBe("2026-11-23T09:15");
   });
 
   it("runs one timer at a time: starting another card ends the running one as a session", async () => {

@@ -5,15 +5,19 @@ It is an installable offline web app (PWA): React and TypeScript, IndexedDB, and
 
 ## Use
 
-- **Today**: today's list of sub-goals from the Stoa sheet as cards in row order, each with its goal colour, and the time spent today at the top.
+The tabs at the bottom are Goals, Results, Tracker and Log; the app opens on the Tracker. The top bar shows the sync state as a cloud icon (a tick when synced, arrows while syncing, a count of changes waiting, a cross for a sync issue) and the Settings gear.
+
+- **Tracker**: today's list of sub-goals from the Stoa sheet as cards in row order, each with its goal colour, under the time spent today.
   Until the check-in writes a list for today, the latest earlier list carries over ("From yesterday's list"), without archived
   sub-goals and without sub-goals whose results are all met (every result manual and checked; a routine counts again, so its
   sub-goal stays, and so does a sub-goal without results). Moving a card or adding one makes the carried list today's.
   Drag a card's handle to reorder. Play starts a timer; one timer at a time, so starting another ends the running one as a session.
   Pause ends the session; a note can be added later in Log. The running card stands out and counts today's time on its sub-goal.
-  Forgot to start? Change the running timer's start (up to 31 days back). The timer survives closing the app; after 4 hours a
-  reopened app asks "still going?", where an earlier end can be set. "+ Add" puts another sub-goal on today's list and starts it.
-- **Goals**: time on your goals. The all-time total sits at the top right, in hours with two decimals. The range buttons under the chart Day, Week, Month, Year and Max are always there and equally wide, and work like a stock chart's: Day shows the last 24 hours by hour, Week the last 7 days and Month the last 30 days by day, Year the last 12 months by month, Max all time at a bar size that fits (days up to a month, weeks up to half a year, months up to three years, then years). The chart shows bars side by side, stacked bars or lines, picked with the icons in a column at its right. Each chart (this one, each goal's) keeps its own range; range and chart type are kept on the phone. Below, a list with a row per goal, styled as the goal's chip: tap a row to open the goal, or the eye at its end to show or hide it in the chart (one always stays; the axis follows the goals shown). The list follows the chart type, in hours with two decimals: side-by-side bars show each goal's total for every bar in view or only a tapped bar (tap it again for all); stacked bars add its share of the time shown; lines plot each goal's all-time total and the list shows the total up to the latest or a tapped point and its growth since the start of the range. Tap Goal or Total to sort, again to flip the order. A goal's page has the same layout over its sub-goals; the goal's name and a colour dot (tap it to pick one of 16 colours) sit left of its total, under the same Goals top bar; tap a sub-goal to rename or archive it. The Goals tab leads back. Archived goals and sub-goals are hidden, still counted, and restorable. Goals and sub-goals come from the daily check-in, not the app.
+  Each card's right corner shows its time today and when its sub-goal last started ("Last: 13:00", "Last: yesterday", "Last: Mon");
+  the running card shows "Started 09:15" instead: tap it to change the start (forgot to start? up to 31 days back) or discard the timer.
+  The timer survives closing the app; after 4 hours a reopened app asks "still going?", where an earlier end can be set.
+  "+ Add", pinned above the tabs, puts another sub-goal on today's list and starts it.
+- **Goals**: time on your goals. The all-time total sits large at the top, in hours with two decimals. The range buttons under the chart Day, Week, Month, Year and Max are always there and equally wide, and work like a stock chart's: Day shows the last 24 hours by hour, Week the last 7 days and Month the last 30 days by day, Year the last 12 months by month, Max all time at a bar size that fits (days up to a month, weeks up to half a year, months up to three years, then years). The chart shows bars side by side, stacked bars or lines, picked with the icons in a column at its right. Each chart (this one, each goal's) keeps its own range; range and chart type are kept on the phone. Below, a list with a row per goal, styled as the goal's chip: tap a row to open the goal, or the eye at its end to show or hide it in the chart (one always stays; the axis follows the goals shown). The list follows the chart type, in hours with two decimals: side-by-side bars show each goal's total for every bar in view or only a tapped bar (tap it again for all); stacked bars add its share of the time shown; lines plot each goal's all-time total and the list shows the total up to the latest or a tapped point and its growth since the start of the range. Tap Goal or Total to sort, again to flip the order. A goal's page has the same layout over its sub-goals; the goal's name and a colour dot (tap it to pick one of 16 colours) sit above its total, under the same Goals top bar; tap a sub-goal to rename or archive it. The Goals tab leads back. Archived goals and sub-goals are hidden, still counted, and restorable. Goals and sub-goals come from the daily check-in, not the app.
 - **Results**: the only place where results are checked and unchecked, open results first, then a collapsed "Done this week" row; each card names its goal and sub-goal, in goal and sub-goal order; archived ones are hidden.
   Open results come first: a manual result has a checkbox, and checking it offers an optional note (Skip note checks it in one tap).
   A manual result is checked once: it then stays done and does not reopen on a later day. Unchecking its check reopens it.
@@ -88,7 +92,7 @@ from `result_checks`; a phone that had sessions writes all its days.
 ```sh
 npm install
 npm run dev       # http://localhost:5173
-npm test          # unit tests for time, stats, results, Today, palette, log helpers, quick input, overlaps and roll-up (fake Sheets API), plus Today, Goals, Results and Log screen checks
+npm test          # unit tests for time, stats, results, Tracker cards, palette, log helpers, quick input, overlaps and roll-up (fake Sheets API), plus Tracker, Goals, Results and Log screen checks
 npm run build     # typecheck and build to dist/
 npm run preview   # serve dist/ at http://localhost:4173 (service worker on)
 npm run icons     # redraw the PNG icons in public/

@@ -3,7 +3,7 @@ import { Header } from "../components/Header";
 import { activeGoals, goalName, subGoalName, toLocalInput } from "../format";
 import { PALETTE, goalColor } from "../palette";
 import { useStoa } from "../state";
-import { dropIndex, addableSubGoals, isRunning, msToday, todayItems } from "../today";
+import { dropIndex, addableSubGoals, isRunning, lastStart, lastStartLabel, msToday, todayItems } from "../today";
 import { daysBetween, formatClock, formatDuration, formatTime, parseLocalDate, planDay } from "../time";
 import type { Config, PlanItem } from "../types";
 
@@ -135,11 +135,12 @@ function carriedLabel(date: string, today: string): string {
 }
 
 /**
- * Today's plan as cards in row order: drag the handle to reorder, play to start a timer. The running
- * card stands out by colour and shadow and shows today's time on its sub-goal; "+ Add" puts another
- * sub-goal on the list and starts it.
+ * The Tracker tab: time today, then today's plan as cards in row order: drag the handle to reorder,
+ * play to start a timer. Each card's right corner shows its time today over when it started: the running
+ * card's start (tap to change it), or when its sub-goal last started. The running card stands out by
+ * colour; "+ Add", pinned above the tabs, puts another sub-goal on the list and starts it.
  */
-export function TodayScreen() {
+export function TrackerScreen() {
   const { config, entries, checks, plan, timer, account, startTimer, pauseTimer, moveTodayItem } = useStoa();
   const now = useNow(!!timer);
   const today = planDay(now);
@@ -148,6 +149,7 @@ export function TodayScreen() {
   const keys = itemKeys(items);
   const { list, drag, handle, offset } = useCardDrag(items.length, (from, to) => void moveTodayItem(from, to));
   const [picking, setPicking] = useState(false);
+  const [editingStart, setEditingStart] = useState(false);
   const goalOf = (id: string) => goalName(config, config.subGoals.find((h) => h.id === id)?.goal ?? "");
   // A timer whose item is not on today's list (started before midnight, or the plan changed) still shows.
   const orphan = timer && !items.some((i) => isRunning(timer, i)) ? timer : null;
@@ -156,6 +158,7 @@ export function TodayScreen() {
     const running = isRunning(timer, item);
     const name = subGoalName(config, item.subGoal);
     const ms = msToday(entries, timer, now, item.subGoal);
+    const last = running ? null : lastStart(entries, item.subGoal);
     const dy = index === null ? 0 : offset(index);
     const lifted = index !== null && drag?.from === index;
     return (
@@ -176,13 +179,22 @@ export function TodayScreen() {
           <div className="sub-goal">{name}</div>
           {item.task && <div className="task">{item.task}</div>}
         </div>
-        {running ? (
-          <div className="clock" aria-label="Time today">
-            {formatClock(ms)}
-          </div>
-        ) : (
-          ms > 0 && <div className="today-time">{formatDuration(ms)}</div>
-        )}
+        <div className="side">
+          {running ? (
+            <div className="clock" aria-label="Time today">
+              {formatClock(ms)}
+            </div>
+          ) : (
+            ms > 0 && <div className="today-time">{formatDuration(ms)}</div>
+          )}
+          {running && timer ? (
+            <button className="started" aria-label={`Change start, started ${formatTime(new Date(timer.start))}`} onClick={() => setEditingStart(true)}>
+              Started {formatTime(new Date(timer.start))}
+            </button>
+          ) : (
+            last && <div className="started">Last: {lastStartLabel(last, today)}</div>
+          )}
+        </div>
         {running ? (
           <button className="play pause" aria-label={`Pause ${name}`} onClick={() => void pauseTimer()}>
             <PauseIcon />
@@ -197,11 +209,13 @@ export function TodayScreen() {
   };
 
   return (
-    <div>
-      <Header title="Today">
-        <span className="muted small">{formatDuration(msToday(entries, timer, now))} today</span>
-      </Header>
-      {carried && <p className="muted small">{carriedLabel(plan!.date, today)}</p>}
+    <div className="tracker">
+      <Header title="Tracker" />
+      <div className="time-total">
+        <div className="total-name">Today</div>
+        <strong>{formatDuration(msToday(entries, timer, now))}</strong>
+      </div>
+      {carried && <p className="carried muted small">{carriedLabel(plan!.date, today)}</p>}
       {items.length > 0 || orphan ? (
         <ol ref={list} className={drag ? "plan-list dragging" : "plan-list"}>
           {items.map((item, i) => card(item, i, keys[i]))}
@@ -217,73 +231,62 @@ export function TodayScreen() {
           </p>
         </section>
       )}
-      {timer && <TimerStart />}
-      <button className="add" onClick={() => setPicking(true)}>
-        + Add
-      </button>
+      <div className="add-dock">
+        <button className="add" onClick={() => setPicking(true)}>
+          + Add
+        </button>
+      </div>
+      {timer && editingStart && <StartSheet onClose={() => setEditingStart(false)} />}
       {picking && <AddPicker items={items} onClose={() => setPicking(false)} />}
     </div>
   );
 }
 
-/** When the running timer started, with a way to move its start (forgot to tap play) or discard it. */
-function TimerStart() {
+/** A sheet to move the running timer's start (forgot to tap play) or discard the timer. */
+function StartSheet({ onClose }: { onClose: () => void }) {
   const { timer, setTimerStart, discardTimer } = useStoa();
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState("");
+  const [value, setValue] = useState(() => (timer ? toLocalInput(new Date(timer.start)) : ""));
   const [error, setError] = useState<string | null>(null);
   if (!timer) return null;
-  const start = new Date(timer.start);
 
   const save = async () => {
     const problem = await setTimerStart(new Date(value));
     setError(problem);
-    if (!problem) setEditing(false);
+    if (!problem) onClose();
   };
 
-  if (!editing) {
-    return (
-      <p className="timer-start muted small">
-        Started {formatTime(start)}
-        <button
-          className="link"
-          onClick={() => {
-            setValue(toLocalInput(start));
-            setError(null);
-            setEditing(true);
-          }}
-        >
-          Change start
-        </button>
-      </p>
-    );
-  }
   return (
-    <section className="card stack">
-      <label className="stack">
-        Started at
-        <input type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} />
-      </label>
-      {error && (
-        <p className="danger small" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="actions">
-        <button className="primary" onClick={() => void save()}>
-          Save
-        </button>
-        <button onClick={() => setEditing(false)}>Cancel</button>
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet stack" role="dialog" aria-label="Change start" onClick={(e) => e.stopPropagation()}>
+        <h2>Change start</h2>
+        <label className="stack">
+          Started at
+          <input type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} />
+        </label>
+        {error && (
+          <p className="danger small" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="actions">
+          <button className="primary" onClick={() => void save()}>
+            Save
+          </button>
+          <button onClick={onClose}>Cancel</button>
+        </div>
         <button
           className="link danger"
           onClick={() => {
-            if (confirm("Discard this timer without saving?")) void discardTimer();
+            if (confirm("Discard this timer without saving?")) {
+              onClose();
+              void discardTimer();
+            }
           }}
         >
           Discard timer
         </button>
       </div>
-    </section>
+    </div>
   );
 }
 

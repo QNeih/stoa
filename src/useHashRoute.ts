@@ -8,8 +8,8 @@ export interface Route {
 }
 
 function parseRoute(): Route {
-  const [tab = "today", sub, id] = location.hash.replace(/^#\/?/, "").split("/");
-  return { tab: tab || "today", sub, id: id ? Number(id) : undefined };
+  const [tab = "tracker", sub, id] = location.hash.replace(/^#\/?/, "").split("/");
+  return { tab: tab || "tracker", sub, id: id ? Number(id) : undefined };
 }
 
 export function useHashRoute(): Route {

@@ -120,7 +120,7 @@ describe("Goals tab", () => {
     await render();
     // Week view, the last 7 days: Craft 2.25h (45m Friday, the archived Draw's 30m, 1h today), Body 2h, Mind nothing.
     expect(rows()).toEqual([["Craft", "2.25h"], ["Body", "2.00h"], ["Mind", "0.00h"]]);
-    expect(container.querySelector(".time-total")!.textContent).toBe("4.58h in total");
+    expect(container.querySelector(".time-total strong")!.textContent).toBe("4.58h in total");
     await click(container.querySelector(".chip-open"));
     expect(location.hash).toBe("#/goals/craft");
     // The archived goal is not in the list but sits in the Archived section, and can be restored.
