@@ -37,8 +37,8 @@ main { flex: 1; padding: 0 16px calc(84px + env(safe-area-inset-bottom)); max-wi
 
 /* One row however long the title: the title wraps onto more lines, the badge and gear stay on the right. */
 header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px 12px; margin: 0 -16px 4px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
-  background: var(--bg); border-bottom: 1px solid var(--line); }
-header.top h1 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 1.6rem; line-height: 1.2; overflow-wrap: anywhere; }
+  background: var(--bg); }
+header.top h1 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 1.25rem; line-height: 1.2; overflow-wrap: anywhere; }
 header.top > :not(h1) { flex: none; }
 .sync-badge { margin-left: auto; font-size: 0.75rem; color: var(--muted); }
 .sync-badge.warn { color: var(--danger); }
@@ -47,7 +47,7 @@ header.top > :not(h1) { flex: none; }
   margin-right: -10px; font-size: 1.3rem; color: var(--muted); text-decoration: none;
 }
 
-h2 { font-size: 1rem; margin: 20px 0 8px; color: var(--muted); font-weight: 600; }
+h2 { font-size: 0.8rem; margin: 13px 0 5px; color: var(--muted); font-weight: 600; }
 .card h2 { margin-top: 0; color: var(--text); }
 section { margin-bottom: 8px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; }
