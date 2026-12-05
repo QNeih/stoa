@@ -5,7 +5,7 @@ It is an installable offline web app (PWA): React and TypeScript, IndexedDB, and
 
 ## Use
 
-The tabs at the bottom are Goals, Results, Tracker and Log; the app opens on the Tracker. The top bar shows the sync state as a cloud icon (a tick when synced, arrows while syncing, a count of changes waiting, a cross for a sync issue) and the Settings gear.
+The tabs at the bottom are Goals (a rising chart), Results (a checkbox), Tracker (a stopwatch) and Log (a clipboard), each an icon over its name; the app opens on the Tracker. The top bar shows the sync state as a cloud icon (a tick when synced, arrows while syncing, a count of changes waiting, a cross for a sync issue) and the Settings gear.
 
 - **Tracker**: today's list of sub-goals from the Stoa sheet as cards in row order, each with its goal colour, under the time spent today.
   Until the check-in writes a list for today, the latest earlier list carries over ("From yesterday's list"), without archived
