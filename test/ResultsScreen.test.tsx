@@ -138,7 +138,11 @@ describe("Results", () => {
     });
   const text = (els: Iterable<Element>) => [...els].map((e) => e.textContent);
   const openRows = () => [...container.querySelectorAll(".result:not(.done)")];
-  const doneRows = () => [...container.querySelectorAll(".result.done")];
+  const doneRows = () => {
+    const toggle = container.querySelector<HTMLButtonElement>(".done-toggle");
+    if (toggle && toggle.getAttribute("aria-expanded") === "false") act(() => toggle.click());
+    return [...container.querySelectorAll(".result.done")];
+  };
   const openRow = (name: string) => openRows().find((r) => r.querySelector(".result-name")!.textContent === name)!;
   const button = (label: string) => [...container.querySelectorAll("button")].find((b) => b.textContent === label)!;
 
@@ -233,11 +237,21 @@ describe("Results", () => {
   describe("screen", () => {
     it("groups open and done results by goal and sub-goal and hides archived ones", async () => {
       await render(seeded());
-      expect(text(container.querySelectorAll(".goal-headline"))).toEqual(["Body", "Body"]);
-      expect(text(container.querySelectorAll(".divider"))).toEqual(["Run", "Gym", "Run"]);
+      expect(container.querySelector(".goal-headline, .divider, h2")).toBeNull();
+      expect(text(container.querySelectorAll(".result-path"))).toEqual(["Body · Run", "Body · Gym"]);
+      expect(container.querySelector(".done-toggle")!.textContent).toBe("Done this week (1)");
+      expect(doneRows()).toHaveLength(1);
+      expect(text(container.querySelectorAll(".result-path"))).toEqual(["Body · Run", "Body · Gym", "Body · Run"]);
       expect(text(openRows().map((r) => r.querySelector(".result-name")!))).toEqual(["Ran 5k", "Trained"]);
       expect(container.textContent).not.toContain("Marathon");
       expect(container.textContent).not.toContain("Rated 1500");
+    });
+
+    it("keeps the done list collapsed until the row is tapped", async () => {
+      await render(seeded());
+      expect(container.querySelectorAll(".result.done")).toHaveLength(0);
+      await tap(container.querySelector(".done-toggle")!);
+      expect(container.querySelectorAll(".result.done")).toHaveLength(1);
     });
 
     it("keeps a manual result done and off the open list on later days", async () => {
@@ -283,7 +297,7 @@ describe("Results", () => {
       await tap(button("Save"));
       expect(store.checks.at(-1)).toMatchObject({ result: "5k", note: "sub 30" });
       expect(openRow("Ran 5k")).toBeUndefined();
-      expect(doneRows()[0].textContent).toContain("Ran 5kTodaysub 30");
+      expect(doneRows()[0].textContent).toContain("Body · RunRan 5kTodaysub 30");
       expect(container.querySelector(".note-sheet")).toBeNull();
     });
 
@@ -306,6 +320,7 @@ describe("Results", () => {
 
     it("adds another check of a done result with its own note, and unchecks each on its own", async () => {
       await render(seeded());
+      doneRows();
       await tap(button("Add another"));
       type(container.querySelector<HTMLInputElement>('input[aria-label="Note"]')!, "X");
       await tap(button("Save"));
@@ -319,6 +334,7 @@ describe("Results", () => {
     it("unchecking the only check returns a result to the open list", async () => {
       await render(seeded());
       await act(() => stoa.checkResult("5k"));
+      doneRows();
       await tap(container.querySelector('input[aria-label="Uncheck Ran 5k"]')!);
       expect(store.checks.at(-1)!.removed_at).toBe(at("23", "10:00"));
       expect(openRow("Ran 5k")).toBeDefined();

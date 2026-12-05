@@ -25,34 +25,15 @@ function dayText(day: string, today: string): string {
   return parseLocalDate(day).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
 }
 
-/**
- * Rows grouped by goal (a headline, in rank order) and sub-goal (a divider with its name, in config
- * order). Goals and sub-goals without rows are left out.
- */
-function Grouped<T>({ config, items, subGoalOf, row }: { config: Config; items: T[]; subGoalOf: (t: T) => string; row: (t: T) => ReactNode }) {
-  return activeGoals(config).map((goal) => {
-    const subGoals = config.subGoals
+/** Rows in order: goals by rank, then sub-goals in config order. Each row gets its goal's colour and a "Goal · Sub-goal" line. */
+function ordered<T>(config: Config, items: T[], subGoalOf: (t: T) => string): { key: string; item: T; goal: Goal; path: string }[] {
+  return activeGoals(config).flatMap((goal) =>
+    config.subGoals
       .filter((h) => h.goal === goal.id)
-      .map((h) => ({ subGoal: h, rows: items.filter((t) => subGoalOf(t) === h.id) }))
-      .filter((x) => x.rows.length);
-    if (!subGoals.length) return null;
-    return (
-      <section key={goal.id} className="result-goal" style={goalStyle(goal)}>
-        <h3 className="goal-headline">
-          <span className="dot" />
-          {goal.name}
-        </h3>
-        {subGoals.map(({ subGoal, rows }) => (
-          <div key={subGoal.id}>
-            <div className="divider">
-              <span>{subGoal.name}</span>
-            </div>
-            <ul className="result-list">{rows.map(row)}</ul>
-          </div>
-        ))}
-      </section>
-    );
-  });
+      .flatMap((h) =>
+        items.filter((t) => subGoalOf(t) === h.id).map((item, i) => ({ key: `${h.id}:${i}`, item, goal, path: `${goal.name} · ${h.name}` })),
+      ),
+  );
 }
 
 /** "Daily" or "Every N days" for a routine. */
@@ -67,6 +48,7 @@ export function ResultsScreen() {
   const { config, checks, checkResult, uncheckResult } = useStoa();
   const [noteFor, setNoteFor] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [doneOpen, setDoneOpen] = useState(false);
   const now = new Date();
   const today = localDate(now);
 
@@ -107,24 +89,30 @@ export function ResultsScreen() {
     </form>
   );
 
-  const openRow = (r: Result) => {
+  const openRow = (r: Result, goal: Goal, path: string) => {
     if (r.type === "routine") {
       return (
-        <li key={r.id} className="result routine">
+        <li key={r.id} className="result routine" style={goalStyle(goal)}>
           <label className="check">
             <input type="checkbox" checked={false} onChange={() => void checkResult(r.id)} />
-            <span className="result-name">{r.name}</span>
+            <div className="result-body">
+              <div className="result-path">{path}</div>
+              <span className="result-name">{r.name}</span>
+            </div>
           </label>
-          <span className="muted small">{everyText(r.every_days)}</span>
+          <span className="result-every">{everyText(r.every_days)}</span>
         </li>
       );
     }
     const noting = noteFor === r.id;
     return (
-      <li key={r.id} className="result">
+      <li key={r.id} className="result" style={goalStyle(goal)}>
         <label className="check">
           <input type="checkbox" checked={noting} onChange={() => startCheck(r.id)} />
-          <span className="result-name">{r.name}</span>
+          <div className="result-body">
+            <div className="result-path">{path}</div>
+            <span className="result-name">{r.name}</span>
+          </div>
         </label>
         {noting && noteForm(r.id)}
       </li>
@@ -132,7 +120,7 @@ export function ResultsScreen() {
   };
 
   /** One done entry: the first of its card in full, the others (`compact`) as a day line. */
-  const doneEntry = (d: DoneResult, compact: boolean) => {
+  const doneEntry = (d: DoneResult, compact: boolean, path: string) => {
     const r = byId.get(d.result)!;
     const when = dayText(d.day, today);
     return (
@@ -140,6 +128,7 @@ export function ResultsScreen() {
         <label className="check">
           <input type="checkbox" checked aria-label={`Uncheck ${r.name}`} onChange={() => void uncheckResult(d.check.uid)} />
           <div className="result-body">
+            {!compact && <div className="result-path">{path}</div>}
             {!compact && <span className="result-name">{r.name}</span>}
             <div className={compact ? "small" : "muted small"}>{when}</div>
             {!compact && d.check.note && <div className="note small">{d.check.note}</div>}
@@ -164,22 +153,29 @@ export function ResultsScreen() {
         <p className="muted">No results yet. The daily check-in adds them to your Stoa sheet; they load on the next sync.</p>
       ) : (
         <>
-          <h2>Open</h2>
           {open.length ? (
-            <Grouped config={config} items={open} subGoalOf={(r) => r.subGoal} row={openRow} />
+            <ul className="result-list">
+              {ordered(config, open, (r) => r.subGoal).map(({ item, goal, path }) => openRow(item, goal, path))}
+            </ul>
           ) : (
             <p className="muted small">Everything is done for today.</p>
           )}
-          <h2>Done</h2>
-          {shownDone.length ? (
-            <Grouped
-              config={config}
-              items={doneGroups(shownDone)}
-              subGoalOf={(g) => byId.get(g[0].result)!.subGoal}
-              row={(g) => <DoneCard key={groupKey(g[0])} entries={g} render={doneEntry} />}
-            />
-          ) : (
-            <p className="muted small">Nothing done yet.</p>
+          {shownDone.length > 0 && (
+            <>
+              <button type="button" className="done-toggle" aria-expanded={doneOpen} onClick={() => setDoneOpen(!doneOpen)}>
+                <span>Done this week ({shownDone.length})</span>
+                <span className={doneOpen ? "chevron open" : "chevron"}>
+                  <ChevronIcon />
+                </span>
+              </button>
+              {doneOpen && (
+                <ul className="result-list">
+                  {ordered(config, doneGroups(shownDone), (g) => byId.get(g[0].result)!.subGoal).map(({ item, goal, path }) => (
+                    <DoneCard key={groupKey(item[0])} entries={item} goal={goal} path={path} render={doneEntry} />
+                  ))}
+                </ul>
+              )}
+            </>
           )}
         </>
       )}
@@ -201,12 +197,22 @@ function doneGroups(done: DoneResult[]): DoneResult[][] {
 }
 
 /** A card of done entries: the newest in full, the others behind the chevron at the top right. */
-function DoneCard({ entries, render }: { entries: DoneResult[]; render: (d: DoneResult, compact: boolean) => ReactNode }) {
+function DoneCard({
+  entries,
+  goal,
+  path,
+  render,
+}: {
+  entries: DoneResult[];
+  goal: Goal;
+  path: string;
+  render: (d: DoneResult, compact: boolean, path: string) => ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [first, ...rest] = entries;
   return (
-    <li className={["result done", rest.length > 0 && "has-more"].filter(Boolean).join(" ")}>
-      {render(first, false)}
+    <li className={["result done", rest.length > 0 && "has-more"].filter(Boolean).join(" ")} style={goalStyle(goal)}>
+      {render(first, false, path)}
       {rest.length > 0 && (
         <>
           <button
@@ -221,7 +227,7 @@ function DoneCard({ entries, render }: { entries: DoneResult[]; render: (d: Done
               <ChevronIcon />
             </span>
           </button>
-          {open && <div className="more-entries">{rest.map((d) => render(d, true))}</div>}
+          {open && <div className="more-entries">{rest.map((d) => render(d, true, path))}</div>}
         </>
       )}
     </li>

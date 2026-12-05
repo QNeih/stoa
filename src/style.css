@@ -207,16 +207,16 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
 .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .swatches .pick { margin-top: 0; }
 .swatch { flex: none; width: 18px; height: 18px; border-radius: 50%; }
-/* Results: goal headline, sub-goal divider, then rows. */
-.result-goal { margin: 4px 0 16px; }
-.goal-headline { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; font-size: 1.1rem; }
-.divider { display: flex; align-items: center; gap: 10px; margin: 6px 0; color: var(--muted); font-size: 0.85rem; }
-.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+/* Results: a flat list of cards; each has a muted "Goal · Sub-goal" line above its name. */
 .result-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .result {
   background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--goal); border-radius: 12px;
-  padding: 4px 12px; min-height: 48px; display: flex; flex-direction: column; justify-content: center;
+  padding: 2px 12px; display: flex; flex-direction: column; justify-content: center;
 }
+.result-path { font-size: 0.75rem; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result-every { flex: none; font-size: 0.7rem; color: var(--muted); opacity: 0.8; }
+.done-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin: 6px 0 4px; padding: 0 12px;
+  background: none; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 0.9rem; }
 .result.routine { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
 .result.done.has-more { position: relative; padding-right: 72px; }
 .more-toggle {
@@ -228,7 +228,7 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
 .more-entries { display: flex; flex-direction: column; margin: 0 -60px 4px 34px; border-top: 1px solid var(--line); }
 .result .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .result .check input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); }
-.result-body { padding: 4px 0; min-width: 0; }
+.result-body { padding: 2px 0; min-width: 0; }
 .result-name { font-weight: 600; }
 .result .tick { flex: none; width: 22px; text-align: center; color: var(--muted); }
 .note-sheet { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 10px; }
