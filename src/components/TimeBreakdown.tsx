@@ -28,7 +28,7 @@ export function growthText(before: number, after: number): string {
 const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share", lines: "Growth" };
 
 /**
- * The time chart with its chart type icons, the range buttons under it (each chart keeps its own range,
+ * The time chart with its chart type icons in a column at its right, the range buttons under it (each chart keeps its own range,
  * `chart`), and the list of series, for the Goals tab (goals) and a goal's page (sub-goals). Each list row
  * is the series' chip: a tap opens it (`onOpen`), the eye at its end hides or shows its marks in the chart
  * (the axis follows the series shown; the last one stays). The columns follow
@@ -84,15 +84,19 @@ export function TimeBreakdown({
   return (
     <>
       <div className="card chart-card">
-        {lines && <p className="chart-label">Total</p>}
-        <TimeChart
-          buckets={buckets} goals={shown} range={size} kind={kind} base={base} selected={selected}
-          onSelect={(start) => setSelected(start === selected ? null : start)}
-          label={lines
-            ? `Total time by ${noun.toLowerCase()}, ${VIEW_SPANS[view].toLowerCase()}: ${shown.map((s) => `${s.name} ${formatHours(value(s.id))}`).join(", ")}`
-            : `Time per ${size} by ${noun.toLowerCase()}: ${buckets.map((b) => `${bucketLabel(b.start, size)} ${formatHours(totalOf(b))}`).join(", ")}`}
-        />
-        <ChartKindButtons kind={kind} onPick={setKind} />
+        <div className="chart-row">
+          <div className="chart-main">
+            {lines && <p className="chart-label">Total</p>}
+            <TimeChart
+              buckets={buckets} goals={shown} range={size} kind={kind} base={base} selected={selected}
+              onSelect={(start) => setSelected(start === selected ? null : start)}
+              label={lines
+                ? `Total time by ${noun.toLowerCase()}, ${VIEW_SPANS[view].toLowerCase()}: ${shown.map((s) => `${s.name} ${formatHours(value(s.id))}`).join(", ")}`
+                : `Time per ${size} by ${noun.toLowerCase()}: ${buckets.map((b) => `${bucketLabel(b.start, size)} ${formatHours(totalOf(b))}`).join(", ")}`}
+            />
+          </div>
+          <ChartKindButtons kind={kind} onPick={setKind} />
+        </div>
       </div>
       <RangeButtons range={view} onPick={(r) => { prefs.setRange(chart, r); setSelected(null); }} />
       <section className="readout" aria-live="polite">

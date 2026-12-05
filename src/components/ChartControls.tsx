@@ -142,7 +142,7 @@ export function RangeButtons({ range, onPick }: { range: View; onPick: (r: View)
 
 const KIND_ICONS: Record<ChartKind, () => ReactNode> = { grouped: GroupedBarsIcon, stacked: StackedBarsIcon, lines: LinesIcon };
 
-/** The chart type icons, right under the time chart. */
+/** The chart type icons, a column at the right of the time chart. */
 export function ChartKindButtons({ kind, onPick }: { kind: ChartKind; onPick: (k: ChartKind) => void }) {
   return (
     <div className="chart-kinds" role="group" aria-label="Chart type">

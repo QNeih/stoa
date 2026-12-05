@@ -166,9 +166,11 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .time-chart .bar { cursor: pointer; outline-offset: -2px; }
 .time-chart .bar:focus:not(:focus-visible) { outline: none; }
 .readout { margin: 4px 0; }
-.chart-card { padding: 10px 12px 6px; margin: 8px 0; }
+.chart-card { padding: 10px 8px 10px 12px; margin: 8px 0; }
 .readout-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; margin-bottom: 4px; }
-.chart-kinds { display: flex; justify-content: flex-end; gap: 4px; margin-top: 2px; }
+.chart-row { display: flex; align-items: center; gap: 6px; }
+.chart-main { flex: 1; min-width: 0; }
+.chart-kinds { flex: none; display: flex; flex-direction: column; gap: 6px; }
 .chart-kinds .icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 30px; min-height: 30px; padding: 0;
   background: none; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
 .chart-kinds .icon.on { border-color: var(--text); color: var(--text); }
