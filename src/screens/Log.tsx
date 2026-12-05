@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { Header } from "../components/Header";
 import { PenIcon, TrashIcon } from "../components/Icons";
 import { OverlapWarning, savedOverlaps } from "../components/OverlapWarning";
-import { subGoalName } from "../format";
+import { goalStyle, subGoalName } from "../format";
 import { firstPageStart, olderPageStart } from "../logs";
 import { overlappingIds, type OverlapFix } from "../overlap";
 import { parseQuickInput, quickSession } from "../quickInput";
@@ -74,16 +74,13 @@ export function LogScreen() {
     <div>
       <Header title="Log" />
       <QuickAdd text={quickText} setText={setQuickText} onChange={setDraft} />
-      <a className="link small" href="#/log/new">
-        Add with the full form
-      </a>
       {!loading && !days.length && !olderDay && <p className="muted">No sessions yet.</p>}
       {!loading && !days.length && olderDay && <p className="muted">No sessions in the past week.</p>}
       {days.map((day) => (
         <section key={day}>
-          <h2 className="row">
+          <h2 className="log-day">
             <span>{dayTitle(day)}</span>
-            <span className="small">{formatDuration(byDay.get(day)!.reduce((sum, e) => sum + length(e), 0))}</span>
+            <span>{formatDuration(byDay.get(day)!.reduce((sum, e) => sum + length(e), 0))}</span>
           </h2>
           <ul className="list">
             {byDay.get(day)!.map((e) => (
@@ -127,6 +124,8 @@ function OlderSentinel({ busy, onVisible }: { busy: boolean; onVisible: () => vo
 /** One session; a tap edits it, a long press or the "…" button opens its menu. */
 function EntryRow({ entry: e, clash, onMenu }: { entry: StoredEntry; clash: boolean; onMenu: () => void }) {
   const { config } = useStoa();
+  const goal = config.goals.find((g) => g.id === config.subGoals.find((h) => h.id === e.subGoal)?.goal);
+  const accent = goal ? goalStyle(goal) : undefined;
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef({ x: 0, y: 0 });
   /** Set when a long press opened the menu, so the click that ends the press does not also edit. */
@@ -145,6 +144,7 @@ function EntryRow({ entry: e, clash, onMenu }: { entry: StoredEntry; clash: bool
   return (
     <li
       className="tap entry"
+      style={accent}
       tabIndex={0}
       onPointerDown={(p: PointerEvent) => {
         pressed.current = false;
@@ -171,7 +171,10 @@ function EntryRow({ entry: e, clash, onMenu }: { entry: StoredEntry; clash: bool
       }}
     >
       <div className="row">
-        <strong>{subGoalName(config, e.subGoal)}</strong>
+        <span className="entry-main">
+          <strong>{subGoalName(config, e.subGoal)}</strong> · {formatTime(new Date(e.start))}–{formatTime(new Date(e.end))}
+          {localDate(new Date(e.end)) !== e.day ? " (next day)" : ""}
+        </span>
         <span className="actions">
           <span>{formatDuration(length(e))}</span>
           <button
@@ -187,12 +190,7 @@ function EntryRow({ entry: e, clash, onMenu }: { entry: StoredEntry; clash: bool
           </button>
         </span>
       </div>
-      {e.task && <div>{e.task}</div>}
-      {e.note && <div className="note">{e.note}</div>}
-      <div className="muted small">
-        {formatTime(new Date(e.start))}–{formatTime(new Date(e.end))}
-        {localDate(new Date(e.end)) !== e.day ? " (next day)" : ""}
-      </div>
+      {(e.task || e.note) && <div className="muted small entry-detail">{[e.task, e.note].filter(Boolean).join(" · ")}</div>}
       {clash && <div className="warn small">Overlaps another session</div>}
     </li>
   );
@@ -260,18 +258,23 @@ function QuickAdd({ text, setText, onChange }: { text: string; setText: (t: stri
         void save();
       }}
     >
-      <input
-        type="text"
-        aria-label="Quick add"
-        placeholder="45m gym yesterday"
-        enterKeyHint="done"
-        autoComplete="off"
-        value={text}
-        onChange={(c) => {
-          setText(c.target.value);
-          setConflict(null);
-        }}
-      />
+      <div className="quick-field">
+        <input
+          type="text"
+          aria-label="Quick add"
+          placeholder="45m gym yesterday"
+          enterKeyHint="done"
+          autoComplete="off"
+          value={text}
+          onChange={(c) => {
+            setText(c.target.value);
+            setConflict(null);
+          }}
+        />
+        <a className="icon quick-full" href="#/log/new" aria-label="Add with the full form">
+          <PenIcon />
+        </a>
+      </div>
       {parsed && (
         <div className="card quick-preview" aria-live="polite">
           <dl>

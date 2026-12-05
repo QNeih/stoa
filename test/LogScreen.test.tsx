@@ -128,7 +128,7 @@ describe("Log screen", () => {
   };
   const buttonByText = (text: string) =>
     [...container.querySelectorAll("button")].find((b) => b.textContent!.trim().startsWith(text)) ?? null;
-  const rows = () => [...container.querySelectorAll("li.entry")].map((li) => `${li.querySelector("strong")!.textContent} ${li.querySelector(".muted")!.textContent}`);
+  const rows = () => [...container.querySelectorAll("li.entry")].map((li) => `${li.querySelector(".entry-main")!.textContent}`);
   const sections = () => container.querySelectorAll("section").length;
   const setValue = (el: HTMLInputElement, value: string) => {
     act(() => {
@@ -152,11 +152,11 @@ describe("Log screen", () => {
     store.seed(session("gym", "2026-11-12", "07:00", "08:00"));
     store.seed(session("read", "2026-10-01", "21:00", "21:20"));
     await render();
-    expect(rows()).toEqual(["Gym 07:00–07:45", "Reading 20:00–20:30"]);
+    expect(rows()).toEqual(["Gym · 07:00–07:45", "Reading · 20:00–20:30"]);
     expect(store.reads).toEqual([["2026-11-17", "9999-12-31"]]);
 
     await tap(buttonByText("Load older sessions"));
-    expect(rows()).toEqual(["Gym 07:00–07:45", "Reading 20:00–20:30", "Gym 07:00–08:00"]);
+    expect(rows()).toEqual(["Gym · 07:00–07:45", "Reading · 20:00–20:30", "Gym · 07:00–08:00"]);
     expect(store.reads.at(-1)).toEqual(["2026-11-10", "9999-12-31"]);
 
     // The empty weeks in between are skipped.
@@ -173,12 +173,12 @@ describe("Log screen", () => {
     await tap(container.querySelector('button[aria-label="Actions for Reading 20:00"]'));
     expect(container.querySelector('[role="dialog"]')!.textContent).toContain("Reading 20:00–20:30");
     await tap(buttonByText("Delete"));
-    expect(rows()).toEqual(["Gym 07:00–07:45"]);
+    expect(rows()).toEqual(["Gym · 07:00–07:45"]);
     expect(store.dirty.has("2026-11-22")).toBe(true);
     expect(container.querySelector(".toast")!.textContent).toContain("Session deleted");
 
     await tap(buttonByText("Undo"));
-    expect(rows()).toEqual(["Gym 07:00–07:45", "Reading 20:00–20:30"]);
+    expect(rows()).toEqual(["Gym · 07:00–07:45", "Reading · 20:00–20:30"]);
     expect(store.entries.find((e) => e.id === gone.id)).toEqual(gone);
     expect(store.entries.find((e) => e.id === kept.id)).toEqual(kept);
   });
@@ -205,7 +205,7 @@ describe("Log screen", () => {
     await tap(buttonByText("Save"));
     expect(store.entries.map((e) => [e.subGoal, e.start, e.end])).toEqual([["gym", "2026-11-22T11:15:00+01:00", "2026-11-22T12:00:00+01:00"]]);
     expect(container.querySelector<HTMLInputElement>('input[aria-label="Quick add"]')!.value).toBe("");
-    expect(rows()).toEqual(["Gym 11:15–12:00"]);
+    expect(rows()).toEqual(["Gym · 11:15–12:00"]);
   });
 
   it("flags quick input it cannot save, with the reason", async () => {
