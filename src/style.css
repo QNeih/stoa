@@ -152,17 +152,18 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .update-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; z-index: 10; }
 
 /* Goals: range buttons, chart, chart type icons, goal list. */
-.time-total { font-size: 1.6rem; margin: 8px 0; }
+.time-total { font-size: 1.6rem; margin: 4px 0; }
 .range-buttons { display: flex; gap: 6px; }
 .range-buttons button { flex: 1; min-width: 0; padding: 8px 4px; background: none; border-color: transparent; }
 .range-buttons button.on { border-color: var(--text); font-weight: 700; }
 .time-chart { width: 100%; height: auto; display: block; }
 .time-chart .bar { cursor: pointer; outline-offset: -2px; }
 .time-chart .bar:focus:not(:focus-visible) { outline: none; }
-.readout { margin: 8px 0; }
+.readout { margin: 4px 0; }
+.chart-card { padding: 10px 12px 6px; margin: 8px 0; }
 .readout-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; margin-bottom: 4px; }
-.chart-kinds { display: flex; justify-content: flex-end; gap: 4px; margin-top: 6px; }
-.chart-kinds .icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 32px; padding: 0;
+.chart-kinds { display: flex; justify-content: flex-end; gap: 4px; margin-top: 2px; }
+.chart-kinds .icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 30px; min-height: 30px; padding: 0;
   background: none; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
 .chart-kinds .icon.on { border-color: var(--text); color: var(--text); }
 .breakdown .chip-toggle[aria-pressed] { border: 0; }
@@ -173,11 +174,11 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .breakdown-head button { justify-content: flex-start; background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; min-height: 32px; cursor: pointer; text-align: left; }
 .breakdown-head button.num { justify-content: flex-end; text-align: right; }
 .breakdown-head button[aria-sort="ascending"], .breakdown-head button[aria-sort="descending"] { color: var(--text); font-weight: 700; }
-.breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
+.breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }
 .breakdown .chip { border: 1px solid var(--line); border-radius: 24px; overflow: hidden; color: var(--muted); }
 .breakdown .chip.on { color: var(--text); border-color: var(--goal);
   background: linear-gradient(to right, color-mix(in srgb, var(--goal) 22%, transparent) var(--share), color-mix(in srgb, var(--goal) 8%, transparent) var(--share)); }
-.breakdown .chip-toggle { width: 100%; min-height: 48px; padding: 6px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.breakdown .chip-toggle { width: 100%; min-height: 44px; padding: 4px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .breakdown .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .breakdown .swatch { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--goal); }
 .breakdown .chip.on .swatch { background: var(--goal); }
@@ -185,7 +186,7 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .breakdown.no-extra .chip-toggle, .breakdown-head.no-extra { grid-template-columns: 1fr 6rem; }
 .breakdown .chip { display: flex; align-items: center; }
 .breakdown .chip-toggle { flex: 1; min-width: 0; }
-.breakdown .row-action { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; min-height: 48px; padding: 0;
+.breakdown .row-action { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; min-height: 44px; padding: 0;
   margin: 0; background: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; color: var(--muted); font-size: 1.3rem; text-decoration: none; }
 .breakdown-head.with-action { padding-right: 54px; }
 .chart-label { margin: 0 0 2px; font-size: 0.8rem; color: var(--muted); }

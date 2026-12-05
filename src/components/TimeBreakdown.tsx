@@ -76,14 +76,11 @@ export function TimeBreakdown({
   const ariaSort = (key: SortKey) => (sort.key === key ? (sort.desc ? "descending" : "ascending") : "none");
   const arrow = (key: SortKey) => (sort.key === key ? (sort.desc ? " ↓" : " ↑") : "");
   const totalOf = (b: Bucket) => shown.reduce((n, s) => n + (b.byGoal[s.id] ?? 0), 0);
-  const tapHint = sel >= 0
-    ? (lines ? "Tap the point again for the latest totals." : "Tap the bar again to see every bar in view.")
-    : (lines ? "Tap a point to see the totals up to it." : "Tap a bar to see only its time.");
 
   return (
     <>
       <RangeButtons range={view} onPick={(r) => { setRange(r); setSelected(null); }} />
-      <div className="card">
+      <div className="card chart-card">
         {lines && <p className="chart-label">Total</p>}
         <TimeChart
           buckets={buckets} goals={shown} range={size} kind={kind} base={base} selected={selected}
@@ -122,7 +119,6 @@ export function TimeBreakdown({
             );
           })}
         </ul>
-        <p className="muted small">Tap a {noun.toLowerCase()} to hide or show it. {tapHint}</p>
       </section>
       <div className="sr-only">
         <table>
