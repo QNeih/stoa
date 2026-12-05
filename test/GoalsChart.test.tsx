@@ -92,19 +92,19 @@ describe("Goals tab chart and list", () => {
     expect(rangeButtons().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "true", "false"]);
     // Year: the last 12 months, one bar group each.
     expect(container.querySelectorAll(".bar")).toHaveLength(12);
-    expect(container.querySelector(".readout-head")!.textContent).toContain("Last 12 months");
     // Day: the last 24 hours by hour.
     act(() => rangeButtons()[0].click());
     expect(container.querySelectorAll(".bar")).toHaveLength(24);
     // Max: October 2025 to November 2026 by month, 14 bars.
     act(() => rangeButtons()[4].click());
     expect(container.querySelectorAll(".bar")).toHaveLength(14);
-    expect(container.querySelector(".readout-head")!.textContent).toContain("2.50h");
+    expect(container.querySelector(".readout-head")).toBeNull();
   });
 
   const click = (el: Element) => act(() => el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
-  const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".breakdown .chip-toggle")];
-  const rows = () => chips().map((r) => [...r.children].map((c) => c.textContent));
+  // The eye at the end of each row hides or shows the goal.
+  const chips = () => [...container.querySelectorAll<HTMLButtonElement>(".breakdown .row-action")];
+  const rows = () => [...container.querySelectorAll(".breakdown .chip-open")].map((r) => [...r.children].map((c) => c.textContent));
   const ticks = () => [...container.querySelectorAll("svg > g:not(.bar) > text")].map((t) => t.textContent);
 
   it("shows a tapped bar's total per goal in the list, and every bar in view when none or the same one is tapped", async () => {
@@ -113,7 +113,6 @@ describe("Goals tab chart and list", () => {
     // The second day of the week, 18/11.
     const bar = container.querySelectorAll(".bar")[1];
     click(bar);
-    expect(container.querySelector(".readout-head")!.textContent).toContain("1.50h");
     expect(rows()).toEqual([["Craft", "1.00h"], ["Body", "0.50h"]]);
     expect(container.querySelector(".sr-only table")).not.toBeNull();
     // One thin bar per goal, side by side: Craft and Body on 18/11.
@@ -124,16 +123,15 @@ describe("Goals tab chart and list", () => {
     expect(rows()[1][1]).toBe("0.75h");
   });
 
-  it("hides a goal's bars with its row in the list, so the axis shrinks to the goals shown, but never the last goal", async () => {
+  it("hides a goal's bars with the eye on its row, so the axis shrinks to the goals shown, but never the last goal", async () => {
     await render([session("read", "2026-11-18", 300), session("walk", "2026-11-19", 30)]);
     expect(container.querySelector(".goal-chips")).toBeNull();
     expect(ticks().at(-1)).toBe("6h");
     click(chips()[0]);
     expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
     expect(ticks().at(-1)).toBe("30m");
-    // A hidden goal keeps its row and time; the readout counts the goals shown.
+    // A hidden goal keeps its row and time.
     expect(rows()).toEqual([["Craft", "5.00h"], ["Body", "0.50h"]]);
-    expect(container.querySelector(".readout-head")!.textContent).toContain("0.50h");
     click(chips()[1]);
     expect(chips()[1].getAttribute("aria-pressed")).toBe("true");
     click(chips()[0]);
@@ -184,7 +182,6 @@ describe("Goals tab chart and list", () => {
     expect(ticks().at(-1)).toBe("3h");
     // Up to 18/11: Body has nothing yet.
     click(container.querySelectorAll(".bar")[1]);
-    expect(container.querySelector(".readout-head")!.textContent).toContain("Last 7 days, up to 18/11");
     expect(rows()).toEqual([["Craft", "3.00h", "+50%"], ["Body", "0.00h", "–"]]);
   });
 

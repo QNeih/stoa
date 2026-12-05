@@ -1,8 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties } from "react";
 import { PALETTE, goalColor } from "../palette";
 import type { Bucket, Unit } from "../stats";
 import { formatHours } from "../time";
 import { ChartKindButtons, RANGE_NAMES, RangeButtons, visibleGoals, type ChartKind, type ChartPrefs, VIEW_SPANS } from "./ChartControls";
+import { EyeIcon, EyeOffIcon } from "./Icons";
 import { TimeChart, bucketLabel, runningTotals, type ChartGoal } from "./TimeChart";
 
 const minutes = (ms: number) => Math.round(ms / 60_000);
@@ -27,19 +28,22 @@ export function growthText(before: number, after: number): string {
 const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share", lines: "Growth" };
 
 /**
- * The range buttons, the time chart with its chart type icons, and the list of series under it, for the
- * Goals tab (goals) and the goal detail (sub-goals). Each list row is the series' chip: a tap hides or
- * shows its marks in the chart (the axis follows the series shown; the last one stays). The columns follow
+ * The time chart with its chart type icons, the range buttons under it (each chart keeps its own range,
+ * `chart`), and the list of series, for the Goals tab (goals) and a goal's page (sub-goals). Each list row
+ * is the series' chip: a tap opens it (`onOpen`), the eye at its end hides or shows its marks in the chart
+ * (the axis follows the series shown; the last one stays). The columns follow
  * the chart type. Bars side by side: each series' total in the tapped bucket, or in every bucket in view
  * when none is tapped. Stacked bars: that total and its share of the time shown. Lines: the series'
  * all-time total at the end of the tapped bucket (the latest when none is tapped) and its growth since
  * the start of the view. All in hours with two decimals. The list sorts by name or total.
  */
 export function TimeBreakdown({
-  prefs, series, buckets, size, allTime, hidden, onToggle, noun, rowAction,
+  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun,
 }: {
   /** The screen's chart prefs, so its range and this one are the same even without a provider. */
   prefs: ChartPrefs;
+  /** Which chart's saved range to use: "goals", or the goal id on its page. */
+  chart: string;
   /** Every series that can show, in rank order. */
   series: ChartGoal[];
   buckets: Bucket[];
@@ -50,10 +54,11 @@ export function TimeBreakdown({
   onToggle: (id: string) => void;
   /** What a series is called, for the list head and labels: "Goal" or "Sub-goal". */
   noun: string;
-  /** A button or link at the end of a series' row. */
-  rowAction?: (s: ChartGoal) => ReactNode;
+  /** What a tap on a series' row does: open the goal, or a sub-goal's menu. */
+  onOpen: (s: ChartGoal) => void;
 }) {
-  const { range: view, setRange, kind, setKind } = prefs;
+  const { kind, setKind } = prefs;
+  const view = prefs.rangeOf(chart);
   const [selected, setSelected] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>({ key: "value", desc: true });
 
@@ -70,7 +75,6 @@ export function TimeBreakdown({
     lines ? (totals[id][at] ?? base[id]) : (sel >= 0 ? [buckets[sel]] : buckets).reduce((n, b) => n + (b.byGoal[id] ?? 0), 0);
   const rows = sortRows(series.map((s) => ({ series: s, name: s.name, ms: value(s.id) })), sort);
   const shownMs = rows.reduce((n, r) => n + (shownIds.has(r.series.id) ? r.ms : 0), 0);
-  const span = sel < 0 ? VIEW_SPANS[view] : lines ? `${VIEW_SPANS[view]}, up to ${bucketLabel(selected!, size)}` : bucketLabel(selected!, size);
   const extra = EXTRA[kind];
   const sortBy = (key: SortKey) => setSort(sort.key === key ? { key, desc: !sort.desc } : { key, desc: key === "value" });
   const ariaSort = (key: SortKey) => (sort.key === key ? (sort.desc ? "descending" : "ascending") : "none");
@@ -79,7 +83,6 @@ export function TimeBreakdown({
 
   return (
     <>
-      <RangeButtons range={view} onPick={(r) => { setRange(r); setSelected(null); }} />
       <div className="card chart-card">
         {lines && <p className="chart-label">Total</p>}
         <TimeChart
@@ -91,12 +94,9 @@ export function TimeBreakdown({
         />
         <ChartKindButtons kind={kind} onPick={setKind} />
       </div>
+      <RangeButtons range={view} onPick={(r) => { prefs.setRange(chart, r); setSelected(null); }} />
       <section className="readout" aria-live="polite">
-        <div className="readout-head">
-          <strong>{span}</strong>
-          <span>{formatHours(shownMs)}</span>
-        </div>
-        <div className={`breakdown-head${extra ? "" : " no-extra"}${rowAction ? " with-action" : ""}`}>
+        <div className={`breakdown-head${extra ? "" : " no-extra"}`}>
           <button type="button" aria-sort={ariaSort("name")} onClick={() => sortBy("name")}>{noun}{arrow("name")}</button>
           <button type="button" aria-sort={ariaSort("value")} className="num" onClick={() => sortBy("value")}>Total{arrow("value")}</button>
           {extra && <span className="num">{extra}</span>}
@@ -109,12 +109,14 @@ export function TimeBreakdown({
             return (
               <li key={r.series.id} className={on ? "chip on" : "chip"}
                   style={{ "--goal": PALETTE[goalColor(r.series)], "--share": `${share * 100}%` } as CSSProperties}>
-                <button type="button" className="chip-toggle" aria-pressed={on} onClick={() => onToggle(r.series.id)}>
+                <button type="button" className="chip-open" onClick={() => onOpen(r.series)}>
                   <span className="name"><span className="swatch" aria-hidden="true" />{r.name}</span>
                   <span className="num">{formatHours(r.ms)}</span>
                   {extra && <span className="num extra">{third}</span>}
                 </button>
-                {rowAction?.(r.series)}
+                <button type="button" className="row-action" aria-pressed={on} aria-label={`Show ${r.name} in the chart`} onClick={() => onToggle(r.series.id)}>
+                  {on ? <EyeIcon /> : <EyeOffIcon />}
+                </button>
               </li>
             );
           })}

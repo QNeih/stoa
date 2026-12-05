@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
-import { BackIcon } from "../components/Icons";
 import { ColorSheet, ItemMenu } from "../components/ItemMenu";
 import { TimeBreakdown } from "../components/TimeBreakdown";
 import type { ChartGoal } from "../components/TimeChart";
@@ -18,10 +17,10 @@ export function subGoalSeries(goal: Goal, subGoals: SubGoal[]): ChartGoal[] {
 }
 
 /**
- * One goal, laid out as the Goals tab over its sub-goals: the goal's all-time total with its colour dot
- * (tap to pick the goal's colour), the range buttons
- * and chart type (shared), and the sub-goal list that hides or shows sub-goals (not kept); the menu at
- * the end of a row renames or archives the sub-goal. Then the archived sub-goals.
+ * One goal, laid out as the Goals tab over its sub-goals: the colour dot in the top bar picks the goal's
+ * colour; then the goal's all-time total, the chart with its range (kept per goal) and chart type
+ * (shared), and the sub-goal list: a tap on a row opens the sub-goal's menu (rename, archive), its eye
+ * hides or shows it (not kept). Then the archived sub-goals.
  */
 export function GoalDetail({ goalId }: { goalId: string }) {
   const stoa = useStoa();
@@ -38,7 +37,7 @@ export function GoalDetail({ goalId }: { goalId: string }) {
   }, [entries, subGoals]);
   const allTime = useMemo(() => allTimeBy(config, goalEntries, new Date(), "subGoal"), [config, goalEntries]);
   // The same views as the Goals tab, over this goal's sessions, by sub-goal.
-  const { size, buckets } = useMemo(() => viewBuckets(config, goalEntries, prefs.range, new Date(), "subGoal"), [config, goalEntries, prefs.range]);
+  const { size, buckets } = useMemo(() => viewBuckets(config, goalEntries, prefs.rangeOf(goalId), new Date(), "subGoal"), [config, goalEntries, prefs.rangeOf(goalId)]);
 
   if (!goal) {
     return (
@@ -57,11 +56,9 @@ export function GoalDetail({ goalId }: { goalId: string }) {
 
   return (
     <div style={goalStyle(goal)}>
-      <Header title={goal.name} />
-      <a className="back" href="#/goals">
-        <BackIcon />
-        Back
-      </a>
+      <Header title={goal.name}>
+        <button type="button" className="color-dot" aria-label={`Colour of ${goal.name}`} onClick={() => setColorOpen(true)} />
+      </Header>
 
       {goal.archived ? (
         <section className="card">
@@ -70,21 +67,16 @@ export function GoalDetail({ goalId }: { goalId: string }) {
         </section>
       ) : (
         <>
-          <TotalLine ms={total}>
-            <button type="button" className="color-dot" aria-label={`Colour of ${goal.name}`} onClick={() => setColorOpen(true)} />
-          </TotalLine>
+          <TotalLine ms={total} />
           {series.length === 0 ? (
             <p className="muted">No sub-goals yet. The daily check-in creates them.</p>
           ) : !buckets.length ? (
             <p className="muted">No time tracked on this goal yet.</p>
           ) : (
             <TimeBreakdown
-              prefs={prefs} series={series} buckets={buckets} size={size} allTime={allTime} noun="Sub-goal"
+              prefs={prefs} chart={goalId} series={series} buckets={buckets} size={size} allTime={allTime} noun="Sub-goal"
               hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, series))}
-              rowAction={(s) => (
-                <button type="button" className="row-action" aria-label={`Menu for ${s.name}`}
-                        onClick={() => setMenu(subGoals.find((h) => h.id === s.id) ?? null)}>⋯</button>
-              )}
+              onOpen={(s) => setMenu(subGoals.find((h) => h.id === s.id) ?? null)}
             />
           )}
         </>

@@ -13,14 +13,15 @@ export function GoalsScreen({ goalId }: { goalId?: string }) {
 
 /**
  * Time per hour, day or month in the picked range, by goal (`TimeBreakdown`): the chart, its chart type
- * icons, and the goal list that hides or shows goals; the arrow at the end of a row opens the goal.
+ * icons, the range buttons, and the goal list: a tap on a row opens the goal, its eye hides or shows it.
  * Hidden goals are kept on the phone. Archived goals can be restored below.
  */
 function GoalList() {
   const stoa = useStoa();
   const { config, entries } = stoa;
   const prefs = useChartPrefs();
-  const { range: view, hidden, setHidden } = prefs;
+  const { hidden, setHidden } = prefs;
+  const view = prefs.rangeOf("goals");
 
   const allTime = useMemo(() => allTimeBy(config, entries, new Date()), [config, entries]);
   const total = Object.values(allTime).reduce((n, ms) => n + ms, 0);
@@ -41,9 +42,9 @@ function GoalList() {
         <>
           <TotalLine ms={total} />
           <TimeBreakdown
-            prefs={prefs} series={goals} buckets={buckets} size={size} allTime={allTime} noun="Goal"
+            prefs={prefs} chart="goals" series={goals} buckets={buckets} size={size} allTime={allTime} noun="Goal"
             hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, goals))}
-            rowAction={(g) => <a className="row-action" href={`#/goals/${g.id}`} aria-label={`Open ${g.name}`}>›</a>}
+            onOpen={(g) => (location.hash = `#/goals/${g.id}`)}
           />
         </>
       )}

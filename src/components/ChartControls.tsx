@@ -1,6 +1,6 @@
-// The controls the Goals tab and the goal detail share: the all-time total, the range buttons and the
-// chart type icons under the chart. The picked range and chart type are shared, and with the hidden goals
-// saved on the phone, so opening a goal or reopening the app keeps them (`ChartPrefsProvider` in App; without it each screen keeps its own, unsaved).
+// The controls the Goals tab and the goal pages share: the all-time total, the chart type icons and the
+// range buttons under the chart. Each chart (the Goals tab's, each goal page's) keeps its own range; the
+// chart type and hidden goals are shared. All are saved on the phone, so reopening the app keeps them (`ChartPrefsProvider` in App; without it each screen keeps its own, unsaved).
 import { GroupedBarsIcon, LinesIcon, StackedBarsIcon } from "./Icons";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { VIEWS, type View } from "../stats";
@@ -19,26 +19,36 @@ export const CHART_KINDS: ChartKind[] = ["grouped", "stacked", "lines"];
 export const KIND_NAMES: Record<ChartKind, string> = { grouped: "Bars side by side", stacked: "Stacked bars", lines: "Lines" };
 
 export interface ChartPrefs {
-  range: View;
-  setRange: (r: View) => void;
+  /** The range of the chart named `chart` ("goals", or a goal id for its page); Week until one is picked. */
+  rangeOf: (chart: string) => View;
+  setRange: (chart: string, r: View) => void;
   kind: ChartKind;
   setKind: (k: ChartKind) => void;
   hidden: ReadonlySet<string>;
   setHidden: (h: ReadonlySet<string>) => void;
 }
 
-/** Where the range, chart type and hidden goals are saved on the phone (no personal data: names and goal ids). */
+/** Where the ranges, chart type and hidden goals are saved on the phone (no personal data: names and goal ids). */
 export const PREFS_KEY = "stoa.chartPrefs";
 
-interface SavedPrefs { range: View; kind: ChartKind; hidden: string[] }
-const DEFAULTS: SavedPrefs = { range: "week", kind: "grouped", hidden: [] };
+const DEFAULT_RANGE: View = "week";
+interface SavedPrefs { ranges: Record<string, View>; kind: ChartKind; hidden: string[] }
+const DEFAULTS: SavedPrefs = { ranges: {}, kind: "grouped", hidden: [] };
+const isView = (v: unknown): v is View => VIEWS.some((r) => r === v);
 
-/** The saved range, chart type and hidden goals; the defaults for whatever is not usable. */
+/**
+ * The saved ranges per chart, chart type and hidden goals; the defaults for whatever is not usable. A
+ * single `range` saved before charts kept their own becomes the Goals tab's.
+ */
 export function loadPrefs(storage: Pick<Storage, "getItem"> | null): SavedPrefs {
   try {
-    const saved = JSON.parse(storage?.getItem(PREFS_KEY) ?? "null") as { range?: unknown; kind?: unknown; hidden?: unknown } | null;
+    const saved = JSON.parse(storage?.getItem(PREFS_KEY) ?? "null") as { range?: unknown; ranges?: unknown; kind?: unknown; hidden?: unknown } | null;
+    const ranges: Record<string, View> = isView(saved?.range) ? { goals: saved.range } : {};
+    if (saved?.ranges && typeof saved.ranges === "object") {
+      for (const [chart, r] of Object.entries(saved.ranges)) if (isView(r)) ranges[chart] = r;
+    }
     return {
-      range: VIEWS.find((r) => r === saved?.range) ?? DEFAULTS.range,
+      ranges,
       kind: CHART_KINDS.find((k) => k === saved?.kind) ?? DEFAULTS.kind,
       hidden: Array.isArray(saved?.hidden) ? saved.hidden.filter((h): h is string => typeof h === "string") : [],
     };
@@ -57,18 +67,22 @@ const storage = (): Storage | null => {
 
 function usePrefsState(persist: boolean): ChartPrefs {
   const [initial] = useState(() => (persist ? loadPrefs(storage()) : DEFAULTS));
-  const [range, setRange] = useState<View>(initial.range);
+  const [ranges, setRanges] = useState<Record<string, View>>(initial.ranges);
   const [kind, setKind] = useState<ChartKind>(initial.kind);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set(initial.hidden));
   useEffect(() => {
     if (!persist) return;
     try {
-      storage()?.setItem(PREFS_KEY, JSON.stringify({ range, kind, hidden: [...hidden] }));
+      storage()?.setItem(PREFS_KEY, JSON.stringify({ ranges, kind, hidden: [...hidden] }));
     } catch {
       // Storage full or blocked: the choice still holds until the app closes.
     }
-  }, [persist, range, kind, hidden]);
-  return useMemo(() => ({ range, setRange, kind, setKind, hidden, setHidden }), [range, kind, hidden]);
+  }, [persist, ranges, kind, hidden]);
+  return useMemo(() => ({
+    rangeOf: (chart: string) => ranges[chart] ?? DEFAULT_RANGE,
+    setRange: (chart: string, r: View) => setRanges((old) => ({ ...old, [chart]: r })),
+    kind, setKind, hidden, setHidden,
+  }), [ranges, kind, hidden]);
 }
 
 const PrefsContext = createContext<ChartPrefs | null>(null);
@@ -77,7 +91,7 @@ export function ChartPrefsProvider({ children }: { children: ReactNode }) {
   return <PrefsContext.Provider value={usePrefsState(true)}>{children}</PrefsContext.Provider>;
 }
 
-/** The shared range, chart type and hidden goals, or this screen's own without a provider. */
+/** The ranges per chart, the chart type and hidden goals, or this screen's own without a provider. */
 export function useChartPrefs(): ChartPrefs {
   const own = usePrefsState(false);
   return useContext(PrefsContext) ?? own;
@@ -103,12 +117,11 @@ export function toggled(hidden: ReadonlySet<string>, id: string, goals: { id: st
   return next;
 }
 
-/** The all-time total in hours, on the right; `children` (the goal page's colour dot) follow it. */
-export function TotalLine({ ms, children }: { ms: number; children?: ReactNode }) {
+/** The all-time total in hours, on the right. */
+export function TotalLine({ ms }: { ms: number }) {
   return (
     <div className="time-total">
       <strong>{formatHours(ms)}<span className="sr-only"> in total</span></strong>
-      {children}
     </div>
   );
 }

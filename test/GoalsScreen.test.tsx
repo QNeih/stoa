@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Store } from "../src/db";
+import { ChartPrefsProvider } from "../src/components/ChartControls";
 import { GoalsScreen } from "../src/screens/Goals";
 import { StoaProvider, loadData } from "../src/state";
 import type { Config, StoredEntry } from "../src/types";
@@ -113,24 +114,26 @@ describe("Goals tab", () => {
     });
   };
 
-  const rows = () => [...container.querySelectorAll(".breakdown .chip")].map((r) => [...r.querySelector(".chip-toggle")!.children].map((c) => c.textContent));
+  const rows = () => [...container.querySelectorAll(".breakdown .chip")].map((r) => [...r.querySelector(".chip-open")!.children].map((c) => c.textContent));
 
-  it("lists active goals by their total in the view, each with a link to its page, and archived goals below", async () => {
+  it("lists active goals by their total in the view, opens a goal with a tap on its row, and lists archived goals below", async () => {
     await render();
     // Week view, the last 7 days: Craft 2.25h (45m Friday, the archived Draw's 30m, 1h today), Body 2h, Mind nothing.
     expect(rows()).toEqual([["Craft", "2.25h"], ["Body", "2.00h"], ["Mind", "0.00h"]]);
     expect(container.querySelector(".time-total")!.textContent).toBe("4.58h in total");
-    expect(container.querySelector("a[aria-label='Open Craft']")!.getAttribute("href")).toBe("#/goals/craft");
+    await click(container.querySelector(".chip-open"));
+    expect(location.hash).toBe("#/goals/craft");
     // The archived goal is not in the list but sits in the Archived section, and can be restored.
     expect(container.querySelector("section:not(.readout)")!.textContent).toContain("Old");
     await click(buttonByText("Restore"));
     expect(store.config.goals.find((g) => g.id === "old")!.archived).toBe(false);
   });
 
-  it("picks a goal's colour with the dot next to its total; the page has no goal menu", async () => {
+  it("picks a goal's colour with the dot in the top bar; the page has no goal menu or back link", async () => {
     await render("craft");
     expect(container.querySelector("button[aria-label='Goal menu']")).toBeNull();
-    await click(container.querySelector(".time-total button[aria-label='Colour of Craft']"));
+    expect(container.querySelector("a.back")).toBeNull();
+    await click(container.querySelector("header.top button[aria-label='Colour of Craft']"));
     expect(container.querySelectorAll(".swatches .pick")).toHaveLength(8);
     await click(buttonByText("Sky"));
     expect(store.config.goals.find((g) => g.id === "craft")!.color).toBe("sky");
@@ -142,21 +145,21 @@ describe("Goals tab", () => {
     // The goal's all-time total counts the archived Draw's 30m; Draw has time in view, so it is listed too.
     expect(container.querySelector(".time-total")!.textContent).toBe("2.25h in total");
     expect(rows()).toEqual([["Read", "1.75h"], ["Draw", "0.50h"], ["Write", "0.00h"]]);
-    expect(container.querySelector("a.back")!.getAttribute("href")).toBe("#/goals");
     expect(container.textContent).toContain("Archived sub-goals");
 
-    // A row hides its sub-goal; the last one stays.
-    const toggles = () => [...container.querySelectorAll<HTMLButtonElement>(".chip-toggle")];
+    // The eye hides its sub-goal; a tap on the row opens its menu.
+    const toggles = () => [...container.querySelectorAll<HTMLButtonElement>(".breakdown .row-action")];
     await click(toggles()[0]);
     expect(toggles().map((t) => t.getAttribute("aria-pressed"))).toEqual(["false", "true", "true"]);
 
-    await click(container.querySelector("button[aria-label='Menu for Write']"));
+    const openRow = (name: string) => click([...container.querySelectorAll(".chip-open")].find((r) => r.textContent!.startsWith(name))!);
+    await openRow("Write");
     await click(buttonByText("Rename"));
     typeName("Compose");
     await click(buttonByText("Save"));
     expect(store.config.subGoals.find((h) => h.id === "write")!.name).toBe("Compose");
 
-    await click(container.querySelector("button[aria-label='Menu for Compose']"));
+    await openRow("Compose");
     await click(buttonByText("Archive"));
     expect(store.config.subGoals.find((h) => h.id === "write")!.archived).toBe(true);
     expect(rows().map((r) => r[0])).toEqual(["Read", "Draw"]);
@@ -164,5 +167,28 @@ describe("Goals tab", () => {
     const restore = [...container.querySelectorAll("li.row")].find((li) => li.textContent!.includes("Compose"))!.querySelector("button");
     await click(restore);
     expect(rows()).toHaveLength(3);
+  });
+
+  it("keeps each chart's range: the Goals tab's and each goal page's", async () => {
+    store = new FakeStore(config, entries());
+    const initial = await loadData(store as unknown as Store);
+    const show = (goalId?: string) =>
+      act(() => root.render(
+        <StoaProvider store={store as unknown as Store} initial={initial}>
+          <ChartPrefsProvider><GoalsScreen goalId={goalId} /></ChartPrefsProvider>
+        </StoaProvider>,
+      ));
+    const pick = (label: string) => click([...container.querySelectorAll(".range-buttons button")].find((b) => b.textContent === label)!);
+    const picked = () => container.querySelector(".range-buttons button[aria-pressed='true']")!.textContent;
+    show();
+    await pick("Month");
+    show("craft");
+    expect(picked()).toBe("Week");
+    await pick("Max");
+    show();
+    expect(picked()).toBe("Month");
+    show("craft");
+    expect(picked()).toBe("Max");
+    localStorage.clear();
   });
 });

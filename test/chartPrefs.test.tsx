@@ -12,11 +12,13 @@ const store = (value: string | null) => ({ getItem: () => value });
 describe("chart prefs", () => {
   afterEach(() => localStorage.clear());
 
-  it("read a saved range and hidden goals, and fall back on anything else", () => {
-    expect(loadPrefs(store(JSON.stringify({ range: "month", kind: "lines", hidden: ["a", 3] })))).toEqual({ range: "month", kind: "lines", hidden: ["a"] });
-    expect(loadPrefs(store(JSON.stringify({ range: "decade", kind: "pie" })))).toEqual({ range: "week", kind: "grouped", hidden: [] });
-    expect(loadPrefs(store("{not json"))).toEqual({ range: "week", kind: "grouped", hidden: [] });
-    expect(loadPrefs(null)).toEqual({ range: "week", kind: "grouped", hidden: [] });
+  it("read the saved ranges per chart, chart type and hidden goals, and fall back on anything else", () => {
+    expect(loadPrefs(store(JSON.stringify({ ranges: { goals: "month", craft: "max", body: "decade" }, kind: "lines", hidden: ["a", 3] }))))
+      .toEqual({ ranges: { goals: "month", craft: "max" }, kind: "lines", hidden: ["a"] });
+    // A single range saved before charts kept their own is the Goals tab's.
+    expect(loadPrefs(store(JSON.stringify({ range: "year", kind: "pie" })))).toEqual({ ranges: { goals: "year" }, kind: "grouped", hidden: [] });
+    expect(loadPrefs(store("{not json"))).toEqual({ ranges: {}, kind: "grouped", hidden: [] });
+    expect(loadPrefs(null)).toEqual({ ranges: {}, kind: "grouped", hidden: [] });
   });
 
   it("show every goal when all are hidden, and keep ids of goals another tab has no chip for", () => {
@@ -40,14 +42,15 @@ describe("chart prefs", () => {
     };
     let root = mount();
     act(() => {
-      prefs.setRange("month");
+      prefs.setRange("goals", "month");
+      prefs.setRange("craft", "max");
       prefs.setKind("stacked");
       prefs.setHidden(new Set(["family"]));
     });
-    expect(JSON.parse(localStorage.getItem(PREFS_KEY)!)).toEqual({ range: "month", kind: "stacked", hidden: ["family"] });
+    expect(JSON.parse(localStorage.getItem(PREFS_KEY)!)).toEqual({ ranges: { goals: "month", craft: "max" }, kind: "stacked", hidden: ["family"] });
     act(() => root.unmount());
     root = mount();
-    expect(prefs.range).toBe("month");
+    expect([prefs.rangeOf("goals"), prefs.rangeOf("craft"), prefs.rangeOf("body")]).toEqual(["month", "max", "week"]);
     expect(prefs.kind).toBe("stacked");
     expect([...prefs.hidden]).toEqual(["family"]);
     act(() => root.unmount());

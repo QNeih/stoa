@@ -44,13 +44,6 @@ export const ArchiveIcon = () => (
   </Icon>
 );
 
-export const BackIcon = () => (
-  <Icon size={18}>
-    <path d="M19 12H5" />
-    <path d="M11 6l-6 6 6 6" />
-  </Icon>
-);
-
 /** Points down; turn it with CSS (`.chevron.open`) to point up. */
 export const ChevronIcon = () => (
   <Icon>
@@ -77,5 +70,21 @@ export const LinesIcon = () => (
   <Icon size={18}>
     <path d="M3 17l5-5 4 3 9-9" />
     <path d="M3 20l6-3 5 1 7-5" />
+  </Icon>
+);
+
+/** Shown in the chart / hidden from it. */
+export const EyeIcon = () => (
+  <Icon>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </Icon>
+);
+
+export const EyeOffIcon = () => (
+  <Icon>
+    <path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.8M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    <path d="M3 3l18 18" />
   </Icon>
 );
