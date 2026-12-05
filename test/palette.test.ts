@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CHART_BACKGROUND, PALETTE, PALETTE_KEYS, TEXT, contrastRatio, goalColor, nextColor, textOn } from "../src/palette";
 
 describe("goal palette", () => {
-  it("has eight distinct colours", () => {
-    expect(PALETTE_KEYS).toHaveLength(8);
-    expect(new Set(Object.values(PALETTE)).size).toBe(8);
+  it("has sixteen distinct colours", () => {
+    expect(PALETTE_KEYS).toHaveLength(16);
+    expect(new Set(Object.values(PALETTE)).size).toBe(16);
     for (const hex of Object.values(PALETTE)) expect(hex).toMatch(/^#[0-9a-f]{6}$/);
   });
 
@@ -36,7 +36,8 @@ describe("goal palette", () => {
   it("gives a goal without a colour a stable one from its id", () => {
     expect(goalColor({ id: "career", color: "sky" })).toBe("sky");
     const pick = goalColor({ id: "career", color: "" });
-    expect(PALETTE_KEYS).toContain(pick);
+    // From the first eight, as before the palette grew.
+    expect(PALETTE_KEYS.slice(0, 8)).toContain(pick);
     expect(goalColor({ id: "career", color: "" })).toBe(pick);
   });
 

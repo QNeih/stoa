@@ -17,8 +17,8 @@ export function subGoalSeries(goal: Goal, subGoals: SubGoal[]): ChartGoal[] {
 }
 
 /**
- * One goal, laid out as the Goals tab over its sub-goals: the colour dot in the top bar picks the goal's
- * colour; then the goal's all-time total, the chart with its range (kept per goal) and chart type
+ * One goal, laid out as the Goals tab over its sub-goals, under the same "Goals" top bar: the goal's name
+ * and colour dot (tap to pick its colour) left of its all-time total, the chart with its range (kept per goal) and chart type
  * (shared), and the sub-goal list: a tap on a row opens the sub-goal's menu (rename, archive), its eye
  * hides or shows it (not kept). Then the archived sub-goals.
  */
@@ -56,9 +56,7 @@ export function GoalDetail({ goalId }: { goalId: string }) {
 
   return (
     <div style={goalStyle(goal)}>
-      <Header title={goal.name}>
-        <button type="button" className="color-dot" aria-label={`Colour of ${goal.name}`} onClick={() => setColorOpen(true)} />
-      </Header>
+      <Header title="Goals" />
 
       {goal.archived ? (
         <section className="card">
@@ -67,7 +65,10 @@ export function GoalDetail({ goalId }: { goalId: string }) {
         </section>
       ) : (
         <>
-          <TotalLine ms={total} />
+          <TotalLine ms={total}>
+            <h2>{goal.name}</h2>
+            <button type="button" className="color-dot" aria-label={`Colour of ${goal.name}`} onClick={() => setColorOpen(true)} />
+          </TotalLine>
           {series.length === 0 ? (
             <p className="muted">No sub-goals yet. The daily check-in creates them.</p>
           ) : !buckets.length ? (

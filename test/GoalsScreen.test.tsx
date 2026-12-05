@@ -129,12 +129,14 @@ describe("Goals tab", () => {
     expect(store.config.goals.find((g) => g.id === "old")!.archived).toBe(false);
   });
 
-  it("picks a goal's colour with the dot in the top bar; the page has no goal menu or back link", async () => {
+  it("shows the goal's name and colour dot left of its total under a Goals top bar, and picks the colour with the dot", async () => {
     await render("craft");
+    expect(container.querySelector("header.top h1")!.textContent).toBe("Goals");
+    expect(container.querySelector(".time-total h2")!.textContent).toBe("Craft");
     expect(container.querySelector("button[aria-label='Goal menu']")).toBeNull();
     expect(container.querySelector("a.back")).toBeNull();
-    await click(container.querySelector("header.top button[aria-label='Colour of Craft']"));
-    expect(container.querySelectorAll(".swatches .pick")).toHaveLength(8);
+    await click(container.querySelector(".time-total button[aria-label='Colour of Craft']"));
+    expect(container.querySelectorAll(".swatches .pick")).toHaveLength(16);
     await click(buttonByText("Sky"));
     expect(store.config.goals.find((g) => g.id === "craft")!.color).toBe("sky");
     expect(container.querySelector(".sheet")).toBeNull();
@@ -143,7 +145,7 @@ describe("Goals tab", () => {
   it("lays out a goal like the Goals tab, over its sub-goals, and restores archived sub-goals", async () => {
     await render("craft");
     // The goal's all-time total counts the archived Draw's 30m; Draw has time in view, so it is listed too.
-    expect(container.querySelector(".time-total")!.textContent).toBe("2.25h in total");
+    expect(container.querySelector(".time-total strong")!.textContent).toBe("2.25h in total");
     expect(rows()).toEqual([["Read", "1.75h"], ["Draw", "0.50h"], ["Write", "0.00h"]]);
     expect(container.textContent).toContain("Archived sub-goals");
 

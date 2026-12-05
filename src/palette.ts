@@ -1,5 +1,6 @@
-// The fixed goal palette: eight pastels, picked for separation between neighbours in this order
-// (also under colour-vision deficiency). A goal stores the key, never the hex value.
+// The fixed goal palette: sixteen pastels. The first eight are picked for separation between neighbours
+// in this order (also under colour-vision deficiency); the second eight add choice. A goal stores the
+// key, never the hex value.
 //
 // On the dark chart surface every colour stands out at 3:1 or more. On the light surface pastels
 // stay below 3:1 by design, so charts that use them must also name the goals (legend or labels).
@@ -14,6 +15,14 @@ export const PALETTE = {
   peach: "#f4c5b2",
   sky: "#77cfff",
   sage: "#9bbf9f",
+  coral: "#ff8f7a",
+  gold: "#e8cb5a",
+  aqua: "#7fdcef",
+  periwinkle: "#9aa8ff",
+  orchid: "#dd9bef",
+  apricot: "#ffb36b",
+  pistachio: "#a6e39b",
+  steel: "#a3b6c9",
 } as const;
 
 export type PaletteKey = keyof typeof PALETTE;
@@ -57,7 +66,8 @@ function hash(s: string): number {
 
 /** The colour a goal shows: its own key, or for a goal without one a fixed pick from its id. */
 export function goalColor(goal: { id: string; color: PaletteKey | "" }): PaletteKey {
-  return goal.color || PALETTE_KEYS[hash(goal.id) % PALETTE_KEYS.length];
+  // Over the first eight only, so a goal without a colour keeps the one it had before the palette grew.
+  return goal.color || PALETTE_KEYS[hash(goal.id) % 8];
 }
 
 /** The colour for a new goal: the first key no active goal uses, else the least used one. */

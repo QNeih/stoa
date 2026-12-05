@@ -153,7 +153,10 @@ button.add { width: 100%; margin: 8px 0; border-style: dashed; color: var(--mute
 .update-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; z-index: 10; }
 
 /* Goals: range buttons, chart, chart type icons, goal list. */
-.time-total { display: flex; justify-content: flex-end; align-items: center; gap: 12px; font-size: 1.6rem; margin: 4px 0; }
+.time-total { display: flex; align-items: center; gap: 12px; font-size: 1.6rem; margin: 4px 0; }
+.time-total strong { margin-left: auto; }
+.total-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.total-name h2 { margin: 0; font-size: 1.3rem; color: var(--text); text-transform: none; letter-spacing: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .color-dot { flex: none; width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; border-radius: 50%; background: var(--goal);
   border: 2px solid var(--bg); box-shadow: 0 0 0 1.5px var(--goal); }
 .range-buttons { display: flex; gap: 6px; }
