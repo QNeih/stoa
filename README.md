@@ -8,6 +8,7 @@ Track the time you spend on your goals from your phone: offline first, with your
 
 - **What:** an installable web app (PWA) with a timer per sub-goal, a stock-chart style view of time per goal, results and key results, and a session log that reads one-line input such as "45m gym yesterday".
 - **How:** live state stays in IndexedDB, so the timer and the log never wait for the network. A roll-up syncs changed days to the user's own sheet; there is no backend. A daily agent check-in writes the day's list of sub-goals into the same sheet.
+- **Made for a second brain:** goals, the day's list and every session live in plain sheet tabs, so an agent that keeps your notes can plan your day into Stoa and read back where your time went.
 - **Stack:** React 19, TypeScript, Vite, IndexedDB, a service worker, Google Identity Services with the Drive and Sheets APIs.
 - **Tests:** 18 Vitest files cover the pure logic, sync against a fake Sheets API, and the screens in jsdom. Every push runs them before it deploys.
 
