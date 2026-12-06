@@ -1,7 +1,15 @@
 # Stoa
 
-A phone app that tracks time spent on your goals, shows today's list of sub-goals and what got done.
-It is an installable offline web app (PWA): React and TypeScript, IndexedDB, and a Google Sheet in the user's own Drive instead of a backend.
+Track the time you spend on your goals from your phone: offline first, with your data in a Google Sheet in your own Drive.
+
+**[Open the app](https://qneih.github.io/stoa/)** · [![Test and deploy](https://github.com/QNeih/stoa/actions/workflows/pages.yml/badge.svg)](https://github.com/QNeih/stoa/actions/workflows/pages.yml)
+
+<img src="docs/demo.gif" alt="Stoa: start a timer on a sub-goal, then see time per goal" width="300">
+
+- **What:** an installable web app (PWA) with a timer per sub-goal, a stock-chart style view of time per goal, results and key results, and a session log that reads one-line input such as "45m gym yesterday".
+- **How:** live state stays in IndexedDB, so the timer and the log never wait for the network. A roll-up syncs changed days to the user's own sheet; there is no backend. A daily agent check-in writes the day's list of sub-goals into the same sheet.
+- **Stack:** React 19, TypeScript, Vite, IndexedDB, a service worker, Google Identity Services with the Drive and Sheets APIs.
+- **Tests:** 18 Vitest files cover the pure logic, sync against a fake Sheets API, and the screens in jsdom. Every push runs them before it deploys.
 
 ## Use
 
@@ -105,6 +113,7 @@ npm test          # unit tests for time, stats, results, Tracker cards, palette,
 npm run build     # typecheck and build to dist/
 npm run preview   # serve dist/ at http://localhost:4173 (service worker on)
 npm run icons     # redraw the PNG icons in public/
+npm run demo-gif  # record docs/demo.gif in the installed Chrome with demo data (DEMO_FRAMES=1 also writes sample frames to docs/frames/)
 ```
 
 ## Deploy
