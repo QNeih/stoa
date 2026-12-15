@@ -76,3 +76,20 @@ export function nextColor(goals: { color: PaletteKey | ""; archived: boolean }[]
   for (const g of goals) if (!g.archived && g.color) uses.set(g.color, uses.get(g.color)! + 1);
   return PALETTE_KEYS.reduce((best, k) => (uses.get(k)! < uses.get(best)! ? k : best));
 }
+
+const mix = (hex: string, to: number, t: number) =>
+  "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + to * t).toString(16).padStart(2, "0")).join("");
+
+/** `count` shades of one #rrggbb colour by rank: the colour itself first, then alternately lighter and darker steps. */
+export function shades(hex: string, count: number): string[] {
+  return Array.from({ length: count }, (_, i) => {
+    if (i === 0) return hex;
+    const step = Math.ceil(i / 2);
+    return i % 2 === 1 ? mix(hex, 255, 0.22 * step) : mix(hex, 0, 0.18 * step);
+  });
+}
+
+/** The #rrggbb a series draws in: a resolved colour as it is, else the palette colour of its key. */
+export function resolveColor(g: { id: string; color: PaletteKey | "" | `#${string}` }): string {
+  return g.color.startsWith("#") ? g.color : PALETTE[goalColor({ id: g.id, color: g.color as PaletteKey | "" })];
+}
