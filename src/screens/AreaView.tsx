@@ -67,11 +67,7 @@ export function AreaView({ areaId }: { areaId: string }) {
 
   return (
     <div style={goalStyle(area)}>
-      <Header title="Goals">
-        <a className="link back" href="#/goals">
-          ‹ Goals
-        </a>
-      </Header>
+      <Header title={area.name} />
 
       {area.archived ? (
         <section className="card">
