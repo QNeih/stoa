@@ -41,7 +41,7 @@ export function GoalStepsChart({ area, goal }: { area: Goal; goal: SubGoal }) {
     <>
       <TotalLine count={events.length}>Steps finished</TotalLine>
       <TimeBreakdown
-        prefs={prefs} chart={chart} series={series} buckets={buckets} size={size} allTime={allTime} noun="Goal" scale={STEP_SCALE} dots={dots}
+        prefs={prefs} chart={chart} series={series} buckets={buckets} size={size} allTime={allTime} noun="Goal" scale={STEP_SCALE} dots={dots} list={false}
         hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, series))} onOpen={() => {}}
       />
     </>

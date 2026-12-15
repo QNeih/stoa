@@ -81,12 +81,19 @@ describe("Goal diagram", () => {
     const card = container.querySelector(".next-card")!;
     expect(card.textContent).toContain("Call recruiter");
     expect(card.textContent).not.toContain("Zurich");
-    expect(container.querySelector(".upcoming")!.textContent).toContain("in 6 days");
+    expect(container.querySelector(".upcoming")!.textContent).toBe("Next date: Call recruiter, in 6 days");
     expect(container.querySelectorAll(".node")).toHaveLength(5);
     expect(node("Apply")!.textContent).toContain("2 / 24");
     expect(node("Apply")!.querySelector(".bar")).not.toBeNull();
     expect(node("Write CV")!.textContent).not.toContain("Rewrote");
     expect(container.textContent).toContain("Applied");
+  });
+
+  it("shows the steps chart with its range buttons but no breakdown list or eye", () => {
+    expect(container.querySelector(".chart-card")).not.toBeNull();
+    expect(container.querySelector(".breakdown")).toBeNull();
+    expect(container.querySelector(".breakdown-head")).toBeNull();
+    expect(container.querySelector(".row-action")).toBeNull();
   });
 
   it("opens each repeat item with its date and outcome from a tap on the repeat node", async () => {

@@ -52,7 +52,7 @@ export function GoalDiagram({ areaId, goalId }: { areaId: string; goalId: string
       )}
       {model.upcoming && (
         <p className="upcoming muted">
-          {model.upcoming.step.label} · {model.upcoming.when}
+          Next date: {model.upcoming.step.label}, {model.upcoming.when}
         </p>
       )}
 
