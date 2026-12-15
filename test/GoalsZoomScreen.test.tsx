@@ -82,13 +82,27 @@ describe("Goals zoom", () => {
     act(() => void el!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
     await settle();
   };
-  const rows = () => [...container.querySelectorAll(".breakdown .chip")].map((r) => [...r.querySelector(".chip-open")!.children].map((c) => c.textContent));
+  const rows = () => [...container.querySelectorAll(".breakdown .chip")].map((r) => [...r.querySelector(".chip-open")!.children].map((c) => c.textContent).filter(Boolean));
   const total = () => container.querySelector(".time-total strong")!.textContent;
   const openRow = (name: string) => click([...container.querySelectorAll(".chip-open")].find((b) => b.textContent!.startsWith(name)));
 
   it("counts milestones reached per area at the top, in whole numbers", () => {
     expect(total()).toBe("3 in total");
-    expect(rows()).toEqual([["Career2/3 reached", "2"], ["Build1/1 reached", "1"]]);
+    expect(rows()).toEqual([["Career", "2", "2/3 reached"], ["Build", "1", "1/1 reached"]]);
+  });
+
+  it("puts the total on the area's name line and the note on a line of its own", async () => {
+    await openRow("Career");
+    const strong = container.querySelector(".time-total strong")!;
+    expect(strong.parentElement!.contains(container.querySelector(".time-total h2"))).toBe(true);
+    const row = [...container.querySelectorAll(".chip-open")].find((b) => b.textContent!.startsWith("New job"))!;
+    expect(row.querySelector(":scope > .chip-note")!.textContent).toBe("1/2 reached · Call recruiter · in 6 days");
+    expect(row.querySelector(".name")!.textContent).toBe("New job");
+  });
+
+  it("has no Total caption inside the line chart", async () => {
+    await click([...container.querySelectorAll(".chart-kinds button")].find((b) => b.getAttribute("aria-label") === "Lines"));
+    expect(container.querySelector(".chart-label")).toBeNull();
   });
 
   it("zooms top, area, goal and back out, each level with its own range", async () => {
@@ -99,7 +113,7 @@ describe("Goals zoom", () => {
     expect(container.querySelector(".time-total h2")!.textContent).toBe("Career");
     expect(container.querySelector(".range-buttons .on")!.textContent).toBe("Week");
     const names = rows().map((r) => r[0]);
-    expect(names).toEqual(["New job1/2 reached · Call recruiter · in 6 days", "Raise1/1 reached"]);
+    expect(names).toEqual(["New job", "Raise"]);
     expect(container.textContent).toContain("Parked");
     expect(container.textContent).toContain("Side idea");
 

@@ -89,7 +89,6 @@ export function TimeBreakdown({
       <div className="card chart-card">
         <div className="chart-row">
           <div className="chart-main">
-            {lines && <p className="chart-label">Total</p>}
             <TimeChart
               buckets={buckets} goals={shown} range={size} kind={kind} base={base} selected={selected} scale={scale} dots={dots}
               onSelect={(start) => setSelected(start === selected ? null : start)}
@@ -117,9 +116,10 @@ export function TimeBreakdown({
               <li key={r.series.id} className={on ? "chip on" : "chip"}
                   style={{ "--goal": PALETTE[goalColor(r.series)], "--share": `${share * 100}%` } as CSSProperties}>
                 <button type="button" className="chip-open" onClick={() => onOpen(r.series)}>
-                  <span className="name"><span className="swatch" aria-hidden="true" /><span className="chip-text">{r.name}{notes[r.series.id] && <span className="chip-note">{notes[r.series.id]}</span>}</span></span>
+                  <span className="name"><span className="swatch" aria-hidden="true" /><span className="chip-text">{r.name}</span></span>
                   <span className="num">{scale.text(r.n)}</span>
                   {extra && <span className="num extra">{third}</span>}
+                  {notes[r.series.id] && <span className="chip-note">{notes[r.series.id]}</span>}
                 </button>
                 <button type="button" className="row-action" aria-pressed={on} aria-label={`Show ${r.name} in the chart`} onClick={() => onToggle(r.series.id)}>
                   {on ? <EyeIcon /> : <EyeOffIcon />}
