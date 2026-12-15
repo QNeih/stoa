@@ -32,7 +32,7 @@ export function SettingsScreen() {
         ) : (
           <>
             <p className="muted small">
-              Stoa keeps your log in a sheet named "Stoa" in your own Google Drive. It can see only the files it created.
+              Stoa keeps your goals and routines in a sheet named "Stoa" in your own Google Drive. It can see only the files it created.
             </p>
             <button className="primary" onClick={() => void signIn()}>
               Sign in with Google

@@ -1,20 +1,15 @@
 import { ChartPrefsProvider } from "./components/ChartControls";
 import { Nav } from "./components/Nav";
-import { StillGoingDialog } from "./components/StillGoingDialog";
 import { Toast } from "./components/Toast";
 import { UpdateBar } from "./components/UpdateBar";
+import { GoalDiagram } from "./screens/GoalDiagram";
 import { GoalsScreen } from "./screens/Goals";
-import { LogScreen } from "./screens/Log";
-import { ResultsScreen } from "./screens/Results";
-import { SessionForm } from "./screens/SessionForm";
+import { RoutinesScreen } from "./screens/Routines";
 import { SettingsScreen } from "./screens/Settings";
-import { TrackerScreen } from "./screens/Tracker";
-import { useStoa } from "./state";
 import { useHashRoute, type Route } from "./useHashRoute";
 
-/** The URL hash picks a tab; a running timer shows on its Tracker card, never over other tabs. */
+/** The URL hash picks a tab: Goals (with its zoom levels), Routines, or Settings behind the gear. */
 export function App() {
-  const { timer, stillGoingOpen } = useStoa();
   const route = useHashRoute();
   return (
     <>
@@ -26,7 +21,6 @@ export function App() {
         </main>
         <Nav active={route.tab} />
       </div>
-      {timer && stillGoingOpen && <StillGoingDialog timer={timer} />}
       <Toast />
       <UpdateBar />
     </>
@@ -35,17 +29,12 @@ export function App() {
 
 function TabScreen({ route }: { route: Route }) {
   switch (route.tab) {
-    case "time": // The old Time tab, now Goals.
-    case "goals":
-      return <GoalsScreen goalId={route.sub} />;
-    case "results":
-      return <ResultsScreen />;
-    case "log":
-      // Keyed so switching between sessions starts the form afresh.
-      return route.sub ? <SessionForm key={`${route.sub}/${route.id}`} id={route.id} /> : <LogScreen />;
+    case "routines":
+      return <RoutinesScreen />;
     case "settings":
       return <SettingsScreen />;
-    default: // The Tracker, also for the old #/today.
-      return <TrackerScreen />;
+    default:
+      if (route.parts[1]) return <GoalDiagram areaId={route.parts[0]} goalId={route.parts[1]} />;
+      return <GoalsScreen areaId={route.parts[0]} />;
   }
 }

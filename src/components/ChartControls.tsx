@@ -1,10 +1,12 @@
-// The controls the Goals tab and the goal pages share: the all-time total, the chart type icons and the
-// range buttons under the chart. Each chart (the Goals tab's, each goal page's) keeps its own range; the
-// chart type and hidden goals are shared. All are saved on the phone, so reopening the app keeps them (`ChartPrefsProvider` in App; without it each screen keeps its own, unsaved).
+/**
+ * The controls the Goals tab, an area and a goal share: the all-time total, the chart type icons and the
+ * range buttons under the chart. Each chart keeps its own range; the chart type and hidden areas are
+ * shared. All are saved on the phone, so reopening the app keeps them (`ChartPrefsProvider` in App;
+ * without it each screen keeps its own, unsaved).
+ */
 import { GroupedBarsIcon, LinesIcon, StackedBarsIcon } from "./Icons";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { VIEWS, type View } from "../stats";
-import { formatHours } from "../time";
 
 export const RANGE_NAMES: Record<View, string> = { day: "Day", week: "Week", month: "Month", year: "Year", max: "Max" };
 
@@ -117,12 +119,12 @@ export function toggled(hidden: ReadonlySet<string>, id: string, goals: { id: st
   return next;
 }
 
-/** The all-time total in hours, large, under its label: "All time", or `children` (a goal's name and colour dot). */
-export function TotalLine({ ms, children }: { ms: number; children?: ReactNode }) {
+/** The total count, large, under its label: "All time", or `children` (an area's name and colour dot). */
+export function TotalLine({ count, children }: { count: number; children?: ReactNode }) {
   return (
     <div className="time-total">
       <div className="total-name">{children ?? "All time"}</div>
-      <strong>{formatHours(ms)}<span className="sr-only"> in total</span></strong>
+      <strong>{count}<span className="sr-only"> in total</span></strong>
     </div>
   );
 }
