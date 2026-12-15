@@ -4,7 +4,7 @@ See where your long-term goals stand and keep your routines up, from your phone:
 
 **[Open the app](https://qneih.github.io/stoa/)** · [![Test and deploy](https://github.com/QNeih/stoa/actions/workflows/pages.yml/badge.svg)](https://github.com/QNeih/stoa/actions/workflows/pages.yml)
 
-- **What:** an installable web app (PWA) with a Goals tab (milestones reached per area and goal, a stock-style chart, a step diagram per goal) and a Routines tab (one-tap check-off with streak, on-time share and rhythm).
+- **What:** an installable web app (PWA) with a Goals tab (milestones reached per area and goal, a stock-style chart, a step diagram per goal; an area also lists its routines with checks in range and streak, and a routine-only area charts its routine checks) and a Routines tab (one-tap check-off with streak, on-time share and rhythm).
 - **How:** live state stays in IndexedDB, so a check never waits for the network. A roll-up syncs changed days to the user's own sheet; there is no backend. Areas, goals, milestones and steps are written into the sheet by an agent from the user's notes; the app only draws them.
 - **Stack:** React 19, TypeScript, Vite, IndexedDB, a service worker, Google Identity Services with the Drive and Sheets APIs.
 - **Tests:** Vitest files cover the pure logic, sync against a fake Sheets API, and the screens in jsdom. Every push runs them before it deploys.

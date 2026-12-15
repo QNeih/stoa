@@ -95,7 +95,7 @@ describe("Goals zoom", () => {
   it("puts the total on the area's name line and the note on a line of its own", async () => {
     await openRow("Career");
     const strong = container.querySelector(".time-total strong")!;
-    expect(strong.parentElement!.contains(container.querySelector(".time-total h2"))).toBe(true);
+    expect(strong.parentElement!.contains(container.querySelector(".time-total .color-dot"))).toBe(true);
     const row = [...container.querySelectorAll(".chip-open")].find((b) => b.textContent!.startsWith("New job"))!;
     expect(row.querySelector(":scope > .chip-note")!.textContent).toBe("1/2 reached · Call recruiter · in 6 days");
     expect(row.querySelector(".name")!.textContent).toBe("New job");
@@ -111,7 +111,7 @@ describe("Goals zoom", () => {
     await openRow("Career");
     expect(location.hash).toBe("#/goals/career");
     expect(total()).toBe("2 in total");
-    expect(container.querySelector(".time-total h2")!.textContent).toBe("Career");
+    expect(container.querySelector(".time-total h2")).toBeNull();
     expect(container.querySelector(".range-buttons .on")!.textContent).toBe("Week");
     const names = rows().map((r) => r[0]);
     expect(names).toEqual(["New job", "Raise"]);

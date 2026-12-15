@@ -6,6 +6,7 @@ import { COUNT_SCALE } from "../components/TimeChart";
 import { withReachedMilestones } from "../goalModel";
 import { goalHref } from "../format";
 import { allTimeCounts, milestoneEvents } from "../goalsReached";
+import { eventsInView, routineEvents } from "../routines";
 import { eventBuckets } from "../stats";
 import { useStoa } from "../state";
 import { AreaView } from "./AreaView";
@@ -35,10 +36,14 @@ function AreaList() {
 
   const areas = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => !g.archived);
   const archived = config.goals.filter((g) => g.archived);
+  const routineChecks = useMemo(() => routineEvents(config.results, checks, "area"), [config.results, checks]);
+  const hasRoutines = new Set(config.results.filter((r) => r.type === "routine" && !r.archived && r.goal).map((r) => r.goal));
   const notes = Object.fromEntries(
     areas.map((g) => {
       const mine = reachedConfig.milestones.filter((m) => reachedConfig.subGoals.some((h) => h.id === m.subGoal && h.goal === g.id));
-      return [g.id, `${mine.filter((m) => m.done).length}/${mine.length} reached`];
+      const parts = [`${mine.filter((m) => m.done).length}/${mine.length} reached`];
+      if (hasRoutines.has(g.id)) parts.push(`${eventsInView(routineChecks.filter((e) => e.id === g.id), view, new Date())} routine checks`);
+      return [g.id, parts.join(" · ")];
     }),
   );
 

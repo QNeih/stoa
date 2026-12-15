@@ -9,15 +9,22 @@ import { diagramModel } from "../goalDiagram";
 import { withReachedMilestones } from "../goalModel";
 import { allTimeCounts, milestoneEvents } from "../goalsReached";
 import { PALETTE, goalColor, shades } from "../palette";
+import { eventsInView, routineEvents, streak } from "../routines";
 import { eventBuckets } from "../stats";
 import { useStoa } from "../state";
 import { localDate } from "../time";
-import type { Goal, SubGoal } from "../types";
+import type { Goal, Result, SubGoal } from "../types";
 
 /** Goal colours: shades of the area's colour by rank, the top goal in the colour itself. */
 export function goalSeries(area: Goal, goals: SubGoal[]): ChartGoal[] {
   const colors = shades(PALETTE[goalColor(area)], goals.length);
   return goals.map((h, i) => ({ id: h.id, name: h.name, color: colors[i] as `#${string}` }));
+}
+
+/** Routine colours in a routine-only area: shades of the area's colour in the order given. */
+export function routineSeries(area: Goal, routines: Result[]): ChartGoal[] {
+  const colors = shades(PALETTE[goalColor(area)], routines.length);
+  return routines.map((r, i) => ({ id: r.id, name: r.name, color: colors[i] as `#${string}` }));
 }
 
 /**
@@ -37,8 +44,12 @@ export function AreaView({ areaId }: { areaId: string }) {
   const goals = useMemo(() => config.subGoals.filter((h) => h.goal === areaId).sort((a, b) => a.rank - b.rank), [config.subGoals, areaId]);
   const reachedConfig = useMemo(() => withReachedMilestones(config, checks), [config, checks]);
   const events = useMemo(() => milestoneEvents(reachedConfig, "goal").filter((e) => goals.some((h) => h.id === e.id)), [reachedConfig, goals]);
-  const allTime = useMemo(() => allTimeCounts(events), [events]);
-  const { size, buckets } = useMemo(() => eventBuckets(events, view, new Date()), [events, view]);
+  const routines = useMemo(() => config.results.filter((r) => r.type === "routine" && !r.archived && r.goal === areaId), [config.results, areaId]);
+  const routineChecks = useMemo(() => routineEvents(routines, checks, "routine"), [routines, checks]);
+  const routineOnly = routines.length > 0 && !goals.some((h) => !h.archived && h.status !== "parked");
+  const chartEvents = routineOnly ? routineChecks : events;
+  const chartAllTime = useMemo(() => allTimeCounts(chartEvents), [chartEvents]);
+  const { size, buckets } = useMemo(() => eventBuckets(chartEvents, view, new Date()), [chartEvents, view]);
 
   if (!area) {
     return (
@@ -54,7 +65,7 @@ export function AreaView({ areaId }: { areaId: string }) {
   const listed = goals.filter((h) => !h.archived && h.status !== "parked");
   const parked = goals.filter((h) => !h.archived && h.status === "parked");
   const archived = goals.filter((h) => h.archived);
-  const series = goalSeries(area, listed);
+  const series = routineOnly ? routineSeries(area, routines) : goalSeries(area, listed);
   const today = localDate(new Date());
   const notes = Object.fromEntries(
     listed.map((h) => {
@@ -76,15 +87,14 @@ export function AreaView({ areaId }: { areaId: string }) {
         </section>
       ) : (
         <>
-          <TotalLine count={events.length}>
-            <h2>{area.name}</h2>
+          <TotalLine count={chartEvents.length}>
             <button type="button" className="color-dot" aria-label={`Colour of ${area.name}`} onClick={() => setColorOpen(true)} />
           </TotalLine>
           {series.length === 0 ? (
             <p className="muted">No goals yet. The daily check-in creates them.</p>
           ) : !buckets.length ? (
             <>
-              <p className="muted">No milestone reached in this area yet.</p>
+              <p className="muted">{routineOnly ? "No routine checked in this area yet." : "No milestone reached in this area yet."}</p>
               <ul className="list">
                 {listed.map((h) => (
                   <li key={h.id} className="row">
@@ -96,12 +106,29 @@ export function AreaView({ areaId }: { areaId: string }) {
             </>
           ) : (
             <TimeBreakdown
-              prefs={prefs} chart={areaId} series={series} buckets={buckets} size={size} allTime={allTime} noun="Goal" scale={COUNT_SCALE} notes={notes}
+              prefs={prefs} chart={areaId} series={series} buckets={buckets} size={size} allTime={chartAllTime} noun={routineOnly ? "Routine" : "Goal"} scale={COUNT_SCALE} notes={routineOnly ? {} : notes}
               hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, series))}
-              onOpen={(s) => open(listed.find((h) => h.id === s.id)!)}
+              onOpen={(s) => (routineOnly ? void (location.hash = "#/routines") : open(listed.find((h) => h.id === s.id)!))}
             />
           )}
         </>
+      )}
+
+      {!area.archived && routines.length > 0 && (
+        <section>
+          <h2>Routines</h2>
+          <ul className="list area-routines">
+            {routines.map((r) => {
+              const n = eventsInView(routineChecks.filter((e) => e.id === r.id), view, new Date());
+              return (
+                <li key={r.id} className="row">
+                  <a href="#/routines">{r.name}</a>
+                  <span className="muted">{n} {n === 1 ? "check" : "checks"} · streak {streak(r, checks, today)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {parked.length > 0 && (
