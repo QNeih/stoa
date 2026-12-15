@@ -1,5 +1,4 @@
 ---
-board: github
-project: 4
+board: issues
 key: STO
 ---
