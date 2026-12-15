@@ -290,3 +290,29 @@ button.older { width: 100%; margin: 8px 0; }
 .routine-form { padding: 8px 0 6px; }
 .routine-form .actions button { flex: 1; }
 button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
+
+.back { text-decoration: none; margin-left: 4px; }
+.diagram-title { font-size: 1.1rem; color: var(--text); margin: 8px 0; }
+.next-card { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border: 0; border-radius: 14px;
+  background: var(--accent); color: var(--accent-text); text-align: left; }
+.next-tag { font-size: 0.75rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.06em; }
+.next-label { font-size: 1.2rem; font-weight: 700; }
+.upcoming { margin: 6px 4px 0; font-size: 0.85rem; }
+.path { margin-top: 16px; }
+.milestone { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 0.9rem; }
+.path ol { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--goal); }
+.path li { margin: 0 0 8px 0; }
+.node { position: relative; width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; text-align: left; padding: 10px 12px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--text); }
+.node::before { content: ""; position: absolute; left: -23px; top: 18px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 3px solid var(--goal); }
+.node.done::before { background: var(--goal); }
+.node.done { opacity: 0.7; }
+.node.current, .node.next { border-color: var(--goal); background: color-mix(in srgb, var(--goal) 14%, var(--card)); }
+.node.fog { border-style: dashed; color: var(--muted); }
+.node.decision { border-radius: 4px 18px 4px 18px; }
+.node-label { font-weight: 600; }
+.node-state { font-size: 0.75rem; color: var(--muted); text-align: right; }
+.node-count { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.node .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.node .bar span { display: block; height: 100%; background: var(--goal); }
+.branches { margin: 8px 0; padding-left: 20px; }

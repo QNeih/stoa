@@ -5,11 +5,14 @@ export interface Route {
   tab: string;
   sub?: string;
   id?: number;
+  /** The path after the tab, as written: `#/goals/career/job` has parts ["career", "job"]. */
+  parts: string[];
 }
 
 function parseRoute(): Route {
-  const [tab = "tracker", sub, id] = location.hash.replace(/^#\/?/, "").split("/");
-  return { tab: tab || "tracker", sub, id: id ? Number(id) : undefined };
+  const [tab = "tracker", ...parts] = location.hash.replace(/^#\/?/, "").split("/");
+  const [sub, id] = parts;
+  return { tab: tab || "tracker", sub, id: id ? Number(id) : undefined, parts };
 }
 
 export function useHashRoute(): Route {

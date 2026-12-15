@@ -3,6 +3,7 @@ import { Nav } from "./components/Nav";
 import { StillGoingDialog } from "./components/StillGoingDialog";
 import { Toast } from "./components/Toast";
 import { UpdateBar } from "./components/UpdateBar";
+import { GoalDiagram } from "./screens/GoalDiagram";
 import { GoalsScreen } from "./screens/Goals";
 import { LogScreen } from "./screens/Log";
 import { ResultsScreen } from "./screens/Results";
@@ -38,6 +39,7 @@ function TabScreen({ route }: { route: Route }) {
   switch (route.tab) {
     case "time": // The old Time tab, now Goals.
     case "goals":
+      if (route.parts[1]) return <GoalDiagram areaId={route.parts[0]} goalId={route.parts[1]} />;
       return <GoalsScreen goalId={route.sub} />;
     case "routines":
       return <RoutinesScreen />;
