@@ -123,11 +123,10 @@ nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3p
 .update-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; z-index: 10; }
 
 /* Goals: range buttons, chart, chart type icons, area list. */
-/* The big number at the top of Goals and an area, under its label. */
+/* The big number at the top of Goals and an area, beside its label. */
 .time-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
 .time-total strong { flex: none; font-size: 1.5rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .total-name { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-.total-name h2 { margin: 0; font-size: 1.05rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .color-dot { flex: none; width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; border-radius: 50%; background: var(--goal);
   border: 2px solid var(--bg); box-shadow: 0 0 0 1.5px var(--goal); }
 /* One segmented control: the picked range is a filled segment. */

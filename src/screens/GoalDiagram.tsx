@@ -29,8 +29,7 @@ export function GoalDiagram({ areaId, goalId }: { areaId: string; goalId: string
     return (
       <div>
         <Header title="Goals" />
-        <p className="muted">This goal does not exist.</p>
-        <a href="#/goals">Back to goals</a>
+        <p className="muted">This goal does not exist. Open the Goals tab to see your areas.</p>
       </div>
     );
   }

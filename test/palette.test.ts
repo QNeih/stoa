@@ -64,6 +64,20 @@ describe("shades", () => {
     for (const hex of out) expect(hex).toMatch(/^#[0-9a-f]{6}$/);
   });
 
+  it("gives 1 to 10 valid, distinct shades with 3:1 on the dark chart surface for every colour", () => {
+    for (const key of PALETTE_KEYS) {
+      for (let n = 1; n <= 10; n++) {
+        const out = shades(PALETTE[key], n);
+        expect(out[0]).toBe(PALETTE[key]);
+        expect(new Set(out).size).toBe(n);
+        for (const hex of out) {
+          expect(hex).toMatch(/^#[0-9a-f]{6}$/);
+          expect(contrastRatio(hex, CHART_BACKGROUND.dark)).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+
   it("alternates lighter and darker than the colour", () => {
     const [base, light, dark] = shades("#808080", 3);
     expect(base).toBe("#808080");

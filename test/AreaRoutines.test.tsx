@@ -105,6 +105,8 @@ describe("Routines on an area", () => {
     expect(container.querySelector(".time-total strong")!.textContent).toBe("4 in total");
     expect(container.querySelector(".time-chart")).not.toBeNull();
     expect([...container.querySelectorAll(".breakdown .chip")].map((r) => r.querySelector(".name")!.textContent)).toEqual(["Walk", "Call mum"]);
-    expect(routineRows()).toEqual(["Call mum1 check · streak 2", "Walk2 checks · streak 2"]);
+    expect(container.querySelector(".area-routines")).toBeNull();
+    expect(container.querySelector(".time-total")!.textContent).toContain("Routine checks");
+    expect([...container.querySelectorAll(".breakdown .chip-note")].map((n) => n.textContent)).toEqual(["streak 2", "streak 2"]);
   });
 });

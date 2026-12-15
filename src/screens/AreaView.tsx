@@ -9,7 +9,7 @@ import { diagramModel } from "../goalDiagram";
 import { withReachedMilestones } from "../goalModel";
 import { allTimeCounts, milestoneEvents } from "../goalsReached";
 import { PALETTE, goalColor, shades } from "../palette";
-import { eventsInView, routineEvents, streak } from "../routines";
+import { areaRoutines, eventsInView, routineEvents, streak } from "../routines";
 import { eventBuckets } from "../stats";
 import { useStoa } from "../state";
 import { localDate } from "../time";
@@ -28,10 +28,12 @@ export function routineSeries(area: Goal, routines: Result[]): ChartGoal[] {
 }
 
 /**
- * One area (`#/goals/<area id>`), laid out as the Goals tab over its active goals: the area's name and
- * colour dot left of its milestones reached, the chart with its range (kept per area), and one row per
- * goal with its milestones reached out of all and its nearest dated step; a tap opens the goal's diagram,
- * its eye hides or shows its line. Then the parked and archived goals.
+ * One area (`#/goals/<area id>`), laid out as the Goals tab over its active goals: its colour dot left of
+ * its total (milestones reached; routine checks in an area with no listed goals, labelled so), the chart with its
+ * range (kept per area), and one row per goal with its milestones reached out of all and its nearest dated step;
+ * a tap opens the goal's diagram, its eye hides or shows its line. The name lives in the header. Routines of
+ * the area follow in a Routines section (checks in range, streak); in an area with no listed goals the
+ * chart rows carry the streak instead. Then the parked and archived goals.
  */
 export function AreaView({ areaId }: { areaId: string }) {
   const stoa = useStoa();
@@ -44,7 +46,7 @@ export function AreaView({ areaId }: { areaId: string }) {
   const goals = useMemo(() => config.subGoals.filter((h) => h.goal === areaId).sort((a, b) => a.rank - b.rank), [config.subGoals, areaId]);
   const reachedConfig = useMemo(() => withReachedMilestones(config, checks), [config, checks]);
   const events = useMemo(() => milestoneEvents(reachedConfig, "goal").filter((e) => goals.some((h) => h.id === e.id)), [reachedConfig, goals]);
-  const routines = useMemo(() => config.results.filter((r) => r.type === "routine" && !r.archived && r.goal === areaId), [config.results, areaId]);
+  const routines = useMemo(() => areaRoutines(config.results, areaId), [config.results, areaId]);
   const routineChecks = useMemo(() => routineEvents(routines, checks, "routine"), [routines, checks]);
   const routineOnly = routines.length > 0 && !goals.some((h) => !h.archived && h.status !== "parked");
   const chartEvents = routineOnly ? routineChecks : events;
@@ -55,8 +57,7 @@ export function AreaView({ areaId }: { areaId: string }) {
     return (
       <div>
         <Header title="Goals" />
-        <p className="muted">This area does not exist.</p>
-        <a href="#/goals">Back to goals</a>
+        <p className="muted">This area does not exist. Open the Goals tab to see your areas.</p>
       </div>
     );
   }
@@ -76,6 +77,10 @@ export function AreaView({ areaId }: { areaId: string }) {
     }),
   );
 
+  const routineNotes = Object.fromEntries(
+    routines.map((r) => [r.id, `streak ${streak(r, checks, today)}`]),
+  );
+
   return (
     <div style={goalStyle(area)}>
       <Header title={area.name} />
@@ -89,24 +94,27 @@ export function AreaView({ areaId }: { areaId: string }) {
         <>
           <TotalLine count={chartEvents.length}>
             <button type="button" className="color-dot" aria-label={`Colour of ${area.name}`} onClick={() => setColorOpen(true)} />
+            {routineOnly && "Routine checks"}
           </TotalLine>
           {series.length === 0 ? (
             <p className="muted">No goals yet. The daily check-in creates them.</p>
           ) : !buckets.length ? (
             <>
               <p className="muted">{routineOnly ? "No routine checked in this area yet." : "No milestone reached in this area yet."}</p>
-              <ul className="list">
-                {listed.map((h) => (
-                  <li key={h.id} className="row">
-                    <a href={goalHref(area.id, h.id)}>{h.name}</a>
-                    <span className="muted">{notes[h.id]}</span>
-                  </li>
-                ))}
-              </ul>
+              {listed.length > 0 && (
+                <ul className="list">
+                  {listed.map((h) => (
+                    <li key={h.id} className="row">
+                      <a href={goalHref(area.id, h.id)}>{h.name}</a>
+                      <span className="muted">{notes[h.id]}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </>
           ) : (
             <TimeBreakdown
-              prefs={prefs} chart={areaId} series={series} buckets={buckets} size={size} allTime={chartAllTime} noun={routineOnly ? "Routine" : "Goal"} scale={COUNT_SCALE} notes={routineOnly ? {} : notes}
+              prefs={prefs} chart={areaId} series={series} buckets={buckets} size={size} allTime={chartAllTime} noun={routineOnly ? "Routine" : "Goal"} scale={COUNT_SCALE} notes={routineOnly ? routineNotes : notes}
               hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, series))}
               onOpen={(s) => (routineOnly ? void (location.hash = "#/routines") : open(listed.find((h) => h.id === s.id)!))}
             />
@@ -114,7 +122,7 @@ export function AreaView({ areaId }: { areaId: string }) {
         </>
       )}
 
-      {!area.archived && routines.length > 0 && (
+      {!area.archived && routines.length > 0 && !routineOnly && (
         <section>
           <h2>Routines</h2>
           <ul className="list area-routines">

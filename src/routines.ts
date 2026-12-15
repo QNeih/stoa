@@ -89,11 +89,15 @@ export function routineStats(result: Result, checks: ResultCheck[], today: strin
   };
 }
 
+/** The active routines that belong to an area: all areas, or only `areaId`. */
+export function areaRoutines(results: Result[], areaId?: string): Result[] {
+  return results.filter((r) => r.type === "routine" && !r.archived && !!r.goal && (areaId === undefined || r.goal === areaId));
+}
+
 /** The standing checks of the active routines that belong to an area, as events keyed by their area (`by` "area") or by their routine. */
 export function routineEvents(results: Result[], checks: ResultCheck[], by: "area" | "routine"): GoalEvent[] {
   const events: GoalEvent[] = [];
-  for (const r of results) {
-    if (r.type !== "routine" || r.archived || !r.goal) continue;
+  for (const r of areaRoutines(results)) {
     for (const c of standingChecks(checks, r.id)) events.push({ day: c.day, id: by === "area" ? r.goal : r.id });
   }
   return events.sort((a, b) => a.day.localeCompare(b.day));

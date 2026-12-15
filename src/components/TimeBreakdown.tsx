@@ -21,6 +21,9 @@ export function growthText(before: number, after: number): string {
   return `${pct >= 0 ? "+" : ""}${pct}%`;
 }
 
+const NONE_HIDDEN: ReadonlySet<string> = new Set();
+const noop = () => {};
+
 /** The list's third column per chart type: share of the count shown, growth in the period, or none. */
 const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share", lines: "Growth" };
 
@@ -35,7 +38,7 @@ const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share
  * the start of the view. Values read by `scale`: whole counts. The list sorts by name or total.
  */
 export function TimeBreakdown({
-  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun, scale = COUNT_SCALE, dots, notes = {}, list = true,
+  prefs, chart, series, buckets, size, allTime, hidden = NONE_HIDDEN, onToggle = noop, onOpen = noop, noun, scale = COUNT_SCALE, dots, notes = {}, list = true,
 }: {
   /** The screen's chart prefs, so its range and this one are the same even without a provider. */
   prefs: ChartPrefs;
@@ -47,12 +50,12 @@ export function TimeBreakdown({
   size: Unit;
   /** All-time total per series id up to now, for the lines. */
   allTime: Record<string, number>;
-  hidden: ReadonlySet<string>;
-  onToggle: (id: string) => void;
+  hidden?: ReadonlySet<string>;
+  onToggle?: (id: string) => void;
   /** What a series is called, for the list head and labels: "Area" or "Goal". */
   noun: string;
   /** What a tap on a series' row does: open the area or the goal. */
-  onOpen: (s: ChartGoal) => void;
+  onOpen?: (s: ChartGoal) => void;
   /** What the values are: counts (default). */
   scale?: Scale;
   /** Per series id, buckets to mark with a dot on its line. */

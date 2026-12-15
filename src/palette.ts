@@ -1,11 +1,9 @@
-// The fixed goal palette: sixteen muted, earthy tones. The first eight are picked for separation between neighbours
-// in this order (also under colour-vision deficiency); the second eight add choice. A goal stores the
-// key, never the hex value.
-//
-// On the dark chart surface every colour stands out at 3:1 or more. On the light surface these tones
-// stay below 3:1 by design, so charts that use them must also name the goals (legend or labels).
-// Text on a coloured fill uses the dark text colour; white text is too faint on every colour.
-
+/**
+ * The fixed goal palette: sixteen muted, earthy tones, the first eight picked for separation between
+ * neighbours in this order (also under colour-vision deficiency). Every colour stands out at 3:1 or more on the
+ * dark chart surface; on the light surface they stay below 3:1, so charts must also name their series.
+ * Text on a coloured fill uses the dark text colour. A goal stores the key, never the hex value.
+ */
 export const PALETTE = {
   rose: "#d4959b",
   lime: "#b5b86f",
@@ -77,15 +75,20 @@ export function nextColor(goals: { color: PaletteKey | ""; archived: boolean }[]
   return PALETTE_KEYS.reduce((best, k) => (uses.get(k)! < uses.get(best)! ? k : best));
 }
 
+const SHADE_LIGHTER = 0.5;
+const SHADE_DARKER = 0.3;
+
 const mix = (hex: string, to: number, t: number) =>
   "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + to * t).toString(16).padStart(2, "0")).join("");
 
-/** `count` shades of one #rrggbb colour by rank: the colour itself first, then alternately lighter and darker steps. */
+/** `count` shades of one #rrggbb colour by rank: the colour itself first, then alternately lighter and darker steps spread inside a fixed band. */
 export function shades(hex: string, count: number): string[] {
+  const lighter = Math.ceil((count - 1) / 2);
+  const darker = Math.floor((count - 1) / 2);
   return Array.from({ length: count }, (_, i) => {
     if (i === 0) return hex;
     const step = Math.ceil(i / 2);
-    return i % 2 === 1 ? mix(hex, 255, 0.22 * step) : mix(hex, 0, 0.18 * step);
+    return i % 2 === 1 ? mix(hex, 255, (SHADE_LIGHTER * step) / lighter) : mix(hex, 0, (SHADE_DARKER * step) / darker);
   });
 }
 
