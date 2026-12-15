@@ -7,6 +7,7 @@ import { GoalDiagram } from "./screens/GoalDiagram";
 import { GoalsScreen } from "./screens/Goals";
 import { LogScreen } from "./screens/Log";
 import { ResultsScreen } from "./screens/Results";
+import { RoutinesScreen } from "./screens/Routines";
 import { SessionForm } from "./screens/SessionForm";
 import { SettingsScreen } from "./screens/Settings";
 import { TrackerScreen } from "./screens/Tracker";
@@ -40,6 +41,8 @@ function TabScreen({ route }: { route: Route }) {
     case "goals":
       if (route.parts[1]) return <GoalDiagram areaId={route.parts[0]} goalId={route.parts[1]} />;
       return <GoalsScreen areaId={route.parts[0]} />;
+    case "routines":
+      return <RoutinesScreen />;
     case "results":
       return <ResultsScreen />;
     case "log":

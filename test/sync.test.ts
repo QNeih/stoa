@@ -580,6 +580,27 @@ describe("results", () => {
   });
 });
 
+describe("routines edited on the phone", () => {
+  it("are written to the results tab: changes to a routine's name, interval, area and archived flag, and a new routine as a row", async () => {
+    const g = fakeGoogle({ results: [["run", "", "Run", "routine", "", false, 7, "", "", "health"]] });
+    const local: Config = {
+      ...empty,
+      results: [
+        { id: "run", subGoal: "", goal: "career", name: "Run far", type: "routine", every_days: 10, archived: true, target: null, due: "" },
+        { id: "new", subGoal: "", goal: "health", name: "Stretch", type: "routine", every_days: 2, archived: false, target: null, due: "" },
+      ],
+    };
+    const m = memStore(local, true);
+    const r = await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
+    expect(r.errors).toEqual([]);
+    expect(g.rows("results")).toEqual([
+      ["run", "", "Run far", "routine", "", "TRUE", "10", "", "", "career"],
+      ["new", "", "Stretch", "routine", "", "FALSE", "2", "", "", "health"],
+    ]);
+    expect(m.config().results.map((x) => [x.id, x.name])).toEqual([["run", "Run far"], ["new", "Stretch"]]);
+  });
+});
+
 describe("checks written elsewhere", () => {
   const applied = ["job-acme-dev-applied", "applications", "2026-11-22", "2026-11-22T07:00:00+01:00", "", 0, ""];
   const appliedCheck = { uid: "job-acme-dev-applied", result: "applications", day: "2026-11-22", minutes_since_last: 0, removed_at: "" };

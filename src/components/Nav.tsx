@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { CheckboxIcon, ClipboardIcon, StopwatchIcon, TrendIcon } from "./Icons";
+import { CheckboxIcon, ClipboardIcon, RepeatIcon, StopwatchIcon, TrendIcon } from "./Icons";
 
 /** The bottom tabs, each an icon over its name. Settings is not a tab; the gear in the Header opens it. */
 const TABS: [id: string, label: string, icon: () => ReactNode][] = [
   ["goals", "Goals", TrendIcon],
+  ["routines", "Routines", RepeatIcon],
   ["results", "Results", CheckboxIcon],
   ["tracker", "Tracker", StopwatchIcon],
   ["log", "Log", ClipboardIcon],
