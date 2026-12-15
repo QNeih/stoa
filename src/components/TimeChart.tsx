@@ -2,7 +2,7 @@ import type { KeyboardEvent } from "react";
 import { PALETTE, goalColor } from "../palette";
 import type { ChartKind } from "./ChartControls";
 import type { Bucket, Unit } from "../stats";
-import { formatDuration, formatHours, parseLocalDate } from "../time";
+import { parseLocalDate } from "../time";
 
 export interface ChartGoal {
   id: string;
@@ -47,26 +47,8 @@ export interface Scale {
   cells: string;
 }
 
-/** A short axis label that fits the left margin: whole hours as "150h", else "1h 30m" or "30m". */
-export function tickLabel(ms: number): string {
-  const min = Math.round(ms / 60_000);
-  if (min === 0) return "0m";
-  if (min % 60 === 0) return `${min / 60}h`;
-  return min < 60 ? `${min}m` : formatDuration(ms);
-}
-
 /** Label every n-th column so labels about 30 units wide never overlap; the newest is always labelled. */
 export const labelEvery = (colW: number) => Math.max(1, Math.ceil(30 / colW));
-
-/** A round axis maximum at or above `ms`, and the ticks up to it. */
-export function axis(ms: number): { max: number; ticks: number[] } {
-  const steps = [5, 10, 15, 30, 60, 120, 180, 300, 600, 1200, 1800, 3000, 6000].map((m) => m * 60_000);
-  const step = steps.find((s) => s * 3 >= ms) ?? Math.ceil(ms / 3 / 3_600_000) * 3_600_000;
-  return { max: step * 3, ticks: [0, step, step * 2, step * 3] };
-}
-
-/** Time in milliseconds: hours and minutes. */
-export const TIME_SCALE: Scale = { axis, tick: tickLabel, text: formatHours, cell: (ms) => Math.round(ms / 60_000), what: "time", cells: "Minutes" };
 
 /** Goals reached: whole counts, a round axis maximum of three equal steps. */
 export const COUNT_SCALE: Scale = {
@@ -86,11 +68,11 @@ export const COUNT_SCALE: Scale = {
  * the same slot in every bucket (the order of `goals`); `stacked`, one bar per bucket with the series
  * stacked in that order from the bottom; `lines`, one line per series through its all-time total at the
  * end of each bucket (`base`, the total before the first bucket, plus the buckets so far). The axis
- * follows the series given. A bucket is tapped or focused to select it. `scale` says what the values are
- * (time by default, or counts); `dots` marks buckets per series id, such as finished milestones.
+ * follows the series given. A bucket is tapped or focused to select it. `scale` says how the values read
+ * (whole counts by default); `dots` marks buckets per series id, such as finished milestones.
  */
 export function TimeChart({
-  buckets, goals, range, selected, onSelect, label, kind = "grouped", base = {}, scale = TIME_SCALE, dots = {},
+  buckets, goals, range, selected, onSelect, label, kind = "grouped", base = {}, scale = COUNT_SCALE, dots = {},
 }: {
   buckets: Bucket[];
   goals: ChartGoal[];
@@ -119,7 +101,7 @@ export function TimeChart({
   const barW = Math.max(1.5, Math.min(6, (colW * 0.75 - gap * (goals.length - 1)) / Math.max(goals.length, 1)));
   const groupW = goals.length * barW + (goals.length - 1) * gap;
   const stackW = Math.max(2, Math.min(14, colW * 0.6));
-  const y = (ms: number) => TOP + plotH - (ms / max) * plotH;
+  const y = (n: number) => TOP + plotH - (n / max) * plotH;
   const cx = (i: number) => LEFT + i * colW + colW / 2;
   // A selected bar's label always shows; labels too close to it give way so labels never overlap.
   const sel = buckets.findIndex((b) => b.start === selected);
@@ -129,19 +111,19 @@ export function TimeChart({
     if (kind === "grouped") {
       const x0 = LEFT + i * colW + (colW - groupW) / 2;
       return goals.map((g, k) => {
-        const ms = at(b, g.id);
-        if (ms <= 0) return null;
-        const top = Math.min(y(ms), y(0) - 1.5);
+        const n = at(b, g.id);
+        if (n <= 0) return null;
+        const top = Math.min(y(n), y(0) - 1.5);
         return <rect key={g.id} x={x0 + k * (barW + gap)} y={top} width={barW} height={y(0) - top} rx={Math.min(1.5, barW / 2)} fill={PALETTE[goalColor(g)]} />;
       });
     }
     if (kind === "stacked") {
       let sum = 0;
       return goals.map((g) => {
-        const ms = at(b, g.id);
-        if (ms <= 0) return null;
+        const n = at(b, g.id);
+        if (n <= 0) return null;
         const bottom = y(sum);
-        sum += ms;
+        sum += n;
         const top = Math.min(y(sum), bottom - 1.5);
         return <rect key={g.id} x={cx(i) - stackW / 2} y={top} width={stackW} height={bottom - top} fill={PALETTE[goalColor(g)]} />;
       });

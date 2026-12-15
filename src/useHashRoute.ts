@@ -1,24 +1,25 @@
 import { useEffect, useState } from "react";
 
-/** The screen named by the URL hash: `#/log/edit/3` is tab "log", sub "edit", id 3. */
+/** The screen named by the URL hash: `#/goals/career/job` is tab "goals" with parts ["career", "job"]. */
 export interface Route {
-  tab: string;
-  sub?: string;
-  id?: number;
-  /** The path after the tab, as written: `#/goals/career/job` has parts ["career", "job"]. */
+  tab: "goals" | "routines" | "settings";
+  /** The path after the tab, as written. */
   parts: string[];
 }
 
-function parseRoute(): Route {
-  const [tab = "tracker", ...parts] = location.hash.replace(/^#\/?/, "").split("/");
-  const [sub, id] = parts;
-  return { tab: tab || "tracker", sub, id: id ? Number(id) : undefined, parts };
+const TABS = ["goals", "routines", "settings"] as const;
+
+/** Any hash that names no current tab (the empty one and retired routes such as `#/today`, `#/log` or `#/results`) opens Goals. */
+export function parseRoute(hash: string): Route {
+  const [tab = "", ...parts] = hash.replace(/^#\/?/, "").split("/");
+  const known = TABS.find((t) => t === tab);
+  return known ? { tab: known, parts: parts.filter(Boolean) } : { tab: "goals", parts: [] };
 }
 
 export function useHashRoute(): Route {
-  const [route, setRoute] = useState(parseRoute);
+  const [route, setRoute] = useState(() => parseRoute(location.hash));
   useEffect(() => {
-    const onChange = () => setRoute(parseRoute());
+    const onChange = () => setRoute(parseRoute(location.hash));
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);

@@ -14,11 +14,7 @@ class FakeStore {
   getConfig = async () => this.config;
   setConfig = async (c: Config) => void (this.config = c);
   isConfigDirty = async () => false;
-  allEntries = async () => [];
   allChecks = async () => [];
-  getTimer = async () => null;
-  getPlan = async () => null;
-  isPlanDirty = async () => false;
   getAccount = async () => null;
   getSyncStatus = async () => null;
   dirtyDays = async () => [];

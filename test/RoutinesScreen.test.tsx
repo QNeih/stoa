@@ -19,11 +19,7 @@ class FakeStore {
     this.config = c;
     this.configDirty = dirty;
   };
-  allEntries = async () => [];
   allChecks = async () => this.checks.map((c) => ({ ...c }));
-  getTimer = async () => null;
-  getPlan = async () => null;
-  isPlanDirty = async () => false;
   getAccount = async () => null;
   getSyncStatus = async () => null;
   dirtyDays = async () => [...this.dirty];
@@ -50,7 +46,7 @@ const config: Config = {
   stepItems: [],
 } as unknown as Config;
 
-const check = (id: number, result: string, day: string): StoredCheck => ({ id, uid: `c${id}`, result, day, checked_at: `${day}T08:00:00+01:00`, note: "", minutes_since_last: 0, removed_at: "" });
+const check = (id: number, result: string, day: string): StoredCheck => ({ id, uid: `c${id}`, result, day, checked_at: `${day}T08:00:00+01:00`, note: "", removed_at: "" });
 
 describe("Routines", () => {
   let container: HTMLDivElement;

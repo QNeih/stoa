@@ -3,7 +3,7 @@ import { intervalSeries, meanInterval, onTimeShare, routineStats, streak, trend 
 import type { Result, ResultCheck } from "../src/types";
 
 const routine = (every_days: number): Result => ({ id: "r", subGoal: "", goal: "a", name: "R", type: "routine", every_days, archived: false, target: null, due: "" });
-const check = (day: string, over: Partial<ResultCheck> = {}): ResultCheck => ({ uid: `c${day}`, result: "r", day, checked_at: `${day}T08:00:00+01:00`, note: "", minutes_since_last: 0, removed_at: "", ...over });
+const check = (day: string, over: Partial<ResultCheck> = {}): ResultCheck => ({ uid: `c${day}`, result: "r", day, checked_at: `${day}T08:00:00+01:00`, note: "", removed_at: "", ...over });
 const days = (...d: string[]) => d.map((x) => check(x));
 
 describe("streak", () => {

@@ -1,7 +1,7 @@
 {
   "name": "Stoa",
   "short_name": "Stoa",
-  "description": "Track time on your goals, follow today's plan, see what got done.",
+  "description": "See where your goals stand and keep your routines up.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

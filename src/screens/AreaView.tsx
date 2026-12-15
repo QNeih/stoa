@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
-import { ColorSheet } from "../components/ItemMenu";
+import { ColorSheet } from "../components/ColorSheet";
 import { TimeBreakdown } from "../components/TimeBreakdown";
 import { COUNT_SCALE, type ChartGoal } from "../components/TimeChart";
 import { goalStyle } from "../format";

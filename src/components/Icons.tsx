@@ -27,27 +27,11 @@ export const PenIcon = () => (
   </Icon>
 );
 
-export const TrashIcon = () => (
-  <Icon>
-    <path d="M4 7h16" />
-    <path d="M10 11v6M14 11v6" />
-    <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
-    <path d="M9 7V4h6v3" />
-  </Icon>
-);
-
 export const ArchiveIcon = () => (
   <Icon>
     <rect x="3" y="4" width="18" height="5" rx="1" />
     <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9" />
     <path d="M10 13h4" />
-  </Icon>
-);
-
-/** Points down; turn it with CSS (`.chevron.open`) to point up. */
-export const ChevronIcon = () => (
-  <Icon>
-    <path d="M6 9l6 6 6-6" />
   </Icon>
 );
 
@@ -109,7 +93,7 @@ export const GearIcon = () => (
   </Icon>
 );
 
-/** Tab icons: a rising chart (Goals), a checkbox (Results), a loop (Routines), a stopwatch (Tracker), a clipboard (Log). */
+/** Tab icons: a rising chart (Goals) and a loop (Routines). */
 export const TrendIcon = () => (
   <Icon size={22}>
     <path d="M3 3v18h18" />
@@ -124,27 +108,5 @@ export const RepeatIcon = () => (
     <path d="M4 11V9a4 4 0 0 1 4-4h12" />
     <path d="M7 22l-3-3 3-3" />
     <path d="M20 13v2a4 4 0 0 1-4 4H4" />
-  </Icon>
-);
-
-export const CheckboxIcon = () => (
-  <Icon size={22}>
-    <rect x="3.5" y="3.5" width="17" height="17" rx="3" />
-    <path d="M8 12.5l3 3 5-6" />
-  </Icon>
-);
-
-export const StopwatchIcon = () => (
-  <Icon size={22}>
-    <circle cx="12" cy="13.5" r="7.5" />
-    <path d="M12 13.5V10M10 2.5h4M12 2.5V6M18.5 6.5l1.5-1.5" />
-  </Icon>
-);
-
-export const ClipboardIcon = () => (
-  <Icon size={22}>
-    <rect x="5" y="4.5" width="14" height="17" rx="2" />
-    <rect x="9" y="2.5" width="6" height="4" rx="1" />
-    <path d="M9 12h6M9 16h4" />
   </Icon>
 );

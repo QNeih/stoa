@@ -6,7 +6,7 @@ const step = (o: Partial<Step>): Step => ({
   id: "s1", subGoal: "job", milestone: "", order: 1, kind: "repeat", label: "Apply", detail: "", done: "", target: 24, result: "", branches: [], date: "", ...o,
 });
 const keyResult: Result = { id: "apps", subGoal: "job", goal: "", name: "Applications", type: "manual", every_days: 0, archived: false, target: 24, due: "" };
-const check = (uid: string, day: string, o: Partial<ResultCheck> = {}): ResultCheck => ({ uid, result: "apps", day, checked_at: `${day}T08:00:00+01:00`, note: "", minutes_since_last: 0, removed_at: "", ...o });
+const check = (uid: string, day: string, o: Partial<ResultCheck> = {}): ResultCheck => ({ uid, result: "apps", day, checked_at: `${day}T08:00:00+01:00`, note: "", removed_at: "", ...o });
 
 describe("repeatProgress", () => {
   it("counts the standing checks of the linked key result and lists them as items, skipping undone ones", () => {

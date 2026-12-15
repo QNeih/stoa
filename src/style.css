@@ -56,13 +56,11 @@ section { margin-bottom: 8px; }
 
 .muted { color: var(--muted); }
 .small { font-size: 0.85rem; }
-.note { font-style: italic; }
 
 .list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .card .list { border: 0; border-radius: 0; background: none; }
 .list li { padding: 12px 14px; border-top: 1px solid var(--line); }
 .list li:first-child { border-top: 0; }
-.list li.tap { cursor: pointer; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .actions { display: flex; align-items: center; gap: 8px; }
 
@@ -73,7 +71,6 @@ button, .button {
 }
 button:disabled { opacity: 0.4; }
 .primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
-.danger { color: var(--danger); }
 .link { background: none; border: 0; color: var(--muted); text-decoration: underline; min-height: 36px; padding: 4px 8px; }
 .icon { min-width: 44px; padding: 0; }
 .glyph { flex: none; }
@@ -95,48 +92,6 @@ nav.tabs {
 }
 nav.tabs a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: calc(var(--nav-h) - 1px); color: var(--muted); text-decoration: none; font-size: 0.75rem; line-height: 1; }
 nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3px 0 var(--stone); }
-
-/* Today: plan cards. Starting or pausing never changes a card's size; the running card stands out by a flat tint and its border. */
-.plan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.plan-card {
-  position: relative; display: flex; align-items: center; gap: 8px; min-height: 72px; padding: 8px 12px 8px 4px;
-  background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--goal); border-radius: 12px;
-}
-.plan-card.running { background: color-mix(in srgb, var(--goal) 14%, var(--card)); border-color: var(--goal); }
-.plan-list.dragging .plan-card { transition: transform 150ms ease; }
-.plan-list.dragging .plan-card.lifted { transition: none; z-index: 1; box-shadow: 0 4px 12px rgb(0 0 0 / 0.18); }
-.grip {
-  flex: none; min-width: 36px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted);
-  touch-action: none; user-select: none; cursor: grab;
-}
-.dragging .grip { cursor: grabbing; }
-.plan-card .what { flex: 1; min-width: 0; }
-/* One line each, so the clock of a running card never makes it taller. */
-.plan-card .goal-name, .plan-card .sub-goal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.plan-card .goal-name { font-size: 0.8rem; color: var(--muted); }
-.plan-card .sub-goal { font-size: 1.05rem; font-weight: 600; }
-/* The task gets its own row, up to two lines. */
-.plan-card .task {
-  margin-top: 1px; color: var(--muted); font-size: 0.85rem; line-height: 1.25; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-/* The right corner: time today over when it started (running) or last started. */
-.plan-card .side { flex: none; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; font-variant-numeric: tabular-nums; }
-.plan-card .today-time { font-size: 0.95rem; font-weight: 600; }
-.plan-card .clock { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
-.plan-card .started { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
-.plan-card button.started { min-height: 24px; padding: 0; border: 0; background: none; text-decoration: underline dotted; text-underline-offset: 3px; }
-.play {
-  flex: none; min-width: 48px; min-height: 48px; padding: 0; border-radius: 50%;
-  background: var(--goal); border-color: var(--goal); color: #1f2933;
-}
-.play.pause { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.carried { margin: 0 0 8px; }
-/* "+ Add" is pinned above the tabs; the Tracker leaves room for it at the end of the list. */
-.tracker { padding-bottom: 64px; }
-.add-dock { position: fixed; z-index: 5; left: 0; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom)); padding: 16px 16px 8px;
-  background: linear-gradient(to bottom, transparent, var(--bg) 16px); pointer-events: none; }
-button.add { pointer-events: auto; display: flex; width: 100%; max-width: 608px; margin: 0 auto; font-weight: 600; }
 
 .sheet-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; background: rgb(0 0 0 / 0.45); }
 .sheet {
@@ -163,8 +118,8 @@ button.add { pointer-events: auto; display: flex; width: 100%; max-width: 608px;
 .toast .link { color: var(--bg); }
 .update-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; z-index: 10; }
 
-/* Goals: range buttons, chart, chart type icons, goal list. */
-/* The big number at the top of Goals, a goal and the Tracker, under its label. */
+/* Goals: range buttons, chart, chart type icons, area list. */
+/* The big number at the top of Goals and an area, under its label. */
 .time-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 16px; }
 .time-total strong { font-size: 2.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .total-name { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
@@ -187,7 +142,7 @@ button.add { pointer-events: auto; display: flex; width: 100%; max-width: 608px;
 .chart-kinds .icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 30px; min-height: 30px; padding: 0;
   background: none; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
 .chart-kinds .icon.on { border-color: var(--text); color: var(--text); }
-/* Goals: the goal list, each row the goal's chip (tap to hide or show its bars). */
+/* Goals: the area list, each row the area's chip (tap to hide or show its bars). */
 .breakdown-head, .breakdown .chip-open { display: grid; grid-template-columns: 1fr 5.5rem 3.5rem; align-items: center; column-gap: 8px; }
 .breakdown-head { padding: 0 14px 4px; font-size: 0.8rem; color: var(--muted); }
 .breakdown-head .num, .breakdown .num { text-align: right; }
@@ -222,67 +177,18 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
 .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .swatches .pick { margin-top: 0; }
 .swatch { flex: none; width: 18px; height: 18px; border-radius: 50%; }
-/* Results: a flat list of cards; each has a muted "Goal · Sub-goal" line above its name. */
+/* Routine cards: a flat list, each with its area colour at the left. */
 .result-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .result {
   background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--goal); border-radius: 12px;
   padding: 2px 12px; display: flex; flex-direction: column; justify-content: center;
 }
 .result-path { font-size: 0.75rem; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.result-every { flex: none; font-size: 0.7rem; color: var(--muted); opacity: 0.8; }
-/* Key results: a count towards a target, or a goal's time this week against its cap, at the right. */
-.results-label { margin: 4px 0 6px; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
-.key-list { margin-bottom: 16px; }
-.key-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
-.key-row .check { min-width: 0; }
-.key-count { flex: none; font-size: 0.85rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
-.key-count strong { color: var(--text); }
-.done-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin: 6px 0 4px; padding: 0 12px;
-  background: none; border: 1px solid var(--line); border-radius: 12px; color: var(--muted); font-size: 0.9rem; }
 .result.routine { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
-.result.done.has-more { position: relative; padding-right: 72px; }
-.more-toggle {
-  position: absolute; top: 4px; right: 4px; gap: 2px; min-height: 44px; padding: 0 8px;
-  border: 0; background: none; color: var(--muted);
-}
-.chevron { display: inline-flex; transition: transform 150ms ease; }
-.chevron.open { transform: rotate(180deg); }
-.more-entries { display: flex; flex-direction: column; margin: 0 -60px 4px 34px; border-top: 1px solid var(--line); }
 .result .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
 .result .check input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); }
 .result-body { padding: 2px 0; min-width: 0; }
 .result-name { font-weight: 600; }
-.result .tick { flex: none; width: 22px; text-align: center; color: var(--muted); }
-.note-sheet { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 10px; }
-.note-sheet .actions button { flex: 1; }
-/* Log: quick input with its live preview, session rows with a menu, overlap warnings. */
-.quick { margin: 8px 0 4px; }
-.quick-preview { margin: 8px 0 0; padding: 12px 14px; }
-.quick-preview dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0 0 8px; }
-.quick-preview dt { color: var(--muted); font-size: 0.85rem; align-self: center; }
-.quick-preview dd { margin: 0; font-weight: 600; }
-.quick-preview .actions > button { flex: 1; }
-.problems { margin: 0 0 8px; padding-left: 18px; color: var(--danger); }
-.warn { color: var(--danger); }
-a.link { display: inline-block; padding: 8px 0; }
-.list li.entry { -webkit-touch-callout: none; user-select: none; }
-.sheet .pick.danger { color: var(--danger); }
-.quick-field { display: flex; align-items: center; gap: 8px; }
-.quick-field input { flex: 1; min-width: 0; }
-.quick-full { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--muted); border: 1px solid var(--line); border-radius: 12px; }
-.log-day { position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 4; display: flex; justify-content: space-between; margin: 12px -16px 4px; padding: 4px 16px; background: var(--bg); font-size: 0.8rem; }
-.list li.entry { border-left: 6px solid var(--goal, var(--line)); padding-top: 8px; padding-bottom: 8px; }
-/* The name gives way first; time and duration never wrap or cut. */
-.entry-main { flex: 1; min-width: 0; display: flex; white-space: pre; overflow: hidden; }
-.entry-name { min-width: 5em; overflow: hidden; text-overflow: ellipsis; }
-.entry-time, .entry-length { flex: none; white-space: pre; }
-.entry-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.list li.entry .more { min-height: 36px; margin: -8px -8px -8px 0; border: 0; background: none; color: var(--muted); font-size: 1.2rem; }
-button.older { width: 100%; margin: 8px 0; }
-.overlap { margin: 8px 0; border-color: var(--danger); }
-.overlap h2 { color: var(--danger); font-size: 1rem; margin-bottom: 4px; }
-.overlap ul { margin: 0 0 10px; padding-left: 18px; }
-.overlap .stack > button { width: 100%; }
 /* Routines: a card per routine with its check, streak, on-time share, rhythm and sparkline. */
 .routine-card { padding-bottom: 8px; }
 .routine-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

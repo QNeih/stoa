@@ -3,15 +3,15 @@ import { PALETTE, goalColor } from "../palette";
 import type { Bucket, Unit } from "../stats";
 import { ChartKindButtons, RANGE_NAMES, RangeButtons, visibleGoals, type ChartKind, type ChartPrefs, VIEW_SPANS } from "./ChartControls";
 import { EyeIcon, EyeOffIcon } from "./Icons";
-import { TimeChart, TIME_SCALE, bucketLabel, runningTotals, type ChartGoal, type Scale } from "./TimeChart";
+import { TimeChart, COUNT_SCALE, bucketLabel, runningTotals, type ChartGoal, type Scale } from "./TimeChart";
 
 export type SortKey = "name" | "value";
 export interface Sort { key: SortKey; desc: boolean }
 
 /** `rows` sorted by name or by value; ties keep the order given (rank order). */
-export function sortRows<T extends { name: string; ms: number }>(rows: T[], sort: Sort): T[] {
+export function sortRows<T extends { name: string; n: number }>(rows: T[], sort: Sort): T[] {
   const dir = sort.desc ? -1 : 1;
-  return [...rows].sort((a, b) => dir * (sort.key === "value" ? a.ms - b.ms : a.name.localeCompare(b.name)));
+  return [...rows].sort((a, b) => dir * (sort.key === "value" ? a.n - b.n : a.name.localeCompare(b.name)));
 }
 
 /** Growth from `before` to `after` as "+12%"; "new" from nothing, "–" without any time. */
@@ -21,7 +21,7 @@ export function growthText(before: number, after: number): string {
   return `${pct >= 0 ? "+" : ""}${pct}%`;
 }
 
-/** The list's third column per chart type: share of the time shown, growth in the period, or none. */
+/** The list's third column per chart type: share of the count shown, growth in the period, or none. */
 const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share", lines: "Growth" };
 
 /**
@@ -30,12 +30,12 @@ const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share
  * is the series' chip: a tap opens it (`onOpen`), the eye at its end hides or shows its marks in the chart
  * (the axis follows the series shown; the last one stays). The columns follow
  * the chart type. Bars side by side: each series' total in the tapped bucket, or in every bucket in view
- * when none is tapped. Stacked bars: that total and its share of the time shown. Lines: the series'
+ * when none is tapped. Stacked bars: that total and its share of the count shown. Lines: the series'
  * all-time total at the end of the tapped bucket (the latest when none is tapped) and its growth since
- * the start of the view. Values read by `scale`: hours with two decimals, or whole counts. The list sorts by name or total.
+ * the start of the view. Values read by `scale`: whole counts. The list sorts by name or total.
  */
 export function TimeBreakdown({
-  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun, scale = TIME_SCALE, dots, notes = {},
+  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun, scale = COUNT_SCALE, dots, notes = {},
 }: {
   /** The screen's chart prefs, so its range and this one are the same even without a provider. */
   prefs: ChartPrefs;
@@ -76,8 +76,8 @@ export function TimeBreakdown({
   const at = sel >= 0 ? sel : buckets.length - 1;
   const value = (id: string) =>
     lines ? (totals[id][at] ?? base[id]) : (sel >= 0 ? [buckets[sel]] : buckets).reduce((n, b) => n + (b.byGoal[id] ?? 0), 0);
-  const rows = sortRows(series.map((s) => ({ series: s, name: s.name, ms: value(s.id) })), sort);
-  const shownMs = rows.reduce((n, r) => n + (shownIds.has(r.series.id) ? r.ms : 0), 0);
+  const rows = sortRows(series.map((s) => ({ series: s, name: s.name, n: value(s.id) })), sort);
+  const shownCount = rows.reduce((n, r) => n + (shownIds.has(r.series.id) ? r.n : 0), 0);
   const extra = EXTRA[kind];
   const sortBy = (key: SortKey) => setSort(sort.key === key ? { key, desc: !sort.desc } : { key, desc: key === "value" });
   const ariaSort = (key: SortKey) => (sort.key === key ? (sort.desc ? "descending" : "ascending") : "none");
@@ -111,14 +111,14 @@ export function TimeBreakdown({
         <ul className={`breakdown${extra ? "" : " no-extra"}`} aria-label={`${noun}s in the chart`}>
           {rows.map((r) => {
             const on = shownIds.has(r.series.id);
-            const share = kind === "stacked" && on && shownMs ? r.ms / shownMs : 0;
-            const third = !on ? "" : kind === "stacked" ? `${Math.round(share * 100)}%` : growthText(base[r.series.id], r.ms);
+            const share = kind === "stacked" && on && shownCount ? r.n / shownCount : 0;
+            const third = !on ? "" : kind === "stacked" ? `${Math.round(share * 100)}%` : growthText(base[r.series.id], r.n);
             return (
               <li key={r.series.id} className={on ? "chip on" : "chip"}
                   style={{ "--goal": PALETTE[goalColor(r.series)], "--share": `${share * 100}%` } as CSSProperties}>
                 <button type="button" className="chip-open" onClick={() => onOpen(r.series)}>
                   <span className="name"><span className="swatch" aria-hidden="true" /><span className="chip-text">{r.name}{notes[r.series.id] && <span className="chip-note">{notes[r.series.id]}</span>}</span></span>
-                  <span className="num">{scale.text(r.ms)}</span>
+                  <span className="num">{scale.text(r.n)}</span>
                   {extra && <span className="num extra">{third}</span>}
                 </button>
                 <button type="button" className="row-action" aria-pressed={on} aria-label={`Show ${r.name} in the chart`} onClick={() => onToggle(r.series.id)}>

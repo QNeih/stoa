@@ -35,7 +35,7 @@ const config: Config = {
     { id: "i2", step: "s3", day: "2026-12-13", label: "Beta", outcome: "Rejected" },
   ],
 };
-const check = (uid: string, day: string): ResultCheck => ({ uid, result: "apply", day, checked_at: "", note: "", minutes_since_last: 0, removed_at: "" });
+const check = (uid: string, day: string): ResultCheck => ({ uid, result: "apply", day, checked_at: "", note: "", removed_at: "" });
 
 describe("goals reached", () => {
   it("counts reached milestones per area, or per goal", () => {
@@ -62,7 +62,7 @@ describe("goals reached", () => {
     expect(buckets.map((b) => b.start)).toEqual(["2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14", "2026-12-15"]);
     expect(buckets[1].byGoal).toEqual({ career: 1 });
     expect(buckets[3].byGoal).toEqual({ career: 1, build: 1 });
-    expect(buckets[3].totalMs).toBe(2);
+    expect(buckets[3].total).toBe(2);
   });
 
   it("buckets all time from the first event and is empty without events", () => {
@@ -70,6 +70,6 @@ describe("goals reached", () => {
     expect(eventBuckets([], "max", now).buckets).toEqual([]);
     const max = eventBuckets(milestoneEvents(config, "area"), "max", now);
     expect(max.buckets[0].start).toBe("2026-12-10");
-    expect(max.buckets.reduce((n, b) => n + b.totalMs, 0)).toBe(3);
+    expect(max.buckets.reduce((n, b) => n + b.total, 0)).toBe(3);
   });
 });
