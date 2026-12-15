@@ -117,12 +117,15 @@ export function toggled(hidden: ReadonlySet<string>, id: string, goals: { id: st
   return next;
 }
 
-/** The all-time total in hours, large, under its label: "All time", or `children` (a goal's name and colour dot). */
-export function TotalLine({ ms, children }: { ms: number; children?: ReactNode }) {
+/**
+ * The all-time total, large, under its label: "All time", or `children` (a goal's name and colour dot).
+ * `ms` reads as hours with two decimals; `count` as a whole number.
+ */
+export function TotalLine({ ms, count, children }: { ms?: number; count?: number; children?: ReactNode }) {
   return (
     <div className="time-total">
       <div className="total-name">{children ?? "All time"}</div>
-      <strong>{formatHours(ms)}<span className="sr-only"> in total</span></strong>
+      <strong>{count !== undefined ? count : formatHours(ms ?? 0)}<span className="sr-only"> in total</span></strong>
     </div>
   );
 }

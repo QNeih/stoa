@@ -2,7 +2,7 @@ import type { KeyboardEvent } from "react";
 import { PALETTE, goalColor } from "../palette";
 import type { ChartKind } from "./ChartControls";
 import type { Bucket, Unit } from "../stats";
-import { formatDuration, parseLocalDate } from "../time";
+import { formatDuration, formatHours, parseLocalDate } from "../time";
 
 export interface ChartGoal {
   id: string;
@@ -35,6 +35,18 @@ export function bucketLabel(start: string, range: Unit): string {
   return `${d.getDate()}/${d.getMonth() + 1}`;
 }
 
+/** How a chart's values read: its axis, tick labels, spoken text and table cells. */
+export interface Scale {
+  axis: (peak: number) => { max: number; ticks: number[] };
+  tick: (v: number) => string;
+  text: (v: number) => string;
+  cell: (v: number) => number;
+  /** What the chart counts, lowercase, for labels. */
+  what: string;
+  /** The unit of the table cells, capitalised. */
+  cells: string;
+}
+
 /** A short axis label that fits the left margin: whole hours as "150h", else "1h 30m" or "30m". */
 export function tickLabel(ms: number): string {
   const min = Math.round(ms / 60_000);
@@ -53,15 +65,32 @@ export function axis(ms: number): { max: number; ticks: number[] } {
   return { max: step * 3, ticks: [0, step, step * 2, step * 3] };
 }
 
+/** Time in milliseconds: hours and minutes. */
+export const TIME_SCALE: Scale = { axis, tick: tickLabel, text: formatHours, cell: (ms) => Math.round(ms / 60_000), what: "time", cells: "Minutes" };
+
+/** Goals reached: whole counts, a round axis maximum of three equal steps. */
+export const COUNT_SCALE: Scale = {
+  axis: (peak) => {
+    const step = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find((s) => s * 3 >= peak) ?? Math.ceil(peak / 3);
+    return { max: step * 3, ticks: [0, step, step * 2, step * 3] };
+  },
+  tick: String,
+  text: String,
+  cell: (n) => n,
+  what: "goals reached",
+  cells: "Reached",
+};
+
 /**
  * Time per bucket in one of three kinds: `grouped`, one thin bar per series side by side, each series in
  * the same slot in every bucket (the order of `goals`); `stacked`, one bar per bucket with the series
  * stacked in that order from the bottom; `lines`, one line per series through its all-time total at the
  * end of each bucket (`base`, the total before the first bucket, plus the buckets so far). The axis
- * follows the series given. A bucket is tapped or focused to select it.
+ * follows the series given. A bucket is tapped or focused to select it. `scale` says what the values are
+ * (time by default, or counts); `dots` marks buckets per series id, such as finished milestones.
  */
 export function TimeChart({
-  buckets, goals, range, selected, onSelect, label, kind = "grouped", base = {},
+  buckets, goals, range, selected, onSelect, label, kind = "grouped", base = {}, scale = TIME_SCALE, dots = {},
 }: {
   buckets: Bucket[];
   goals: ChartGoal[];
@@ -71,6 +100,8 @@ export function TimeChart({
   label: string;
   kind?: ChartKind;
   base?: Record<string, number>;
+  scale?: Scale;
+  dots?: Record<string, string[]>;
 }) {
   const at = (b: Bucket, id: string) => b.byGoal[id] ?? 0;
   const totals = runningTotals(buckets, goals.map((g) => g.id), base);
@@ -79,7 +110,7 @@ export function TimeChart({
     : kind === "lines"
       ? Math.max(...goals.map((g) => totals[g.id].at(-1) ?? 0), 1)
       : Math.max(...buckets.flatMap((b) => goals.map((g) => at(b, g.id))), 1);
-  const { max, ticks } = axis(peak);
+  const { max, ticks } = scale.axis(peak);
   const plotH = H - TOP - BOTTOM;
   const colW = (W - LEFT) / buckets.length;
   // Day and week labels are too wide for every column on a phone: label every second one, the newest included.
@@ -123,7 +154,7 @@ export function TimeChart({
       {ticks.map((t) => (
         <g key={t}>
           <line x1={LEFT} x2={W} y1={y(t)} y2={y(t)} stroke="var(--line)" />
-          <text x={LEFT - 6} y={y(t) + 3.5} textAnchor="end" fontSize="10" fill="var(--muted)">{tickLabel(t)}</text>
+          <text x={LEFT - 6} y={y(t) + 3.5} textAnchor="end" fontSize="10" fill="var(--muted)">{scale.tick(t)}</text>
         </g>
       ))}
       {buckets.map((b, i) => {
@@ -136,7 +167,7 @@ export function TimeChart({
         };
         return (
           <g key={b.start} className="bar" role="button" tabIndex={0} aria-pressed={on}
-             aria-label={`${bucketLabel(b.start, range)}, ${formatDuration(goals.reduce((n, g) => n + at(b, g.id), 0))}`}
+             aria-label={`${bucketLabel(b.start, range)}, ${scale.text(goals.reduce((n, g) => n + at(b, g.id), 0))}`}
              onClick={() => onSelect(b.start)} onKeyDown={press}>
             <rect x={LEFT + i * colW} y={TOP} width={colW} height={plotH + BOTTOM} fill={on ? "var(--line)" : "transparent"} opacity={0.6} />
             {marks(b, i)}
@@ -154,6 +185,12 @@ export function TimeChart({
             <polyline key={g.id} fill="none" stroke={PALETTE[goalColor(g)]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round"
                       points={buckets.map((_, i) => `${cx(i)},${y(totals[g.id][i])}`).join(" ")} />
           ))}
+          {goals.flatMap((g) =>
+            (dots[g.id] ?? []).map((start) => {
+              const i = buckets.findIndex((b) => b.start === start);
+              return i < 0 ? null : <circle key={`${g.id}/${start}`} className="milestone-dot" cx={cx(i)} cy={y(totals[g.id][i])} r={4} fill="var(--card)" stroke={PALETTE[goalColor(g)]} strokeWidth={2} />;
+            }),
+          )}
           {sel >= 0 && goals.map((g) => (
             <circle key={g.id} cx={cx(sel)} cy={y(totals[g.id][sel])} r={3.5} fill={PALETTE[goalColor(g)]} stroke="var(--card)" strokeWidth={1.5} />
           ))}

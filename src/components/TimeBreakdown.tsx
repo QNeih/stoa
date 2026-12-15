@@ -1,12 +1,9 @@
 import { useState, type CSSProperties } from "react";
 import { PALETTE, goalColor } from "../palette";
 import type { Bucket, Unit } from "../stats";
-import { formatHours } from "../time";
 import { ChartKindButtons, RANGE_NAMES, RangeButtons, visibleGoals, type ChartKind, type ChartPrefs, VIEW_SPANS } from "./ChartControls";
 import { EyeIcon, EyeOffIcon } from "./Icons";
-import { TimeChart, bucketLabel, runningTotals, type ChartGoal } from "./TimeChart";
-
-const minutes = (ms: number) => Math.round(ms / 60_000);
+import { TimeChart, TIME_SCALE, bucketLabel, runningTotals, type ChartGoal, type Scale } from "./TimeChart";
 
 export type SortKey = "name" | "value";
 export interface Sort { key: SortKey; desc: boolean }
@@ -35,10 +32,10 @@ const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share
  * the chart type. Bars side by side: each series' total in the tapped bucket, or in every bucket in view
  * when none is tapped. Stacked bars: that total and its share of the time shown. Lines: the series'
  * all-time total at the end of the tapped bucket (the latest when none is tapped) and its growth since
- * the start of the view. All in hours with two decimals. The list sorts by name or total.
+ * the start of the view. Values read by `scale`: hours with two decimals, or whole counts. The list sorts by name or total.
  */
 export function TimeBreakdown({
-  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun,
+  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun, scale = TIME_SCALE, dots, notes = {},
 }: {
   /** The screen's chart prefs, so its range and this one are the same even without a provider. */
   prefs: ChartPrefs;
@@ -56,6 +53,12 @@ export function TimeBreakdown({
   noun: string;
   /** What a tap on a series' row does: open the goal, or a sub-goal's menu. */
   onOpen: (s: ChartGoal) => void;
+  /** What the values are: time (default) or counts. */
+  scale?: Scale;
+  /** Per series id, buckets to mark with a dot on its line. */
+  dots?: Record<string, string[]>;
+  /** Per series id, a muted line under its name in the list. */
+  notes?: Record<string, string>;
 }) {
   const { kind, setKind } = prefs;
   const view = prefs.rangeOf(chart);
@@ -88,11 +91,11 @@ export function TimeBreakdown({
           <div className="chart-main">
             {lines && <p className="chart-label">Total</p>}
             <TimeChart
-              buckets={buckets} goals={shown} range={size} kind={kind} base={base} selected={selected}
+              buckets={buckets} goals={shown} range={size} kind={kind} base={base} selected={selected} scale={scale} dots={dots}
               onSelect={(start) => setSelected(start === selected ? null : start)}
               label={lines
-                ? `Total time by ${noun.toLowerCase()}, ${VIEW_SPANS[view].toLowerCase()}: ${shown.map((s) => `${s.name} ${formatHours(value(s.id))}`).join(", ")}`
-                : `Time per ${size} by ${noun.toLowerCase()}: ${buckets.map((b) => `${bucketLabel(b.start, size)} ${formatHours(totalOf(b))}`).join(", ")}`}
+                ? `Total ${scale.what} by ${noun.toLowerCase()}, ${VIEW_SPANS[view].toLowerCase()}: ${shown.map((s) => `${s.name} ${scale.text(value(s.id))}`).join(", ")}`
+                : `${scale.what[0].toUpperCase() + scale.what.slice(1)} per ${size} by ${noun.toLowerCase()}: ${buckets.map((b) => `${bucketLabel(b.start, size)} ${scale.text(totalOf(b))}`).join(", ")}`}
             />
           </div>
           <ChartKindButtons kind={kind} onPick={setKind} />
@@ -114,8 +117,8 @@ export function TimeBreakdown({
               <li key={r.series.id} className={on ? "chip on" : "chip"}
                   style={{ "--goal": PALETTE[goalColor(r.series)], "--share": `${share * 100}%` } as CSSProperties}>
                 <button type="button" className="chip-open" onClick={() => onOpen(r.series)}>
-                  <span className="name"><span className="swatch" aria-hidden="true" />{r.name}</span>
-                  <span className="num">{formatHours(r.ms)}</span>
+                  <span className="name"><span className="swatch" aria-hidden="true" /><span className="chip-text">{r.name}{notes[r.series.id] && <span className="chip-note">{notes[r.series.id]}</span>}</span></span>
+                  <span className="num">{scale.text(r.ms)}</span>
                   {extra && <span className="num extra">{third}</span>}
                 </button>
                 <button type="button" className="row-action" aria-pressed={on} aria-label={`Show ${r.name} in the chart`} onClick={() => onToggle(r.series.id)}>
@@ -128,7 +131,7 @@ export function TimeBreakdown({
       </section>
       <div className="sr-only">
         <table>
-          <caption>Minutes per {noun.toLowerCase()} by {size} ({RANGE_NAMES[view]})</caption>
+          <caption>{scale.cells} per {noun.toLowerCase()} by {size} ({RANGE_NAMES[view]})</caption>
           <thead>
             <tr><th>{size[0].toUpperCase() + size.slice(1)}</th>{shown.map((s) => <th key={s.id}>{s.name}</th>)}<th>Total</th></tr>
           </thead>
@@ -136,8 +139,8 @@ export function TimeBreakdown({
             {buckets.map((b) => (
               <tr key={b.start}>
                 <th>{bucketLabel(b.start, size)}</th>
-                {shown.map((s) => <td key={s.id}>{minutes(b.byGoal[s.id] ?? 0)}</td>)}
-                <td>{minutes(totalOf(b))}</td>
+                {shown.map((s) => <td key={s.id}>{scale.cell(b.byGoal[s.id] ?? 0)}</td>)}
+                <td>{scale.cell(totalOf(b))}</td>
               </tr>
             ))}
           </tbody>

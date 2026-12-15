@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { GoalStepsChart } from "../components/GoalStepsChart";
 import { Header } from "../components/Header";
 import { goalStyle } from "../format";
 import { diagramModel, type DiagramNode } from "../goalDiagram";
@@ -42,6 +43,7 @@ export function GoalDiagram({ areaId, goalId }: { areaId: string; goalId: string
         </a>
       </Header>
       <h2 className="diagram-title">{goal.name}</h2>
+      <GoalStepsChart area={area} goal={goal} />
 
       {model.next ? (
         <button className="next-card" onClick={() => setOpen(model.next)}>

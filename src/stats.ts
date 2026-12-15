@@ -61,8 +61,7 @@ function step(d: Date, unit: Unit, n: number): Date {
 const bucketKey = (d: Date, unit: Unit) => (unit === "hour" ? `${localDate(d)}T${String(d.getHours()).padStart(2, "0")}:00` : localDate(d));
 
 /** The first bucket and the step of a view: the window ends with the bucket that holds `now`. */
-function viewWindow(view: View, entries: LogEntry[], now: Date): { unit: Unit; from: Date } | null {
-  const first = firstDay(entries);
+function viewWindow(view: View, first: string | null, now: Date): { unit: Unit; from: Date } | null {
   if (!first) return null;
   if (view === "day") return { unit: "hour", from: step(floorTo(now, "hour"), "hour", -23) };
   if (view === "week") return { unit: "day", from: step(floorTo(now, "day"), "day", -6) };
@@ -80,7 +79,7 @@ function viewWindow(view: View, entries: LogEntry[], now: Date): { unit: Unit; f
  * to now, or with `by` "subGoal" for its sub-goal (keyed by sub-goal id in `byGoal`). Empty without sessions.
  */
 export function viewBuckets(config: Config, entries: LogEntry[], view: View, now: Date, by: "goal" | "subGoal" = "goal"): { size: Unit; buckets: Bucket[] } {
-  const w = viewWindow(view, entries, now);
+  const w = viewWindow(view, firstDay(entries), now);
   if (!w) return { size: view === "day" ? "hour" : view === "year" ? "month" : "day", buckets: [] };
   const edges: Date[] = [];
   for (let b = w.from; b <= now; b = step(b, w.unit, 1)) edges.push(b);
@@ -125,4 +124,33 @@ export function allTimeBy(config: Config, entries: LogEntry[], now: Date, by: "g
     for (const [id, ms] of Object.entries(b.byGoal)) out[id] = (out[id] ?? 0) + ms;
   }
   return out;
+}
+
+/** Something that happened on a day, for the goals-reached chart: a milestone reached or a step finished, for series `id`. */
+export interface GoalEvent {
+  day: string;
+  id: string;
+}
+
+/**
+ * The buckets of a view over dated events instead of sessions: each bucket's `byGoal` holds the number of
+ * events per id and `totalMs` their total (a count here). The view machinery is the one of `viewBuckets`;
+ * an event counts at the start of its day, and none after `now` or before the window count. Empty without events.
+ */
+export function eventBuckets(events: GoalEvent[], view: View, now: Date): { size: Unit; buckets: Bucket[] } {
+  const first = events.reduce<string | null>((d, e) => (!d || e.day < d ? e.day : d), null);
+  const w = viewWindow(view, first, now);
+  if (!w) return { size: view === "day" ? "hour" : view === "year" ? "month" : "day", buckets: [] };
+  const edges: Date[] = [];
+  for (let b = w.from; b <= now; b = step(b, w.unit, 1)) edges.push(b);
+  const buckets: Bucket[] = edges.map((b) => ({ start: bucketKey(b, w.unit), byGoal: {}, totalMs: 0 }));
+  for (const e of events) {
+    const at = parseLocalDate(e.day).getTime();
+    if (at > now.getTime() || at < w.from.getTime()) continue;
+    let i = edges.length - 1;
+    while (i > 0 && edges[i].getTime() > at) i--;
+    buckets[i].byGoal[e.id] = (buckets[i].byGoal[e.id] ?? 0) + 1;
+    buckets[i].totalMs += 1;
+  }
+  return { size: w.unit, buckets };
 }

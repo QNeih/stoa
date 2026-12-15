@@ -2,48 +2,59 @@ import { useMemo } from "react";
 import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
 import { TimeBreakdown } from "../components/TimeBreakdown";
-import { allTimeBy, viewBuckets } from "../stats";
+import { COUNT_SCALE } from "../components/TimeChart";
+import { allTimeCounts, milestoneEvents } from "../goalsReached";
+import { eventBuckets } from "../stats";
 import { useStoa } from "../state";
-import { GoalDetail } from "./GoalDetail";
+import { AreaView } from "./AreaView";
 
-/** The Goals tab: time on all goals, or the detail of the goal in the URL (`#/goals/<id>`). */
-export function GoalsScreen({ goalId }: { goalId?: string }) {
-  return goalId ? <GoalDetail key={goalId} goalId={goalId} /> : <GoalList />;
+/** The Goals tab: milestones reached per area, or the area in the URL (`#/goals/<area id>`). */
+export function GoalsScreen({ areaId }: { areaId?: string }) {
+  return areaId ? <AreaView key={areaId} areaId={areaId} /> : <AreaList />;
 }
 
 /**
- * Time per hour, day or month in the picked range, by goal (`TimeBreakdown`): the chart, its chart type
- * icons, the range buttons, and the goal list: a tap on a row opens the goal, its eye hides or shows it.
- * Hidden goals are kept on the phone. Archived goals can be restored below.
+ * Milestones reached per hour, day or month in the picked range, one line or bar group per area
+ * (`TimeBreakdown` over counts): a tap on a row opens the area, its eye hides or shows it. Archived
+ * areas can be restored below.
  */
-function GoalList() {
+function AreaList() {
   const stoa = useStoa();
-  const { config, entries } = stoa;
+  const { config } = stoa;
   const prefs = useChartPrefs();
   const { hidden, setHidden } = prefs;
   const view = prefs.rangeOf("goals");
 
-  const allTime = useMemo(() => allTimeBy(config, entries, new Date()), [config, entries]);
-  const total = Object.values(allTime).reduce((n, ms) => n + ms, 0);
-  const { size, buckets } = useMemo(() => viewBuckets(config, entries, view, new Date()), [config, entries, view]);
+  const events = useMemo(() => milestoneEvents(config, "area"), [config]);
+  const allTime = useMemo(() => allTimeCounts(events), [events]);
+  const total = events.length;
+  const { size, buckets } = useMemo(() => eventBuckets(events, view, new Date()), [events, view]);
 
-  // Every active goal in rank order; an archived goal only while it has time in view.
-  const goals = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => !g.archived || buckets.some((b) => b.byGoal[g.id]));
+  const areas = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => !g.archived);
   const archived = config.goals.filter((g) => g.archived);
 
   return (
     <div>
       <Header title="Goals" />
       {config.goals.length === 0 ? (
-        <p className="muted">No goals yet. The daily check-in creates them.</p>
+        <p className="muted">No areas yet. The daily check-in creates them.</p>
       ) : !buckets.length ? (
-        <p className="muted">No time logged yet. A chart appears after your first session.</p>
+        <>
+          <p className="muted">No milestone reached yet. A chart appears after the first one.</p>
+          <ul className="list">
+            {areas.map((g) => (
+              <li key={g.id} className="row">
+                <a href={`#/goals/${g.id}`}>{g.name}</a>
+              </li>
+            ))}
+          </ul>
+        </>
       ) : (
         <>
-          <TotalLine ms={total} />
+          <TotalLine count={total} />
           <TimeBreakdown
-            prefs={prefs} chart="goals" series={goals} buckets={buckets} size={size} allTime={allTime} noun="Goal"
-            hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, goals))}
+            prefs={prefs} chart="goals" series={areas} buckets={buckets} size={size} allTime={allTime} noun="Area" scale={COUNT_SCALE}
+            hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, areas))}
             onOpen={(g) => (location.hash = `#/goals/${g.id}`)}
           />
         </>

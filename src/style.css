@@ -199,6 +199,8 @@ button.add { pointer-events: auto; display: flex; width: 100%; max-width: 608px;
 .breakdown .chip.on { color: var(--text); border-color: var(--goal);
   background: linear-gradient(to right, color-mix(in srgb, var(--goal) 22%, transparent) var(--share), color-mix(in srgb, var(--goal) 8%, transparent) var(--share)); }
 .breakdown .chip-open { width: 100%; min-height: 48px; padding: 4px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.breakdown .chip-text { display: flex; flex-direction: column; min-width: 0; }
+.breakdown .chip-note { font-size: 0.8rem; color: var(--muted); }
 .breakdown .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .breakdown .swatch { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--goal); }
 .breakdown .chip.on .swatch { background: var(--goal); }

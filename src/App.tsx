@@ -39,7 +39,7 @@ function TabScreen({ route }: { route: Route }) {
     case "time": // The old Time tab, now Goals.
     case "goals":
       if (route.parts[1]) return <GoalDiagram areaId={route.parts[0]} goalId={route.parts[1]} />;
-      return <GoalsScreen goalId={route.sub} />;
+      return <GoalsScreen areaId={route.parts[0]} />;
     case "results":
       return <ResultsScreen />;
     case "log":
