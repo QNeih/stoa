@@ -92,9 +92,15 @@ describe("Goal diagram", () => {
   it("opens each repeat item with its date and outcome from a tap on the repeat node", async () => {
     await click(node("Apply"));
     expect(sheet()!.textContent).toContain("Acme");
-    expect(sheet()!.textContent).toContain("Waiting");
     expect(sheet()!.textContent).toContain("2026-12-03");
-    expect(sheet()!.textContent).toContain("Rejected");
+  });
+
+  it("shows each outcome as an icon with its state as accessible name, and unknown outcomes as text", async () => {
+    await click(node("Apply"));
+    const names = [...sheet()!.querySelectorAll("[role=img]")].map((e) => e.getAttribute("aria-label"));
+    expect(names).toEqual(["Waiting", "Rejected"]);
+    expect(sheet()!.querySelector(".outcome.waiting")).not.toBeNull();
+    expect(sheet()!.querySelector(".outcome.rejected")).not.toBeNull();
   });
 
   it("opens the question, trigger and branches of a decision node", async () => {

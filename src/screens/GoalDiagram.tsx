@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { GoalStepsChart } from "../components/GoalStepsChart";
+import { OutcomeIcon } from "../components/Icons";
 import { Header } from "../components/Header";
 import { goalHref, goalStyle } from "../format";
 import { diagramModel, type DiagramNode } from "../goalDiagram";
@@ -135,7 +136,7 @@ function StepSheet({ step, milestone, onClose }: { step: Step; milestone: Milest
                   {i.label || "Done"}
                   <span className="muted"> · {i.day}</span>
                 </span>
-                {i.outcome && <span className="muted">{i.outcome}</span>}
+                <OutcomeIcon outcome={i.outcome} />
               </li>
             ))}
           </ul>

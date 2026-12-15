@@ -55,6 +55,10 @@ section { margin-bottom: 8px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 12px 0; }
 
 .muted { color: var(--muted); }
+.outcome { display: inline-flex; }
+.outcome.waiting { color: var(--muted); }
+.outcome.rejected { color: var(--danger); }
+.outcome.success { color: var(--accent); }
 .small { font-size: 0.85rem; }
 
 .list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }

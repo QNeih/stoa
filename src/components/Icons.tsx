@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { OUTCOME_LABELS, outcomeState } from "../outcome";
 
 /** A 24×24 line icon in the current text colour; decorative, so the button or text beside it names it. */
 function Icon({ children, size = 20 }: { children: ReactNode; size?: number }) {
@@ -110,3 +111,33 @@ export const RepeatIcon = () => (
     <path d="M20 13v2a4 4 0 0 1-4 4H4" />
   </Icon>
 );
+
+export const HourglassIcon = () => (
+  <Icon size={18}>
+    <path d="M6 3h12M6 21h12" />
+    <path d="M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" />
+  </Icon>
+);
+
+export const CrossIcon = () => (
+  <Icon size={18}>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
+
+export const CheckIcon = () => (
+  <Icon size={18}>
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </Icon>
+);
+
+export function OutcomeIcon({ outcome }: { outcome: string }) {
+  const state = outcomeState(outcome);
+  if (!state) return outcome ? <span className="muted">{outcome}</span> : null;
+  const glyph = state === "waiting" ? <HourglassIcon /> : state === "rejected" ? <CrossIcon /> : <CheckIcon />;
+  return (
+    <span className={`outcome ${state}`} role="img" aria-label={OUTCOME_LABELS[state]}>
+      {glyph}
+    </span>
+  );
+}
