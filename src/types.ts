@@ -53,7 +53,7 @@ export interface Result {
 
 export interface Config {
   goals: Goal[];
-  /** Sub-goals. */
+  /** Goals. */
   subGoals: SubGoal[];
   results: Result[];
   /** Phases of a goal (sub-goal); written by Claude into the sheet, read-only in the app. */

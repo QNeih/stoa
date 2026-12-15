@@ -3,6 +3,8 @@ import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
 import { Header } from "../components/Header";
 import { TimeBreakdown } from "../components/TimeBreakdown";
 import { COUNT_SCALE } from "../components/TimeChart";
+import { withReachedMilestones } from "../goalModel";
+import { goalHref } from "../format";
 import { allTimeCounts, milestoneEvents } from "../goalsReached";
 import { eventBuckets } from "../stats";
 import { useStoa } from "../state";
@@ -20,18 +22,25 @@ export function GoalsScreen({ areaId }: { areaId?: string }) {
  */
 function AreaList() {
   const stoa = useStoa();
-  const { config } = stoa;
+  const { config, checks } = stoa;
   const prefs = useChartPrefs();
   const { hidden, setHidden } = prefs;
   const view = prefs.rangeOf("goals");
 
-  const events = useMemo(() => milestoneEvents(config, "area"), [config]);
+  const reachedConfig = useMemo(() => withReachedMilestones(config, checks), [config, checks]);
+  const events = useMemo(() => milestoneEvents(reachedConfig, "area"), [reachedConfig]);
   const allTime = useMemo(() => allTimeCounts(events), [events]);
   const total = events.length;
   const { size, buckets } = useMemo(() => eventBuckets(events, view, new Date()), [events, view]);
 
   const areas = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => !g.archived);
   const archived = config.goals.filter((g) => g.archived);
+  const notes = Object.fromEntries(
+    areas.map((g) => {
+      const mine = reachedConfig.milestones.filter((m) => reachedConfig.subGoals.some((h) => h.id === m.subGoal && h.goal === g.id));
+      return [g.id, `${mine.filter((m) => m.done).length}/${mine.length} reached`];
+    }),
+  );
 
   return (
     <div>
@@ -44,7 +53,8 @@ function AreaList() {
           <ul className="list">
             {areas.map((g) => (
               <li key={g.id} className="row">
-                <a href={`#/goals/${g.id}`}>{g.name}</a>
+                <a href={goalHref(g.id)}>{g.name}</a>
+                <span className="muted">{notes[g.id]}</span>
               </li>
             ))}
           </ul>
@@ -53,9 +63,9 @@ function AreaList() {
         <>
           <TotalLine count={total} />
           <TimeBreakdown
-            prefs={prefs} chart="goals" series={areas} buckets={buckets} size={size} allTime={allTime} noun="Area" scale={COUNT_SCALE}
+            prefs={prefs} chart="goals" series={areas} buckets={buckets} size={size} allTime={allTime} noun="Area" scale={COUNT_SCALE} notes={notes}
             hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, areas))}
-            onOpen={(g) => (location.hash = `#/goals/${g.id}`)}
+            onOpen={(g) => (location.hash = goalHref(g.id))}
           />
         </>
       )}

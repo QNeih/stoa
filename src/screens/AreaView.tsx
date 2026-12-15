@@ -4,8 +4,9 @@ import { Header } from "../components/Header";
 import { ColorSheet } from "../components/ColorSheet";
 import { TimeBreakdown } from "../components/TimeBreakdown";
 import { COUNT_SCALE, type ChartGoal } from "../components/TimeChart";
-import { goalStyle } from "../format";
+import { goalHref, goalStyle } from "../format";
 import { diagramModel } from "../goalDiagram";
+import { withReachedMilestones } from "../goalModel";
 import { allTimeCounts, milestoneEvents } from "../goalsReached";
 import { PALETTE_KEYS, goalColor } from "../palette";
 import { eventBuckets } from "../stats";
@@ -34,7 +35,8 @@ export function AreaView({ areaId }: { areaId: string }) {
   const prefs = useChartPrefs();
   const view = prefs.rangeOf(areaId);
   const goals = useMemo(() => config.subGoals.filter((h) => h.goal === areaId).sort((a, b) => a.rank - b.rank), [config.subGoals, areaId]);
-  const events = useMemo(() => milestoneEvents(config, "goal").filter((e) => goals.some((h) => h.id === e.id)), [config, goals]);
+  const reachedConfig = useMemo(() => withReachedMilestones(config, checks), [config, checks]);
+  const events = useMemo(() => milestoneEvents(reachedConfig, "goal").filter((e) => goals.some((h) => h.id === e.id)), [reachedConfig, goals]);
   const allTime = useMemo(() => allTimeCounts(events), [events]);
   const { size, buckets } = useMemo(() => eventBuckets(events, view, new Date()), [events, view]);
 
@@ -48,7 +50,7 @@ export function AreaView({ areaId }: { areaId: string }) {
     );
   }
 
-  const open = (h: SubGoal) => (location.hash = `#/goals/${area.id}/${h.id}`);
+  const open = (h: SubGoal) => (location.hash = goalHref(area.id, h.id));
   const listed = goals.filter((h) => !h.archived && h.status !== "parked");
   const parked = goals.filter((h) => !h.archived && h.status === "parked");
   const archived = goals.filter((h) => h.archived);
@@ -56,7 +58,7 @@ export function AreaView({ areaId }: { areaId: string }) {
   const today = localDate(new Date());
   const notes = Object.fromEntries(
     listed.map((h) => {
-      const all = config.milestones.filter((m) => m.subGoal === h.id);
+      const all = reachedConfig.milestones.filter((m) => m.subGoal === h.id);
       const upcoming = diagramModel(config, checks, h.id, today).upcoming;
       const parts = [`${all.filter((m) => m.done).length}/${all.length} reached`, upcoming && `${upcoming.step.label} · ${upcoming.when}`];
       return [h.id, parts.filter(Boolean).join(" · ")];
@@ -90,7 +92,7 @@ export function AreaView({ areaId }: { areaId: string }) {
               <ul className="list">
                 {listed.map((h) => (
                   <li key={h.id} className="row">
-                    <a href={`#/goals/${area.id}/${h.id}`}>{h.name}</a>
+                    <a href={goalHref(area.id, h.id)}>{h.name}</a>
                     <span className="muted">{notes[h.id]}</span>
                   </li>
                 ))}
@@ -112,7 +114,7 @@ export function AreaView({ areaId }: { areaId: string }) {
           <ul className="list">
             {parked.map((h) => (
               <li key={h.id} className="row">
-                <a href={`#/goals/${area.id}/${h.id}`}>{h.name}</a>
+                <a href={goalHref(area.id, h.id)}>{h.name}</a>
               </li>
             ))}
           </ul>

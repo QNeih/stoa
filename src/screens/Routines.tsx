@@ -162,6 +162,7 @@ function RoutineForm({
       <label className="stack">
         Area
         <select value={goal} onChange={(e) => setGoal(e.target.value)}>
+          {!areas.some((g) => g.id === goal) && <option value={goal}>No area</option>}
           {areas.map((g) => (
             <option key={g.id} value={g.id}>
               {g.name}

@@ -13,4 +13,8 @@ describe("routes", () => {
     expect(parseRoute("#/routines")).toEqual({ tab: "routines", parts: [] });
     expect(parseRoute("#/settings")).toEqual({ tab: "settings", parts: [] });
   });
+
+  it("decodes ids with spaces and non-ASCII characters", () => {
+    expect(parseRoute("#/goals/raise%20at%20lise/caf%C3%A9")).toEqual({ tab: "goals", parts: ["raise at lise", "café"] });
+  });
 });

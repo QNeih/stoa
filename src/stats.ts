@@ -58,6 +58,8 @@ function viewWindow(view: View, first: string | null, now: Date): { unit: Unit; 
   return { unit, from: floorTo(parseLocalDate(first), unit) };
 }
 
+const VALID_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 /** Something that happened on a day, for the goals-reached chart: a milestone reached or a step finished, for series `id`. */
 export interface GoalEvent {
   day: string;
@@ -70,13 +72,14 @@ export interface GoalEvent {
  * an event counts at the start of its day, and none after `now` or before the window count. Empty without events.
  */
 export function eventBuckets(events: GoalEvent[], view: View, now: Date): { size: Unit; buckets: Bucket[] } {
-  const first = events.reduce<string | null>((d, e) => (!d || e.day < d ? e.day : d), null);
+  const first = events.reduce<string | null>((d, e) => (!VALID_DAY.test(e.day) || (d && e.day >= d) ? d : e.day), null);
   const w = viewWindow(view, first, now);
   if (!w) return { size: view === "day" ? "hour" : view === "year" ? "month" : "day", buckets: [] };
   const edges: Date[] = [];
   for (let b = w.from; b <= now; b = step(b, w.unit, 1)) edges.push(b);
   const buckets: Bucket[] = edges.map((b) => ({ start: bucketKey(b, w.unit), byGoal: {}, total: 0 }));
   for (const e of events) {
+    if (!VALID_DAY.test(e.day)) continue;
     const at = parseLocalDate(e.day).getTime();
     if (at > now.getTime() || at < w.from.getTime()) continue;
     let i = edges.length - 1;

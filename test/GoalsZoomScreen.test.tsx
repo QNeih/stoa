@@ -88,7 +88,7 @@ describe("Goals zoom", () => {
 
   it("counts milestones reached per area at the top, in whole numbers", () => {
     expect(total()).toBe("3 in total");
-    expect(rows()).toEqual([["Career", "2"], ["Build", "1"]]);
+    expect(rows()).toEqual([["Career2/3 reached", "2"], ["Build1/1 reached", "1"]]);
   });
 
   it("zooms top, area, goal and back out, each level with its own range", async () => {

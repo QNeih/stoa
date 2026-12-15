@@ -14,7 +14,11 @@ describe("streak", () => {
 
   it("restarts at a late check", () => {
     const checks = days("2026-11-01", "2026-11-20", "2026-11-27");
-    expect(streak(routine(7), checks, "2026-11-28")).toBe(2);
+    expect(streak(routine(7), checks, "2026-11-28")).toBe(1);
+  });
+
+  it("does not count a late check that restarts a run", () => {
+    expect(streak(routine(7), days("2026-11-01", "2026-11-30"), "2026-11-30")).toBe(0);
   });
 
   it("is 0 once overdue now, and 0 without checks", () => {

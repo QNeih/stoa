@@ -1,4 +1,3 @@
-// Routine stats: streak, on-time share, trend, real rhythm. Derived on read from standing checks.
 import { addDays, daysBetween } from "./time";
 import { standingChecks } from "./results";
 import type { Result, ResultCheck } from "./types";
@@ -31,12 +30,12 @@ function gaps(days: string[]): number[] {
   return days.slice(1).map((d, i) => daysBetween(days[i], d));
 }
 
-/** Consecutive checks that came at most `every_days` after the one before, ending at the latest; 0 when overdue on `today`. */
+/** Consecutive on-time checks ending at the latest (a check is on time when it came at most `every_days` after the one before; the first ever counts); 0 when overdue on `today`. */
 export function streak(result: Result, checks: ResultCheck[], today: string): number {
   const days = checkDays(checks, result.id);
   if (!days.length || daysBetween(days[days.length - 1], today) > result.every_days) return 0;
-  let n = 1;
-  for (let i = days.length - 1; i > 0 && daysBetween(days[i - 1], days[i]) <= result.every_days; i--) n++;
+  let n = 0;
+  for (let i = days.length - 1; i >= 0 && (i === 0 || daysBetween(days[i - 1], days[i]) <= result.every_days); i--) n++;
   return n;
 }
 

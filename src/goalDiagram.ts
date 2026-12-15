@@ -47,7 +47,7 @@ export function diagramModel(config: Config, checks: ResultCheck[], subGoal: str
   const dated = nodes.filter((n) => n.when).sort((a, b) => a.step.date.localeCompare(b.step.date))[0];
   return {
     groups: groups.filter((g) => g.steps.length),
-    next: steps.find((s) => s.kind === "next") ?? steps.find((s) => s.kind === "current") ?? null,
+    next: steps.find((s) => !s.done && s.kind === "next") ?? steps.find((s) => !s.done && s.kind === "current") ?? null,
     upcoming: dated ? { step: dated.step, when: dated.when } : null,
   };
 }

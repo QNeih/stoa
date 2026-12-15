@@ -48,4 +48,9 @@ describe("diagramModel", () => {
     expect(m.groups[0].steps[0].count).toBe(0);
     expect(m.groups[0].steps[0].target).toBe(24);
   });
+
+  it("skips a next step that is already done", () => {
+    const m = diagramModel(config([step({ id: "x", kind: "next", done: "2026-12-01", order: 1 }), step({ id: "y", kind: "current", order: 2 })]), [], "job", "2026-12-15");
+    expect(m.next?.id).toBe("y");
+  });
 });

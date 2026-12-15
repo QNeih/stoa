@@ -63,8 +63,10 @@ export const COUNT_SCALE: Scale = {
   cells: "Reached",
 };
 
+export const STEP_SCALE: Scale = { ...COUNT_SCALE, what: "steps finished" };
+
 /**
- * Time per bucket in one of three kinds: `grouped`, one thin bar per series side by side, each series in
+ * Counts per bucket in one of three kinds: `grouped`, one thin bar per series side by side, each series in
  * the same slot in every bucket (the order of `goals`); `stacked`, one bar per bucket with the series
  * stacked in that order from the bottom; `lines`, one line per series through its all-time total at the
  * end of each bucket (`base`, the total before the first bucket, plus the buckets so far). The axis

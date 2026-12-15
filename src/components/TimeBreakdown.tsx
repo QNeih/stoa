@@ -26,7 +26,7 @@ const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share
 
 /**
  * The time chart with its chart type icons in a column at its right, the range buttons under it (each chart keeps its own range,
- * `chart`), and the list of series, for the Goals tab (goals) and a goal's page (sub-goals). Each list row
+ * `chart`), and the list of series, for the Goals tab (areas), an area (goals) and a goal (steps). Each list row
  * is the series' chip: a tap opens it (`onOpen`), the eye at its end hides or shows its marks in the chart
  * (the axis follows the series shown; the last one stays). The columns follow
  * the chart type. Bars side by side: each series' total in the tapped bucket, or in every bucket in view
@@ -49,11 +49,11 @@ export function TimeBreakdown({
   allTime: Record<string, number>;
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
-  /** What a series is called, for the list head and labels: "Goal" or "Sub-goal". */
+  /** What a series is called, for the list head and labels: "Area" or "Goal". */
   noun: string;
-  /** What a tap on a series' row does: open the goal, or a sub-goal's menu. */
+  /** What a tap on a series' row does: open the area or the goal. */
   onOpen: (s: ChartGoal) => void;
-  /** What the values are: time (default) or counts. */
+  /** What the values are: counts (default). */
   scale?: Scale;
   /** Per series id, buckets to mark with a dot on its line. */
   dots?: Record<string, string[]>;

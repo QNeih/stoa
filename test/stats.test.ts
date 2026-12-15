@@ -38,3 +38,10 @@ describe("buckets of dated events", () => {
     expect([sum("week"), sum("month"), sum("year"), sum("max")]).toEqual([3, 4, 4, 4]);
   });
 });
+
+describe("eventBuckets with an event without a day", () => {
+  it("skips it", () => {
+    const { buckets } = eventBuckets([{ day: "", id: "a" }, { day: "2026-12-10", id: "a" }], "week", new Date(2026, 11, 14));
+    expect(buckets.reduce((n, b) => n + b.total, 0)).toBe(1);
+  });
+});

@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { GoalStepsChart } from "../components/GoalStepsChart";
 import { Header } from "../components/Header";
-import { goalStyle } from "../format";
+import { goalHref, goalStyle } from "../format";
 import { diagramModel, type DiagramNode } from "../goalDiagram";
-import { repeatProgress } from "../goalModel";
+import { repeatProgress, withReachedMilestones } from "../goalModel";
 import { useStoa } from "../state";
 import { localDate } from "../time";
 import type { Milestone, Step } from "../types";
@@ -21,9 +21,10 @@ export function GoalDiagram({ areaId, goalId }: { areaId: string; goalId: string
   const goal = config.subGoals.find((h) => h.id === goalId);
   const [open, setOpen] = useState<Step | null>(null);
   const today = localDate(new Date());
-  const model = useMemo(() => diagramModel(config, checks, goalId, today), [config, checks, goalId, today]);
+  const reached = useMemo(() => withReachedMilestones(config, checks), [config, checks]);
+  const model = useMemo(() => diagramModel(reached, checks, goalId, today), [reached, checks, goalId, today]);
 
-  if (!area || !goal) {
+  if (!area || !goal || goal.goal !== area.id) {
     return (
       <div>
         <Header title="Goals" />
@@ -33,12 +34,12 @@ export function GoalDiagram({ areaId, goalId }: { areaId: string; goalId: string
     );
   }
 
-  const milestoneOf = (s: Step) => config.milestones.find((m) => m.id === s.milestone) ?? null;
+  const milestoneOf = (s: Step) => reached.milestones.find((m) => m.id === s.milestone) ?? null;
 
   return (
     <div style={goalStyle(area)}>
       <Header title="Goals">
-        <a className="link back" href={`#/goals/${area.id}`}>
+        <a className="link back" href={goalHref(area.id)}>
           ‹ {area.name}
         </a>
       </Header>
@@ -90,7 +91,8 @@ function MilestoneHead({ milestone }: { milestone: Milestone }) {
 
 function Node({ node, onOpen }: { node: DiagramNode; onOpen: () => void }) {
   const { step, count, target, when } = node;
-  const counter = step.kind === "repeat" ? (target ? `${count} / ${target}` : String(count)) : step.kind === "done" ? step.done : when;
+  const tally = target ? `${count} / ${target}` : String(count);
+  const counter = step.kind === "repeat" ? (when ? `${tally} · ${when}` : tally) : step.kind === "done" ? step.done : when;
   return (
     <li>
       <button className={`node ${step.kind}`} onClick={onOpen}>
