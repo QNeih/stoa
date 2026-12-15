@@ -17,6 +17,17 @@ describe("repeatProgress", () => {
     expect(p.items.map((i) => [i.day, i.label])).toEqual([["2026-12-01", "Acme"], ["2026-12-03", "Beta"]]);
   });
 
+  it("gives a linked check the outcome of the step item that carries its uid", () => {
+    const checks = [check("a", "2026-12-01", { note: "Acme" }), check("b", "2026-12-02", { note: "Beta" })];
+    const items: StepItem[] = [
+      { id: "a", step: "s1", day: "2026-12-01", label: "Acme", outcome: "Rejected" },
+      { id: "b", step: "other", day: "2026-12-02", label: "Beta", outcome: "Interview" },
+    ];
+    const p = repeatProgress(step({ result: "apps" }), [keyResult], checks, items);
+    expect(p.count).toBe(2);
+    expect(p.items.map((i) => i.outcome)).toEqual(["Rejected", ""]);
+  });
+
   it("counts the step's own items when it has no linked key result", () => {
     const items: StepItem[] = [
       { id: "i1", step: "s1", day: "2026-12-01", label: "Acme", outcome: "Waiting" },

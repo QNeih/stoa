@@ -9,14 +9,16 @@ export interface RepeatProgress {
 
 /**
  * A repeat step's count and items. A step linked to an existing key result takes its count from that
- * result's standing checks and its items from their days and notes; any other repeat step counts its
- * own `step_items`.
+ * result's standing checks and its items from their days and notes, each with the outcome of the step's
+ * `step_items` row whose id is the check's uid; any other repeat step counts its own `step_items`.
  */
 export function repeatProgress(step: Step, results: Result[], checks: ResultCheck[], stepItems: StepItem[]): RepeatProgress {
   const linked = step.result && results.some((r) => r.id === step.result);
+  const own = stepItems.filter((i) => i.step === step.id);
+  const outcomes = new Map(own.map((i) => [i.id, i.outcome]));
   const items = linked
-    ? standingChecks(checks, step.result).map((c) => ({ id: c.uid, step: step.id, day: c.day, label: c.note, outcome: "" }))
-    : stepItems.filter((i) => i.step === step.id);
+    ? standingChecks(checks, step.result).map((c) => ({ id: c.uid, step: step.id, day: c.day, label: c.note, outcome: outcomes.get(c.uid) ?? "" }))
+    : own;
   return { count: items.length, target: step.target, items };
 }
 

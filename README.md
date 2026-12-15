@@ -62,7 +62,7 @@ Time tracking is retired: opening an older sheet deletes its `logs`, `plans` and
   result (optional key result id whose target meets it: the milestone counts as reached on the day that key result's checks first reach its target, unless `done` is set).
   `steps`: id, sub_goal, milestone (optional), order, kind (`done`, `current`, `repeat`, `next`, `decision`, `fog`), label (up to 3 words), detail, done (date),
   target (repeat), result (optional key result id whose standing checks give a repeat step's count), branches (one per line), date (optional planned date).
-  `step_items`: id, step, day, label, outcome (items of a repeat step without a key result).
+  `step_items`: id, step, day, label, outcome (items of a repeat step without a key result; for a step linked to a key result, a row whose id is a check's uid gives that check its outcome).
   Written by Claude from brain dumps; the app reads them and never writes these tabs.
 - `result_checks`: id, result, day, checked_at, note, removed_at. Written by the app when a
   routine is checked; unchecking fills `removed_at` and keeps the row. Rows also come from
