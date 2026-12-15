@@ -14,8 +14,12 @@ Track the time you spend on your goals from your phone: offline first, with your
 
 ## Use
 
-The tabs at the bottom are Goals (a rising chart), Results (a checkbox), Tracker (a stopwatch) and Log (a clipboard), each an icon over its name; the app opens on the Tracker. The top bar shows the sync state as a cloud icon (a tick when synced, arrows while syncing, a count of changes waiting, a cross for a sync issue) and the Settings gear.
+The tabs at the bottom are Goals (a rising chart), Routines (a loop), Results (a checkbox), Tracker (a stopwatch) and Log (a clipboard), each an icon over its name; the app opens on the Tracker. The top bar shows the sync state as a cloud icon (a tick when synced, arrows while syncing, a count of changes waiting, a cross for a sync issue) and the Settings gear.
 
+- **Routines**: every active routine (a `results` row of type routine, its area in `goal`), due ones first, coloured by area. One tap on the checkbox checks it, another undoes today's check.
+  Each card shows the streak (checks in a row that came at most N days after the one before; 0 once overdue), the on-time share over the last 90 days
+  (days on which it was not overdue) with an arrow against the 90 days before, the real rhythm against the aim ("every 10 d, aim 7") and a sparkline of the latest intervals.
+  The pen opens name, every N days and area, and Archive; "Add routine" makes a new one. Edits and new routines are written to the `results` tab on sync.
 - **Tracker**: today's list of sub-goals from the Stoa sheet as cards in row order, each with its goal colour, under the time spent today.
   Until the check-in writes a list for today, the latest earlier list carries over ("From yesterday's list"), without archived
   sub-goals and without sub-goals whose results are all met (every result manual and checked, or a key result without a window
@@ -118,7 +122,7 @@ A phone with no sessions restores them from `logs` on sign-in, and result checks
 ```sh
 npm install
 npm run dev       # http://localhost:5173
-npm test          # unit tests for time, stats, results, Tracker cards, palette, log helpers, quick input, overlaps and roll-up (fake Sheets API), plus Tracker, Goals, Results and Log screen checks
+npm test          # unit tests for time, stats, results, Tracker cards, palette, routine stats, log helpers, quick input, overlaps and roll-up (fake Sheets API), plus Tracker, Goals, Routines, Results and Log screen checks
 npm run build     # typecheck and build to dist/
 npm run preview   # serve dist/ at http://localhost:4173 (service worker on)
 npm run icons     # redraw the PNG icons in public/

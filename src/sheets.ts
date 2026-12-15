@@ -302,7 +302,8 @@ export function resultsFromRows(rows: Row[]): Result[] {
 /**
  * The sheet's results with the phone's names and archived flags applied by id. Rows the check-in
  * added since the phone last read them stay; results the sheet no longer has are dropped, since only
- * the check-in creates or removes results. Other cells keep their text.
+ * the check-in creates or removes results, except routines made on the phone, which are added as rows.
+ * Other cells keep their text.
  */
 export function mergeResults(remote: Row[], local: Result[]): { rows: Values[]; results: Result[] } {
   const mine = new Map(local.map((r) => [r.id, r]));
@@ -318,11 +319,16 @@ export function mergeResults(remote: Row[], local: Result[]): { rows: Values[]; 
     }
     return cells;
   });
+  const known = new Set(remote.map((r) => r.id?.trim()));
+  const added = local.filter((r) => r.type === "routine" && !known.has(r.id));
+  for (const r of added) {
+    rows.push({ id: r.id, sub_goal: "", name: r.name, type: "routine", archived: r.archived, every_days: r.every_days, goal: r.goal });
+  }
   const results = resultsFromRows(remote).map((r) => {
     const l = mine.get(r.id);
     return l ? { ...r, name: l.name, archived: l.archived, ...(r.type === "routine" ? { every_days: l.every_days, goal: l.goal } : {}) } : r;
   });
-  return { rows, results };
+  return { rows, results: [...results, ...added] };
 }
 
 const stepKind = (s: string | undefined): StepKind => {

@@ -5,7 +5,7 @@ import type { PaletteKey } from "./palette";
 import { AuthError, forgetToken, getAccessToken, loadGis, renewOnTap } from "./googleAuth";
 import { toContract } from "./logs";
 import type { OverlapFix } from "./overlap";
-import { ApiError, SheetsApi } from "./sheets";
+import { ApiError, SheetsApi, newUid } from "./sheets";
 import { minutesSinceLastCheck, standingCheckByUid } from "./results";
 import { restore, rollUp } from "./sync";
 import { isoLocal, localDate, planDay, validateStart } from "./time";
@@ -50,6 +50,15 @@ export async function loadData(store: Store): Promise<StoaData> {
   ]);
   return { config, entries, checks, timer, plan, account, syncStatus, pending: dirtyDays.length + (configDirty ? 1 : 0) + (planDirty ? 1 : 0) };
 }
+
+/** What the routine form edits: name, days between checks and the area (a `goals` id). */
+export interface RoutineEdit {
+  name: string;
+  every_days: number;
+  goal: string;
+}
+
+const routineEdit = (r: RoutineEdit): RoutineEdit => ({ name: r.name.trim(), every_days: Math.max(1, Math.floor(r.every_days) || 1), goal: r.goal });
 
 /** End of the latest saved session, or null when there is none. */
 function latestSessionEnd(entries: StoredEntry[]): Date | null {
@@ -287,8 +296,8 @@ export function useStoaState(store: Store, initial: StoaData) {
     renewForTap();
     const { config, checks, entries, timer } = dataRef.current;
     const result = config.results.find((r) => r.id === resultId);
-    const subGoal = config.subGoals.find((h) => h.id === result?.subGoal);
-    if (!result || !subGoal) return;
+    if (!result) return;
+    const subGoal = config.subGoals.find((h) => h.id === result.subGoal);
     const now = new Date();
     const day = localDate(now);
     const tracked = timer ? [...entries, timerSession(timer, now)] : entries;
@@ -297,7 +306,7 @@ export function useStoaState(store: Store, initial: StoaData) {
       day,
       checked_at: isoLocal(now),
       note: note.trim(),
-      minutes_since_last: minutesSinceLastCheck(config.results, subGoal, checks, tracked, now),
+      minutes_since_last: subGoal ? minutesSinceLastCheck(config.results, subGoal, checks, tracked, now) : 0,
       removed_at: "",
     });
     await reload();
@@ -340,6 +349,15 @@ export function useStoaState(store: Store, initial: StoaData) {
     editConfig((c) => ({ ...c, goals: c.goals.map((g) => (g.id === id ? { ...g, color } : g)) }));
   const renameSubGoal = (id: string, name: string) =>
     editConfig((c) => ({ ...c, subGoals: c.subGoals.map((x) => (x.id === id ? { ...x, name } : x)) }));
+  const addRoutine = (r: RoutineEdit) =>
+    editConfig((c) => ({
+      ...c,
+      results: [...c.results, { id: `routine-${newUid()}`, subGoal: "", type: "routine", archived: false, target: null, due: "", ...routineEdit(r) }],
+    }));
+  const updateRoutine = (id: string, r: RoutineEdit) =>
+    editConfig((c) => ({ ...c, results: c.results.map((x) => (x.id === id ? { ...x, ...routineEdit(r) } : x)) }));
+  const setRoutineArchived = (id: string, archived: boolean) =>
+    editConfig((c) => ({ ...c, results: c.results.map((x) => (x.id === id ? { ...x, archived } : x)) }));
   const setGoalArchived = (id: string, archived: boolean) =>
     editConfig((c) => ({ ...c, goals: c.goals.map((g) => (g.id === id ? { ...g, archived } : g)) }));
 
@@ -459,6 +477,9 @@ export function useStoaState(store: Store, initial: StoaData) {
     setGoalColor,
     setGoalArchived,
     renameSubGoal,
+    addRoutine,
+    updateRoutine,
+    setRoutineArchived,
     signIn,
     signOut,
     exportAll,

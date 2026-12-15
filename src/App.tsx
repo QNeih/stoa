@@ -6,6 +6,7 @@ import { UpdateBar } from "./components/UpdateBar";
 import { GoalsScreen } from "./screens/Goals";
 import { LogScreen } from "./screens/Log";
 import { ResultsScreen } from "./screens/Results";
+import { RoutinesScreen } from "./screens/Routines";
 import { SessionForm } from "./screens/SessionForm";
 import { SettingsScreen } from "./screens/Settings";
 import { TrackerScreen } from "./screens/Tracker";
@@ -38,6 +39,8 @@ function TabScreen({ route }: { route: Route }) {
     case "time": // The old Time tab, now Goals.
     case "goals":
       return <GoalsScreen goalId={route.sub} />;
+    case "routines":
+      return <RoutinesScreen />;
     case "results":
       return <ResultsScreen />;
     case "log":

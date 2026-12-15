@@ -281,3 +281,12 @@ button.older { width: 100%; margin: 8px 0; }
 .overlap h2 { color: var(--danger); font-size: 1rem; margin-bottom: 4px; }
 .overlap ul { margin: 0 0 10px; padding-left: 18px; }
 .overlap .stack > button { width: 100%; }
+/* Routines: a card per routine with its check, streak, on-time share, rhythm and sparkline. */
+.routine-card { padding-bottom: 8px; }
+.routine-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.routine-head .icon-button { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; border: 0; background: none; color: var(--muted); }
+.routine-stats { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 0 0 2px 34px; font-variant-numeric: tabular-nums; }
+.routine-card.due .streak { font-weight: 600; }
+.routine-form { padding: 8px 0 6px; }
+.routine-form .actions button { flex: 1; }
+button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
