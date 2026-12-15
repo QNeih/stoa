@@ -35,7 +35,7 @@ const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share
  * the start of the view. Values read by `scale`: whole counts. The list sorts by name or total.
  */
 export function TimeBreakdown({
-  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun, scale = COUNT_SCALE, dots, notes = {},
+  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun, scale = COUNT_SCALE, dots, notes = {}, list = true,
 }: {
   /** The screen's chart prefs, so its range and this one are the same even without a provider. */
   prefs: ChartPrefs;
@@ -59,6 +59,8 @@ export function TimeBreakdown({
   dots?: Record<string, string[]>;
   /** Per series id, a muted line under its name in the list. */
   notes?: Record<string, string>;
+  /** Whether the list of series under the range buttons shows; a single series has no use for it. */
+  list?: boolean;
 }) {
   const { kind, setKind } = prefs;
   const view = prefs.rangeOf(chart);
@@ -101,7 +103,7 @@ export function TimeBreakdown({
         </div>
       </div>
       <RangeButtons range={view} onPick={(r) => { prefs.setRange(chart, r); setSelected(null); }} />
-      <section className="readout" aria-live="polite">
+      {list && <section className="readout" aria-live="polite">
         <div className={`breakdown-head${extra ? "" : " no-extra"}`}>
           <button type="button" aria-sort={ariaSort("name")} onClick={() => sortBy("name")}>{noun}{arrow("name")}</button>
           <button type="button" aria-sort={ariaSort("value")} className="num" onClick={() => sortBy("value")}>Total{arrow("value")}</button>
@@ -128,7 +130,7 @@ export function TimeBreakdown({
             );
           })}
         </ul>
-      </section>
+      </section>}
       <div className="sr-only">
         <table>
           <caption>{scale.cells} per {noun.toLowerCase()} by {size} ({RANGE_NAMES[view]})</caption>
