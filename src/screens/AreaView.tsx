@@ -8,16 +8,16 @@ import { goalHref, goalStyle } from "../format";
 import { diagramModel } from "../goalDiagram";
 import { withReachedMilestones } from "../goalModel";
 import { allTimeCounts, milestoneEvents } from "../goalsReached";
-import { PALETTE_KEYS, goalColor } from "../palette";
+import { PALETTE, goalColor, shades } from "../palette";
 import { eventBuckets } from "../stats";
 import { useStoa } from "../state";
 import { localDate } from "../time";
 import type { Goal, SubGoal } from "../types";
 
-/** Goal colours: the area's own for the first, then the palette onward from it, so neighbours differ. */
+/** Goal colours: shades of the area's colour by rank, the top goal in the colour itself. */
 export function goalSeries(area: Goal, goals: SubGoal[]): ChartGoal[] {
-  const first = PALETTE_KEYS.indexOf(goalColor(area));
-  return goals.map((h, i) => ({ id: h.id, name: h.name, color: PALETTE_KEYS[(first + i) % PALETTE_KEYS.length] }));
+  const colors = shades(PALETTE[goalColor(area)], goals.length);
+  return goals.map((h, i) => ({ id: h.id, name: h.name, color: colors[i] as `#${string}` }));
 }
 
 /**

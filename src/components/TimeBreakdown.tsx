@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from "react";
-import { PALETTE, goalColor } from "../palette";
+import { resolveColor } from "../palette";
 import type { Bucket, Unit } from "../stats";
 import { ChartKindButtons, RANGE_NAMES, RangeButtons, visibleGoals, type ChartKind, type ChartPrefs, VIEW_SPANS } from "./ChartControls";
 import { EyeIcon, EyeOffIcon } from "./Icons";
@@ -115,7 +115,7 @@ export function TimeBreakdown({
             const third = !on ? "" : kind === "stacked" ? `${Math.round(share * 100)}%` : growthText(base[r.series.id], r.n);
             return (
               <li key={r.series.id} className={on ? "chip on" : "chip"}
-                  style={{ "--goal": PALETTE[goalColor(r.series)], "--share": `${share * 100}%` } as CSSProperties}>
+                  style={{ "--goal": resolveColor(r.series), "--share": `${share * 100}%` } as CSSProperties}>
                 <button type="button" className="chip-open" onClick={() => onOpen(r.series)}>
                   <span className="name"><span className="swatch" aria-hidden="true" /><span className="chip-text">{r.name}{notes[r.series.id] && <span className="chip-note">{notes[r.series.id]}</span>}</span></span>
                   <span className="num">{scale.text(r.n)}</span>
