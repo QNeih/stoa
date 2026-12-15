@@ -203,8 +203,6 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
 .routine-form .actions button { flex: 1; }
 button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 
-.back { text-decoration: none; margin-left: 4px; }
-.diagram-title { font-size: 1.1rem; color: var(--text); margin: 8px 0; }
 .next-card { width: 100%; margin-bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border: 0; border-radius: 14px;
   background: var(--accent); color: var(--accent-text); text-align: left; }
 .next-tag { font-size: 0.75rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.06em; }
