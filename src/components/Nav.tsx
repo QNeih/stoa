@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { RepeatIcon, TrendIcon } from "./Icons";
+import { GearIcon, RepeatIcon, TrendIcon } from "./Icons";
 
-/** The bottom tabs, each an icon over its name. Settings is not a tab; the gear in the Header opens it. */
+/** The bottom tabs, each an icon over its name. */
 const TABS: [id: string, label: string, icon: () => ReactNode][] = [
   ["goals", "Goals", TrendIcon],
   ["routines", "Routines", RepeatIcon],
+  ["settings", "Settings", GearIcon],
 ];
 
 export function Nav({ active }: { active: string }) {

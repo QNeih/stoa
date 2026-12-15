@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { useStoa } from "../state";
-import { CloudDoneIcon, CloudIssueIcon, CloudPendingIcon, CloudSyncIcon, GearIcon } from "./Icons";
+import { CloudDoneIcon, CloudIssueIcon, CloudPendingIcon, CloudSyncIcon } from "./Icons";
 
 /**
- * Screen title with the sync state as a cloud icon and the Settings gear on the right; the icon's name
+ * Screen title with the sync state as a cloud icon on the right; the icon's name
  * says the state, a count of changes to sync stands beside it, and it turns into a sign-in button when
  * one is needed.
  */
@@ -32,9 +32,6 @@ export function Header({ title, children }: { title: string; children?: ReactNod
           {!syncing && !issue && pending > 0 && <span aria-hidden="true">{pending}</span>}
         </span>
       )}
-      <a className="gear" href="#/settings" aria-label="Settings">
-        <GearIcon />
-      </a>
     </header>
   );
 }

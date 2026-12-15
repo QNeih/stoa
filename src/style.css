@@ -37,17 +37,13 @@ body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
 .shell { min-height: 100dvh; display: flex; flex-direction: column; }
 main { flex: 1; padding: 0 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom)); max-width: 640px; width: 100%; margin: 0 auto; }
 
-/* One row however long the title: the title wraps onto more lines, the badge and gear stay on the right. */
+/* One row however long the title: the title wraps onto more lines, the badge stays on the right. */
 header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px 12px; margin: 0 -16px 4px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: var(--bg); }
 header.top h1 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; overflow-wrap: anywhere; }
 header.top > :not(h1) { flex: none; }
 .sync-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--muted); }
 .sync-badge.warn { color: var(--danger); }
-.gear {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
-  margin-right: -10px; color: var(--muted); text-decoration: none;
-}
 
 h2 { font-size: 0.8rem; margin: 24px 0 8px; color: var(--muted); font-weight: 600; }
 .card h2 { margin-top: 0; color: var(--text); }
