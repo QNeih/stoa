@@ -83,6 +83,7 @@ describe("Goals zoom", () => {
     await settle();
   };
   const rows = () => [...container.querySelectorAll(".breakdown .chip")].map((r) => [...r.querySelector(".chip-open")!.children].map((c) => c.textContent).filter(Boolean));
+  const title = () => container.querySelector("header.top h1")!.textContent;
   const total = () => container.querySelector(".time-total strong")!.textContent;
   const openRow = (name: string) => click([...container.querySelectorAll(".chip-open")].find((b) => b.textContent!.startsWith(name)));
 
@@ -126,10 +127,18 @@ describe("Goals zoom", () => {
     await click([...container.querySelectorAll(".chart-kinds button")].find((b) => b.getAttribute("aria-label") === "Lines"));
     expect(container.querySelectorAll(".time-chart .milestone-dot")).toHaveLength(1);
 
-    await click(container.querySelector("a.back"));
-    expect(location.hash).toBe("#/goals/career");
-    await click(container.querySelector("a.back"));
-    expect(location.hash).toBe("#/goals");
+    expect(container.querySelector("a.back")).toBeNull();
+    expect(title()).toBe("New job");
+    expect(container.querySelector(".diagram-title")).toBeNull();
+    location.hash = "#/goals/career";
+    await act(async () => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    await settle();
+    expect(container.querySelector("a.back")).toBeNull();
+    expect(title()).toBe("Career");
+    location.hash = "#/goals";
+    await act(async () => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    await settle();
+    expect(title()).toBe("Goals");
     expect(container.querySelector(".range-buttons .on")!.textContent).toBe("Max");
   });
 
