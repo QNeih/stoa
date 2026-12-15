@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHART_BACKGROUND, PALETTE, PALETTE_KEYS, TEXT, contrastRatio, goalColor, nextColor, textOn } from "../src/palette";
 
@@ -46,5 +47,11 @@ describe("goal palette", () => {
     expect(nextColor([{ color: "rose", archived: false }, { color: "lime", archived: true }])).toBe("lime");
     const all = PALETTE_KEYS.map((color) => ({ color, archived: false }));
     expect(nextColor([...all, { color: "rose", archived: false }])).toBe("lime");
+  });
+
+  it("keeps the dark chart surface equal to the dark card colour in the stylesheet", () => {
+    const css = readFileSync("src/style.css", "utf8");
+    const dark = css.slice(css.indexOf("prefers-color-scheme: dark"));
+    expect(dark.match(/--card:\s*(#[0-9a-f]{6})/)?.[1]).toBe(CHART_BACKGROUND.dark);
   });
 });

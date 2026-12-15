@@ -1,28 +1,28 @@
-// The fixed goal palette: sixteen pastels. The first eight are picked for separation between neighbours
+// The fixed goal palette: sixteen muted, earthy tones. The first eight are picked for separation between neighbours
 // in this order (also under colour-vision deficiency); the second eight add choice. A goal stores the
 // key, never the hex value.
 //
-// On the dark chart surface every colour stands out at 3:1 or more. On the light surface pastels
+// On the dark chart surface every colour stands out at 3:1 or more. On the light surface these tones
 // stay below 3:1 by design, so charts that use them must also name the goals (legend or labels).
-// Text on a coloured fill uses the dark text colour; white text is too faint on every pastel.
+// Text on a coloured fill uses the dark text colour; white text is too faint on every colour.
 
 export const PALETTE = {
-  rose: "#f998c8",
-  lime: "#c9dd76",
-  amber: "#e6a64c",
-  mint: "#5eedd0",
-  lavender: "#b7a6ff",
-  peach: "#f4c5b2",
-  sky: "#77cfff",
-  sage: "#9bbf9f",
-  coral: "#ff8f7a",
-  gold: "#e8cb5a",
-  aqua: "#7fdcef",
-  periwinkle: "#9aa8ff",
-  orchid: "#dd9bef",
-  apricot: "#ffb36b",
-  pistachio: "#a6e39b",
-  steel: "#a3b6c9",
+  rose: "#d4959b",
+  lime: "#b5b86f",
+  amber: "#d4a24c",
+  mint: "#7fbfa8",
+  lavender: "#a99bc4",
+  peach: "#dcb99a",
+  sky: "#7fa6c4",
+  sage: "#98b08f",
+  coral: "#d38468",
+  gold: "#d0bb68",
+  aqua: "#6fb0b4",
+  periwinkle: "#8e9cc8",
+  orchid: "#c08fb0",
+  apricot: "#d7966a",
+  pistachio: "#a5bf7e",
+  steel: "#a1aab4",
 } as const;
 
 export type PaletteKey = keyof typeof PALETTE;
@@ -31,7 +31,7 @@ export type PaletteKey = keyof typeof PALETTE;
 export const PALETTE_KEYS = Object.keys(PALETTE) as PaletteKey[];
 
 /** Chart surfaces: the card colour of the light and the dark theme (see style.css). */
-export const CHART_BACKGROUND = { light: "#ffffff", dark: "#1f2832" } as const;
+export const CHART_BACKGROUND = { light: "#ffffff", dark: "#1b1e22" } as const;
 
 /** Text colours a label on a coloured fill can use. */
 export const TEXT = { white: "#ffffff", dark: "#1f2933" } as const;
