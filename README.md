@@ -52,12 +52,12 @@ Time tracking is retired: opening an older sheet deletes its `logs`, `plans` and
 - `goals` (shown as areas): id, name, rank, archived, color (one of sixteen palette keys; empty picks one of the first eight from the id).
   `sub_goals` (shown as goals): id, goal (its area), name, archived, created (local date),
   rank (order within the area; empty means 0), status (`active` or `parked`; empty means active).
-  The app reads them, writes an area's colour and archiving and a goal's archiving back, and an empty sheet takes the phone's config.
+  The app reads them and writes back only an area's colour and archiving and a goal's archiving, by id onto the sheet's current rows and only when changed on the phone; rows the sheet gained, renamed or lost are never rewritten. An empty sheet takes the phone's config.
 - `results`: id, sub_goal, name, type (`manual` or `routine`), archived,
   every_days (routine: empty means 1, daily; key result: a rolling window, empty means all checks count),
   target (a whole number; a manual result with one is a key result, counted by its standing checks), due (YYYY-MM-DD deadline; empty means none), goal (the area of a routine).
   Only routines and key results are read; a manual result without a target is left in the sheet and not shown. Key results are created by the daily check-in.
-  For a routine the app writes back its name, archived flag, every_days and goal, and a routine made on the phone is added as a row.
+  For a routine the app writes back the name, archived flag, every_days and goal it changed on the phone, by id onto the sheet's current row; key results are never written. A routine made on the phone is added as a row once; one removed in the sheet stays removed.
 - `milestones`: id, sub_goal, name, planned (date, frozen), forecast (date), done (date, empty while open), gate (the question at its end),
   result (optional key result id whose target meets it).
   `steps`: id, sub_goal, milestone (optional), order, kind (`done`, `current`, `repeat`, `next`, `decision`, `fog`), label (up to 3 words), detail, done (date),

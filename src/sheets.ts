@@ -304,36 +304,67 @@ export function resultsFromRows(rows: Row[]): Result[] {
     });
 }
 
+/** A row of cells as the text Sheets would show. */
+export const asRow = (v: Values): Row => Object.fromEntries(Object.entries(v).map(([k, c]) => [k, typeof c === "boolean" ? (c ? "TRUE" : "FALSE") : String(c)]));
+
 /**
- * The sheet's results with the phone's names and archived flags applied by id. Rows the check-in
- * added since the phone last read them stay; results the sheet no longer has are dropped, since only
- * the check-in creates or removes results, except routines made on the phone, which are added as rows.
- * Other cells keep their text.
+ * The sheet's results with the phone's routine edits applied by id. Only routine rows are touched, and
+ * only in the fields the phone changed since `base` (the config last taken from the sheet); without a
+ * base the phone's routine fields win. Key results and other rows keep the sheet's cells. A routine
+ * made on the phone and not yet written is added as a row; one the sheet no longer has stays gone.
  */
-export function mergeResults(remote: Row[], local: Result[]): { rows: Values[]; results: Result[] } {
+export function mergeResults(remote: Row[], local: Result[], base: Result[] | null): { rows: Values[]; results: Result[] } {
   const mine = new Map(local.map((r) => [r.id, r]));
+  const was = new Map((base ?? []).map((r) => [r.id, r]));
   const rows = remote.map((r) => {
     const cells: Values = { ...r };
-    const l = mine.get(r.id?.trim());
-    if (l && l.name !== (r.name ?? "")) cells.name = l.name;
-    if (l && l.archived !== isTrue(r.archived)) cells.archived = l.archived;
-    if (l && l.type === "routine" && resultType(r) === "routine") {
-      const remoteEvery = resultsFromRows([r])[0]?.every_days;
-      if (l.every_days !== remoteEvery) cells.every_days = l.every_days;
-      if (l.goal !== (r.goal ?? "").trim()) cells.goal = l.goal;
-    }
+    const id = r.id?.trim();
+    const l = mine.get(id);
+    if (!l || l.type !== "routine" || resultType(r) !== "routine") return cells;
+    const b = base ? was.get(id) : resultsFromRows([r])[0];
+    if (!b) return cells;
+    if (l.name !== b.name) cells.name = l.name;
+    if (l.archived !== b.archived) cells.archived = l.archived;
+    if (l.every_days !== b.every_days) cells.every_days = l.every_days;
+    if (l.goal !== b.goal) cells.goal = l.goal;
     return cells;
   });
   const known = new Set(remote.map((r) => r.id?.trim()));
-  const added = local.filter((r) => r.type === "routine" && !known.has(r.id));
-  for (const r of added) {
+  for (const r of local) {
+    if (r.type !== "routine" || known.has(r.id) || was.has(r.id)) continue;
     rows.push({ id: r.id, sub_goal: "", name: r.name, type: "routine", archived: r.archived, every_days: r.every_days, goal: r.goal });
   }
-  const results = resultsFromRows(remote).map((r) => {
-    const l = mine.get(r.id);
-    return l ? { ...r, name: l.name, archived: l.archived, ...(r.type === "routine" ? { every_days: l.every_days, goal: l.goal } : {}) } : r;
-  });
-  return { rows, results: [...results, ...added] };
+  return { rows, results: resultsFromRows(rows.map(asRow)) };
+}
+
+/**
+ * The sheet's `goals` and `sub_goals` rows with the phone's own edits applied by id: an area's colour
+ * and archived flag, a goal's archived flag, each only when it changed since `base`. No row is added,
+ * dropped or renamed. Without a base nothing is written.
+ */
+export function mergeAreas(remote: Pick<Tables, "goals" | "sub_goals">, local: Config, base: Config | null): Record<"goals" | "sub_goals", Values[]> {
+  if (!base) return remote;
+  const goalOf = new Map(local.goals.map((g) => [g.id, g]));
+  const goalWas = new Map(base.goals.map((g) => [g.id, g]));
+  const subOf = new Map(local.subGoals.map((g) => [g.id, g]));
+  const subWas = new Map(base.subGoals.map((g) => [g.id, g]));
+  return {
+    goals: remote.goals.map((r) => {
+      const l = goalOf.get(r.id);
+      const b = goalWas.get(r.id);
+      if (!l || !b) return r;
+      const cells: Values = { ...r };
+      if (l.color !== b.color) cells.color = l.color;
+      if (l.archived !== b.archived) cells.archived = l.archived;
+      return cells;
+    }),
+    sub_goals: remote.sub_goals.map((r) => {
+      const l = subOf.get(r.id);
+      const b = subWas.get(r.id);
+      if (!l || !b || l.archived === b.archived) return r;
+      return { ...r, archived: l.archived };
+    }),
+  };
 }
 
 const stepKind = (s: string | undefined): StepKind => {

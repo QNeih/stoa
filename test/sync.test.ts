@@ -118,6 +118,7 @@ function fakeGoogle(data?: Partial<Record<Tab, Cell[][]>>, failWrites = false, f
 function memStore(initial: Config, initialDirty = false) {
   let config = initial;
   let configDirty = initialDirty;
+  let base: Config | null = null;
   const checks: ResultCheck[] = [];
   const dirty = new Set<string>();
   const store: SyncStore = {
@@ -130,6 +131,10 @@ function memStore(initial: Config, initialDirty = false) {
     setConfig: async (c, d) => {
       config = c;
       configDirty = d;
+    },
+    getConfigBase: async () => base,
+    setConfigBase: async (c) => {
+      base = c;
     },
     hasChecks: async () => checks.length > 0,
     importChecks: async (cs) => void checks.push(...cs),
@@ -295,14 +300,16 @@ describe("roll-up", () => {
     expect(g.calls.filter((c) => c.includes("values:batchUpdate"))).toEqual([]);
   });
 
-  it("pushes a config edited on the phone", async () => {
-    const local: Config = { goals: [], subGoals: [{ id: "h", goal: "g", name: "H", archived: false, created: "2026-11-20", rank: 3, status: "parked" }], results: [], milestones: [], steps: [], stepItems: [] };
-    const g = fakeGoogle({ sub_goals: [["old", "g", "Old", true, ""]] });
-    const m = memStore(local, true);
+  it("pushes a goal archived on the phone and keeps the sheet's other goals", async () => {
+    const goal = (archived: boolean) => ({ id: "h", goal: "g", name: "H", archived, created: "2026-11-20", rank: 3, status: "parked" as const });
+    const g = fakeGoogle({ sub_goals: [["h", "g", "H", false, "2026-11-20", 3, "parked"], ["new", "g", "Added by Claude", false, "", 4]] });
+    const m = memStore({ ...empty, subGoals: [goal(true)] }, true);
+    await m.store.setConfigBase({ ...empty, subGoals: [goal(false)] });
     const r = await rollUp(m.store, g.api, await g.api.open());
     expect(r.configPushed).toBe(true);
-    expect(g.rows("sub_goals")).toEqual([["h", "g", "H", "FALSE", "2026-11-20", "3", "parked"]]);
+    expect(g.rows("sub_goals")).toEqual([["h", "g", "H", "TRUE", "2026-11-20", "3", "parked"], ["new", "g", "Added by Claude", "FALSE", "", "4", ""]]);
     expect(await m.store.isConfigDirty()).toBe(false);
+    expect(m.config().subGoals.map((x) => x.id)).toEqual(["h", "new"]);
   });
 
   it("gives an empty sheet the phone's config instead of emptying the phone", async () => {
@@ -384,28 +391,27 @@ describe("results", () => {
     ]);
   });
 
-  it("take the phone's names and archived flags, keep rows the check-in added and drop removed ones", async () => {
+  it("are left as the sheet has them when the phone edits a routine", async () => {
     const g = fakeGoogle({ results: remoteResults });
     const local: Config = {
       ...empty,
-      goals: [{ id: "g", name: "G", rank: 1, archived: false, color: "" }],
       results: [
         { id: "r1", subGoal: "gym", goal: "", name: "Ran 10k", type: "manual", every_days: 0, archived: true, target: 3, due: "" },
-        { id: "gone", subGoal: "gym", goal: "", name: "Removed in the sheet", type: "manual", every_days: 0, archived: false, target: 3, due: "" },
+        { id: "r2", subGoal: "gym", goal: "", name: "Trained hard", type: "routine", every_days: 1, archived: false, target: null, due: "" },
       ],
     };
     const m = memStore(local, true);
     const r = await rollUp(m.store, g.api, await g.api.open());
     expect(r.errors).toEqual([]);
     expect(g.rows("results")).toEqual([
-      ["r1", "gym", "Ran 10k", "manual", "TRUE", "", "3", "", ""],
-      ["r2", "gym", "Trained", "routine", "FALSE", "", "", "", ""],
+      ["r1", "gym", "Ran 5k", "manual", "FALSE", "", "3", "", ""],
+      ["r2", "gym", "Trained hard", "routine", "FALSE", "", "", "", ""],
       ["r3", "gym", "Plain", "manual", "FALSE", "", "", "", ""],
       ["r4", "read", "Read a book", "auto", "TRUE", "", "3", "", ""],
     ]);
     expect(m.config().results.map((x) => [x.id, x.name, x.archived])).toEqual([
-      ["r1", "Ran 10k", true],
-      ["r2", "Trained", false],
+      ["r1", "Ran 5k", false],
+      ["r2", "Trained hard", false],
     ]);
     expect(await m.store.isConfigDirty()).toBe(false);
   });
@@ -505,12 +511,13 @@ describe("key results", () => {
       ["id", "name", "rank", "archived", "color", "mine"],
       ["build", "Build", 1, false, "sky", "y"],
     ]);
-    const m = memStore({ ...empty, goals: [{ id: "build", name: "Build", rank: 1, archived: false, color: "mint" }] }, true);
-    m.store.setConfig({ ...m.config(), results: [{ id: "apps", subGoal: "job-search", goal: "", name: "Jobs applied", type: "manual", every_days: 30, archived: false, target: 24, due: "2027-01-31" }] }, true);
+    const area = (color: string) => ({ ...empty, goals: [{ id: "build", name: "Build", rank: 1, archived: false, color: color as "mint" }] });
+    const m = memStore(area("mint"), true);
+    await m.store.setConfigBase(area("sky"));
     const r = await rollUp(m.store, g.api, await g.api.open());
     expect(r.errors).toEqual([]);
     expect(g.tabs.get("results")![0]).toEqual(["id", "sub_goal", "name", "type", "archived", "every_days", "due", "target", "mine", "goal"]);
-    expect(g.rows("results")).toEqual([["apps", "job-search", "Jobs applied", "manual", "FALSE", "30", "2027-01-31", "24", "x", ""]]);
+    expect(g.rows("results")).toEqual([["apps", "job-search", "Applications", "manual", "FALSE", "30", "2027-01-31", "24", "x"]]);
     expect(g.tabs.get("goals")![0]).toEqual(["id", "name", "rank", "archived", "color", "mine"]);
     expect(g.rows("goals")).toEqual([["build", "Build", "1", "FALSE", "mint", "y"]]);
     expect(m.config().goals[0]).toMatchObject({ color: "mint" });
@@ -636,5 +643,83 @@ describe("an older sheet with time tracking", () => {
     const before = g.calls.length;
     await g.api.open();
     expect(g.calls.slice(before).filter((c) => c.includes("batchUpdate") || c.includes("batchClear"))).toEqual([]);
+  });
+});
+
+describe("a phone edit never rewrites rows it does not own", () => {
+  const sheet = () => ({
+    goals: [["career", "Career", 1, false, "sky"], ["added-area", "Added by Claude", 2, false, ""]] as Cell[][],
+    sub_goals: [["job", "career", "New job", false, "", 1, "active"], ["raise", "career", "Raise", false, "", 2, "active"]] as Cell[][],
+    results: [
+      ["kr", "job", "Applications renamed", "manual", true, 30, 24, ""],
+      ["run", "", "Run", "routine", false, 7, "", "", "career"],
+      ["kept", "", "Kept", "routine", false, 3, "", "", "career"],
+    ] as Cell[][],
+  });
+  const stale: Config = {
+    ...empty,
+    goals: [{ id: "career", name: "Career", rank: 1, archived: false, color: "sky" }],
+    subGoals: [{ id: "job", goal: "career", name: "New job", archived: false, created: "", rank: 1, status: "active" }],
+    results: [
+      { id: "kr", subGoal: "job", goal: "", name: "Applications", type: "manual", every_days: 30, archived: false, target: 24, due: "" },
+      { id: "run", subGoal: "", goal: "career", name: "Run", type: "routine", every_days: 7, archived: false, target: null, due: "" },
+      { id: "kept", subGoal: "", goal: "career", name: "Kept", type: "routine", every_days: 3, archived: false, target: null, due: "" },
+      { id: "gone", subGoal: "", goal: "career", name: "Deleted in the sheet", type: "routine", every_days: 3, archived: false, target: null, due: "" },
+    ],
+  };
+  const edited = (): Config => ({ ...stale, results: stale.results.map((r) => (r.id === "run" ? { ...r, name: "Run far", every_days: 5 } : r)) });
+
+  it("keeps goals, areas and key results the sheet gained or changed since the phone last read it", async () => {
+    const g = fakeGoogle(sheet());
+    const m = memStore(edited(), true);
+    await m.store.setConfigBase(stale);
+    const r = await rollUp(m.store, g.api, await g.api.open());
+    expect(r.errors).toEqual([]);
+    expect(g.written).toEqual(["results"]);
+    expect(g.rows("goals")).toEqual([["career", "Career", "1", "FALSE", "sky"], ["added-area", "Added by Claude", "2", "FALSE", ""]]);
+    expect(g.rows("sub_goals").map((x) => x[0])).toEqual(["job", "raise"]);
+    expect(g.rows("results")[0]).toEqual(["kr", "job", "Applications renamed", "manual", "TRUE", "30", "24", "", ""]);
+    expect(g.rows("results")[1]).toEqual(["run", "", "Run far", "routine", "FALSE", "5", "", "", "career"]);
+    expect(m.config().goals.map((x) => x.id)).toEqual(["career", "added-area"]);
+    expect(m.config().subGoals.map((x) => x.id)).toEqual(["job", "raise"]);
+    expect(m.config().results.find((x) => x.id === "kr")).toMatchObject({ name: "Applications renamed", archived: true });
+  });
+
+  it("does not bring back a routine deleted in the sheet", async () => {
+    const g = fakeGoogle(sheet());
+    const m = memStore(edited(), true);
+    await m.store.setConfigBase(stale);
+    await rollUp(m.store, g.api, await g.api.open());
+    expect(g.rows("results").map((x) => x[0])).toEqual(["kr", "run", "kept"]);
+    expect(m.config().results.map((x) => x.id)).toEqual(["kr", "run", "kept"]);
+  });
+
+  it("adds a routine made on the phone once, and keeps one the sheet changed in a field the phone did not touch", async () => {
+    const g = fakeGoogle(sheet());
+    g.tabs.get("results")![3][5] = 10;
+    const local: Config = { ...edited(), results: [...edited().results, { id: "routine-new", subGoal: "", goal: "career", name: "Stretch", type: "routine", every_days: 2, archived: false, target: null, due: "" }] };
+    const m = memStore(local, true);
+    await m.store.setConfigBase(stale);
+    await rollUp(m.store, g.api, await g.api.open());
+    expect(g.rows("results").map((x) => [x[0], x[2], x[5]])).toEqual([["kr", "Applications renamed", "30"], ["run", "Run far", "5"], ["kept", "Kept", "10"], ["routine-new", "Stretch", "2"]]);
+    expect(m.config().results.map((x) => x.id)).toEqual(["kr", "run", "kept", "routine-new"]);
+  });
+
+  it("writes an area's colour and archiving when the phone changed them, and leaves its name and rank", async () => {
+    const g = fakeGoogle(sheet());
+    const local: Config = { ...stale, goals: [{ id: "career", name: "Old name", rank: 9, archived: true, color: "mint" }] };
+    const m = memStore(local, true);
+    await m.store.setConfigBase(stale);
+    await rollUp(m.store, g.api, await g.api.open());
+    expect(g.rows("goals")).toEqual([["career", "Career", "1", "TRUE", "mint"], ["added-area", "Added by Claude", "2", "FALSE", ""]]);
+  });
+
+  it("writes no area or goal on a phone that has no base yet", async () => {
+    const g = fakeGoogle(sheet());
+    const m = memStore(edited(), true);
+    await rollUp(m.store, g.api, await g.api.open());
+    expect(g.written).toEqual(["results"]);
+    expect(g.rows("goals")).toHaveLength(2);
+    expect(g.rows("sub_goals")).toHaveLength(2);
   });
 });

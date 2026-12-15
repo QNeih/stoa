@@ -8,6 +8,8 @@ import {
   checkToRow,
   configFromRows,
   configToRows,
+  asRow,
+  mergeAreas,
   mergeResults,
   type Row,
   type SheetsApi,
@@ -25,6 +27,9 @@ export interface SyncStore {
   getConfig(): Promise<Config>;
   isConfigDirty(): Promise<boolean>;
   setConfig(config: Config, dirty: boolean): Promise<void>;
+  /** The config as last taken from or written to the sheet; null before the first sync. */
+  getConfigBase(): Promise<Config | null>;
+  setConfigBase(config: Config): Promise<void>;
   hasChecks(): Promise<boolean>;
   importChecks(checks: ResultCheck[]): Promise<void>;
   allChecks(): Promise<StoredCheck[]>;
@@ -107,29 +112,31 @@ async function pushDays(store: SyncStore, api: SheetsApi, sheetId: string, remot
 }
 
 /**
- * Pushes a config edited on the phone, else takes the sheet's. An empty sheet never empties the phone.
- * Goals and sub-goals are written as the phone has them. Results belong to the check-in: the phone's
- * names and archived flags go onto the sheet's rows, and the phone then takes the merged list.
+ * Pushes the phone's own config edits, else takes the sheet's. An empty sheet never empties the phone
+ * and takes the phone's areas and goals. Otherwise the phone writes only routine rows of `results`,
+ * an area's colour and archiving and a goal's archiving, merged by id onto the sheet's current rows;
+ * the phone then takes the merged sheet.
  */
 async function syncConfig(store: SyncStore, api: SheetsApi, sheetId: string, remote: Pick<Tables, "goals" | "sub_goals" | "results" | "milestones" | "steps" | "step_items">): Promise<boolean> {
   const local = await store.getConfig();
   const remoteConfig = configFromRows(remote);
-  const model = { milestones: remoteConfig.milestones, steps: remoteConfig.steps, stepItems: remoteConfig.stepItems };
   if (!(await store.isConfigDirty()) && !(isEmpty(remoteConfig) && !isEmpty(local))) {
     await store.setConfig(remoteConfig, false);
+    await store.setConfigBase(remoteConfig);
     return false;
   }
+  const base = await store.getConfigBase();
   await store.setConfig(local, false);
   try {
-    const merged = mergeResults(remote.results, local.results);
-    const rows = { ...configToRows(local, remote), results: merged.rows };
+    const merged = mergeResults(remote.results, local.results, base?.results ?? null);
+    const areas = mergeAreas(remote, local, base);
+    const seeded = isEmpty(remoteConfig) ? configToRows(local, remote) : null;
+    const rows = { goals: seeded?.goals ?? areas.goals, sub_goals: seeded?.sub_goals ?? areas.sub_goals, results: merged.rows };
     const changed = (["goals", "sub_goals", "results"] as const).filter((t) => !same(t, rows[t], remote[t]));
     if (changed.length) await api.write(sheetId, Object.fromEntries(changed.map((t) => [t, rows[t]])));
-    // An edit made during the push leaves the config dirty; the next roll-up merges it.
-    if (!(await store.isConfigDirty())) {
-      const current = await store.getConfig();
-      await store.setConfig({ ...current, ...model, results: merged.results }, false);
-    }
+    const taken = configFromRows({ ...remote, goals: rows.goals.map(asRow), sub_goals: rows.sub_goals.map(asRow), results: rows.results.map(asRow) });
+    await store.setConfigBase(taken);
+    if (!(await store.isConfigDirty())) await store.setConfig(taken, false);
     return changed.length > 0;
   } catch (e) {
     await store.setConfig(local, true);

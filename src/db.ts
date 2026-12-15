@@ -121,6 +121,9 @@ export class Store implements SyncStore {
     await this.kvSet("configDirty", dirty);
   }
 
+  getConfigBase = () => this.kvGet<Config | null>("configBase", null).then((c) => (c ? normalizeConfig(c) : null));
+  setConfigBase = (config: Config) => this.kvSet("configBase", config);
+
   dirtyDays = () => this.kvGet<string[]>("dirtyDays", []);
 
   async markDirty(day: string): Promise<void> {
