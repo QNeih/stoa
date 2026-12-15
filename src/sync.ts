@@ -151,9 +151,10 @@ async function pushDays(store: SyncStore, api: SheetsApi, sheetId: string, remot
  * Goals and sub-goals are written as the phone has them. Results belong to the check-in: the phone's
  * names and archived flags go onto the sheet's rows, and the phone then takes the merged list.
  */
-async function syncConfig(store: SyncStore, api: SheetsApi, sheetId: string, remote: Pick<Tables, "goals" | "sub_goals" | "results">): Promise<boolean> {
+async function syncConfig(store: SyncStore, api: SheetsApi, sheetId: string, remote: Pick<Tables, "goals" | "sub_goals" | "results" | "milestones" | "steps" | "step_items">): Promise<boolean> {
   const local = await store.getConfig();
   const remoteConfig = configFromRows(remote);
+  const model = { milestones: remoteConfig.milestones, steps: remoteConfig.steps, stepItems: remoteConfig.stepItems };
   if (!(await store.isConfigDirty()) && !(isEmpty(remoteConfig) && !isEmpty(local))) {
     await store.setConfig(remoteConfig, false);
     return false;
@@ -170,7 +171,7 @@ async function syncConfig(store: SyncStore, api: SheetsApi, sheetId: string, rem
       const caps = new Map(remoteConfig.goals.map((g) => [g.id, g.weekly_cap_h]));
       const current = await store.getConfig();
       const goals = current.goals.map((g) => (caps.has(g.id) ? { ...g, weekly_cap_h: caps.get(g.id)! } : g));
-      await store.setConfig({ ...current, goals, results: merged.results }, false);
+      await store.setConfig({ ...current, ...model, goals, results: merged.results }, false);
     }
     return changed.length > 0;
   } catch (e) {
@@ -201,7 +202,7 @@ async function pushPlan(store: SyncStore, api: SheetsApi, sheetId: string, remot
 
 export async function rollUp(store: SyncStore, api: SheetsApi, sheetId: string, today: string): Promise<RollUpResult> {
   const result: RollUpResult = { pushedDays: [], configPushed: false, plan: null, errors: [] };
-  const remote = await api.read(sheetId, ["logs", "result_checks", "goals", "sub_goals", "results", "plans"]);
+  const remote = await api.read(sheetId, ["logs", "result_checks", "goals", "sub_goals", "results", "plans", "milestones", "steps", "step_items"]);
 
   try {
     // Checks written elsewhere come in first, so the rewrite of their days keeps them.

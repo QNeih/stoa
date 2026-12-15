@@ -77,7 +77,8 @@ Sub-goals were once called habits: opening an older sheet renames its `habits` t
 
 - `goals`: id, name, rank, archived, color (one of sixteen palette keys; empty picks one of the first eight from the id),
   weekly_cap_h (hours a week the goal may take; empty means no cap; set in the sheet, never by the app).
-  `sub_goals`: id, goal, name, archived, created (local date; empty means older than any session).
+  `sub_goals`: id, goal, name, archived, created (local date; empty means older than any session),
+  rank (order within the area; empty means 0), status (`active` or `parked`; empty means active).
   The app reads them, and writes them back after a change on the phone. An empty sheet takes the phone's config.
 - `results`: id, sub_goal, name, type (`manual` or `routine`), min_minutes (retired), archived,
   every_days (routine: empty means 1, daily; key result: a rolling window, empty means all checks count),
@@ -86,6 +87,13 @@ Sub-goals were once called habits: opening an older sheet renames its `habits` t
   Automatic results (type `auto`, done on days with at least min_minutes of sessions) are retired: such rows stay
   in the sheet but are not read, since the Goals tab already shows session time. A routine is due when it has no standing check from the last
   every_days days (counted from its latest check's day).
+  `results` also has `goal` (the area of a routine, a `goals` id); for a routine the app writes back its name, archived flag, every_days and goal.
+- `milestones`: id, sub_goal, name, planned (date, frozen), forecast (date), done (date, empty while open), gate (the question at its end),
+  result (optional key result id whose target meets it).
+  `steps`: id, sub_goal, milestone (optional), order, kind (`done`, `current`, `repeat`, `next`, `decision`, `fog`), label (up to 3 words), detail, done (date),
+  target (repeat), result (optional key result id whose standing checks give a repeat step's count), branches (one per line), date (optional planned date).
+  `step_items`: id, step, day, label, outcome (items of a repeat step without a key result).
+  Written by Claude from brain dumps; the app reads them and never writes these tabs.
 - `result_checks`: id, result, day, checked_at, note, minutes_since_last, removed_at. Written by the app when a
   manual result, key result or routine is checked; unchecking fills `removed_at` and keeps the row. Rows also come from
   outside the app (the daily Jobs task appends key-result checks). Every roll-up first takes the sheet's rows into the

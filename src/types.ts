@@ -22,6 +22,10 @@ export interface SubGoal {
   archived: boolean;
   /** Local date (YYYY-MM-DD) the sub-goal was created; "" means older than any session. */
   created: string;
+  /** Order within its area, ascending; 0 when the sheet leaves it empty. */
+  rank: number;
+  /** `parked` goals stay out of the main list; empty in the sheet reads as active. */
+  status: "active" | "parked";
 }
 
 /**
@@ -34,6 +38,8 @@ export interface SubGoal {
 export interface Result {
   id: string;
   subGoal: string;
+  /** The area (a `goals` row) a routine belongs to; "" for a result that is not a routine or has none. */
+  goal: string;
   name: string;
   type: "manual" | "routine";
   /**
@@ -53,6 +59,62 @@ export interface Config {
   /** Sub-goals. */
   subGoals: SubGoal[];
   results: Result[];
+  /** Phases of a goal (sub-goal); written by Claude into the sheet, read-only in the app. */
+  milestones: Milestone[];
+  /** The steps of goals' diagrams; read-only in the app. */
+  steps: Step[];
+  /** The dated items of repeat steps not tied to a key result; read-only in the app. */
+  stepItems: StepItem[];
+}
+
+/** A phase of a goal. `planned` is frozen, `forecast` moves; a milestone is reached once `done` has a date. */
+export interface Milestone {
+  id: string;
+  subGoal: string;
+  name: string;
+  planned: string;
+  forecast: string;
+  /** Date (YYYY-MM-DD) it was reached; "" while open. */
+  done: string;
+  /** The question at the milestone's end; "" without one. */
+  gate: string;
+  /** Id of a key result whose target meets the milestone; "" without one. */
+  result: string;
+}
+
+export const STEP_KINDS = ["done", "current", "repeat", "next", "decision", "fog"] as const;
+export type StepKind = (typeof STEP_KINDS)[number];
+
+/** One node on a goal's path. */
+export interface Step {
+  id: string;
+  subGoal: string;
+  /** The milestone it belongs to; "" without one. */
+  milestone: string;
+  order: number;
+  kind: StepKind;
+  /** At most three words. */
+  label: string;
+  detail: string;
+  /** Date (YYYY-MM-DD) it was finished; "" while open. */
+  done: string;
+  /** Repeat steps: the count that fills the bar; null otherwise. */
+  target: number | null;
+  /** Repeat steps: id of the key result whose standing checks give the count; "" without one. */
+  result: string;
+  /** Decision and fog steps: one branch per entry. */
+  branches: string[];
+  /** Planned date (YYYY-MM-DD) of the step, shown as a countdown while in the future; "" without one. */
+  date: string;
+}
+
+/** An item of a repeat step (an application with its outcome). */
+export interface StepItem {
+  id: string;
+  step: string;
+  day: string;
+  label: string;
+  outcome: string;
 }
 
 export interface PlanItem {

@@ -177,7 +177,7 @@ function memStore(initial: Config, initialDirty = false) {
   return { store, add, addCheck, uncheck, editPlan, entries, checks, dirty, plan: () => plan, config: () => config };
 }
 
-const empty: Config = { goals: [], subGoals: [], results: [] };
+const empty: Config = { goals: [], subGoals: [], results: [], milestones: [], steps: [], stepItems: [] };
 const session: LogEntry = {
   type: "session",
   subGoal: "gym",
@@ -239,12 +239,15 @@ describe("Stoa sheet", () => {
     g.tabs.set("sub_goals", [["id", "goal", "name", "archived", "mine"], ["h", "g", "H", false, "x"]]);
     await g.api.open();
     expect(g.tabs.get("goals")).toEqual([[...TABS.goals], ["g", "G", 1, false]]);
-    expect(g.tabs.get("sub_goals")).toEqual([["id", "goal", "name", "archived", "mine", "created"], ["h", "g", "H", false, "x"]]);
+    expect(g.tabs.get("sub_goals")).toEqual([["id", "goal", "name", "archived", "mine", "created", "rank", "status"], ["h", "g", "H", false, "x"]]);
     const { goals, sub_goals } = await g.api.read("sheet-1", ["goals", "sub_goals"]);
     expect(configFromRows({ goals, sub_goals, results: [] })).toEqual({
       goals: [{ id: "g", name: "G", rank: 1, archived: false, color: "", weekly_cap_h: null }],
-      subGoals: [{ id: "h", goal: "g", name: "H", archived: false, created: "" }],
+      subGoals: [{ id: "h", goal: "g", name: "H", archived: false, created: "", rank: 0, status: "active" }],
       results: [],
+      milestones: [],
+      steps: [],
+      stepItems: [],
     });
   });
 
@@ -321,11 +324,14 @@ describe("roll-up", () => {
     expect(m.config()).toEqual({
       goals: [{ id: "g", name: "G", rank: 1, archived: false, color: "sky", weekly_cap_h: null }],
       subGoals: [
-        { id: "gym", goal: "g", name: "Gym", archived: false, created: "2026-11-01" },
-        { id: "old", goal: "g", name: "Old", archived: true, created: "" },
-        { id: "bad", goal: "g", name: "Bad", archived: false, created: "" },
+        { id: "gym", goal: "g", name: "Gym", archived: false, created: "2026-11-01", rank: 0, status: "active" },
+        { id: "old", goal: "g", name: "Old", archived: true, created: "", rank: 0, status: "active" },
+        { id: "bad", goal: "g", name: "Bad", archived: false, created: "", rank: 0, status: "active" },
       ],
       results: [],
+      milestones: [],
+      steps: [],
+      stepItems: [],
     });
     expect(m.plan()).toEqual({ date: "2026-11-22", items: [{ subGoal: "gym", task: "Legs" }] });
     expect(await m.store.dirtyDays()).toEqual([]);
@@ -356,17 +362,17 @@ describe("roll-up", () => {
   });
 
   it("pushes a config edited on the phone", async () => {
-    const local: Config = { goals: [], subGoals: [{ id: "h", goal: "g", name: "H", archived: false, created: "2026-11-20" }], results: [] };
+    const local: Config = { goals: [], subGoals: [{ id: "h", goal: "g", name: "H", archived: false, created: "2026-11-20", rank: 3, status: "parked" }], results: [], milestones: [], steps: [], stepItems: [] };
     const g = fakeGoogle({ sub_goals: [["old", "g", "Old", true, ""]] });
     const m = memStore(local, true);
     const r = await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
     expect(r.configPushed).toBe(true);
-    expect(g.rows("sub_goals")).toEqual([["h", "g", "H", "FALSE", "2026-11-20"]]);
+    expect(g.rows("sub_goals")).toEqual([["h", "g", "H", "FALSE", "2026-11-20", "3", "parked"]]);
     expect(await m.store.isConfigDirty()).toBe(false);
   });
 
   it("gives an empty sheet the phone's config instead of emptying the phone", async () => {
-    const local: Config = { goals: [{ id: "g", name: "G", rank: 1, archived: false, color: "mint", weekly_cap_h: null }], subGoals: [], results: [] };
+    const local: Config = { goals: [{ id: "g", name: "G", rank: 1, archived: false, color: "mint", weekly_cap_h: null }], subGoals: [], results: [], milestones: [], steps: [], stepItems: [] };
     const g = fakeGoogle({});
     const m = memStore(local);
     const r = await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
@@ -543,8 +549,8 @@ describe("results", () => {
     const m = memStore(empty);
     await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
     expect(m.config().results).toEqual([
-      { id: "r1", subGoal: "gym", name: "Ran 5k", type: "manual", every_days: 1, archived: false, target: null, due: "" },
-      { id: "r2", subGoal: "gym", name: "Trained", type: "routine", every_days: 1, archived: false, target: null, due: "" },
+      { id: "r1", subGoal: "gym", goal: "", name: "Ran 5k", type: "manual", every_days: 1, archived: false, target: null, due: "" },
+      { id: "r2", subGoal: "gym", goal: "", name: "Trained", type: "routine", every_days: 1, archived: false, target: null, due: "" },
     ]);
   });
 
@@ -554,17 +560,17 @@ describe("results", () => {
       ...empty,
       goals: [{ id: "g", name: "G", rank: 1, archived: false, color: "", weekly_cap_h: null }],
       results: [
-        { id: "r1", subGoal: "gym", name: "Ran 10k", type: "manual", every_days: 1, archived: true, target: null, due: "" },
-        { id: "gone", subGoal: "gym", name: "Removed in the sheet", type: "manual", every_days: 1, archived: false, target: null, due: "" },
+        { id: "r1", subGoal: "gym", goal: "", name: "Ran 10k", type: "manual", every_days: 1, archived: true, target: null, due: "" },
+        { id: "gone", subGoal: "gym", goal: "", name: "Removed in the sheet", type: "manual", every_days: 1, archived: false, target: null, due: "" },
       ],
     };
     const m = memStore(local, true);
     const r = await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
     expect(r.errors).toEqual([]);
     expect(g.rows("results")).toEqual([
-      ["r1", "gym", "Ran 10k", "manual", "", "TRUE", "", "", ""],
-      ["r2", "gym", "Trained", "routine", "", "FALSE", "", "", ""],
-      ["r3", "read", "Read a book", "auto", "45", "TRUE", "", "", ""],
+      ["r1", "gym", "Ran 10k", "manual", "", "TRUE", "", "", "", ""],
+      ["r2", "gym", "Trained", "routine", "", "FALSE", "", "", "", ""],
+      ["r3", "read", "Read a book", "auto", "45", "TRUE", "", "", "", ""],
     ]);
     expect(m.config().results.map((x) => [x.id, x.name, x.archived])).toEqual([
       ["r1", "Ran 10k", true],
@@ -643,7 +649,7 @@ describe("key results and weekly caps", () => {
   it("keep their cells, columns in any order and columns the app does not know when the phone rewrites the tabs", async () => {
     const g = fakeGoogle({});
     g.tabs.set("results", [
-      ["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days", "due", "target", "mine"],
+      ["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days", "due", "target", "mine", "goal"],
       ["apps", "job-search", "Applications", "manual", "", false, 30, "2027-01-31", 24, "x"],
     ]);
     g.tabs.set("goals", [
@@ -651,13 +657,80 @@ describe("key results and weekly caps", () => {
       ["build", "Build", 1, false, "sky", "y", 5],
     ]);
     const m = memStore({ ...empty, goals: [{ id: "build", name: "Build", rank: 1, archived: false, color: "mint", weekly_cap_h: null }] }, true);
-    m.store.setConfig({ ...m.config(), results: [{ id: "apps", subGoal: "job-search", name: "Jobs applied", type: "manual", every_days: 30, archived: false, target: 24, due: "2027-01-31" }] }, true);
+    m.store.setConfig({ ...m.config(), results: [{ id: "apps", subGoal: "job-search", goal: "", name: "Jobs applied", type: "manual", every_days: 30, archived: false, target: 24, due: "2027-01-31" }] }, true);
     const r = await rollUp(m.store, g.api, await g.api.open(), "2026-11-22");
     expect(r.errors).toEqual([]);
-    expect(g.tabs.get("results")![0]).toEqual(["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days", "due", "target", "mine"]);
-    expect(g.rows("results")).toEqual([["apps", "job-search", "Jobs applied", "manual", "", "FALSE", "30", "2027-01-31", "24", "x"]]);
+    expect(g.tabs.get("results")![0]).toEqual(["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days", "due", "target", "mine", "goal"]);
+    expect(g.rows("results")).toEqual([["apps", "job-search", "Jobs applied", "manual", "", "FALSE", "30", "2027-01-31", "24", "x", ""]]);
     expect(g.tabs.get("goals")![0]).toEqual(["id", "name", "rank", "archived", "color", "mine", "weekly_cap_h"]);
     expect(g.rows("goals")).toEqual([["build", "Build", "1", "FALSE", "mint", "y", "5"]]);
     expect(m.config().goals[0]).toMatchObject({ color: "mint", weekly_cap_h: 5 });
+  });
+});
+
+describe("goal model tabs", () => {
+  it("are added with their columns to an older sheet that lacks them, keeping its cells", async () => {
+    const g = fakeGoogle({ sub_goals: [["job", "career", "New job", false, "2026-11-01"]], results: [["r1", "gym", "Trained", "routine", "", false, 7]] });
+    for (const t of ["milestones", "steps", "step_items"]) g.tabs.delete(t);
+    g.tabs.set("sub_goals", [["id", "goal", "name", "archived", "created"], ["job", "career", "New job", false, "2026-11-01"]]);
+    g.tabs.set("results", [["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days", "target", "due"], ["r1", "gym", "Trained", "routine", "", false, 7, "", ""]]);
+    await g.api.open();
+    expect(g.tabs.get("milestones")![0]).toEqual([...TABS.milestones]);
+    expect(g.tabs.get("steps")![0]).toEqual(["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date"]);
+    expect(g.tabs.get("step_items")![0]).toEqual(["id", "step", "day", "label", "outcome"]);
+    expect(g.tabs.get("sub_goals")![0]).toEqual(["id", "goal", "name", "archived", "created", "rank", "status"]);
+    expect(g.tabs.get("results")![0].slice(-1)).toEqual(["goal"]);
+    expect(g.rows("sub_goals")).toEqual([["job", "career", "New job", "FALSE", "2026-11-01"]]);
+  });
+
+  it("are read into the config: milestones, steps of all six kinds with branches and dates, items, goal rank and status, a routine's area", async () => {
+    const g = fakeGoogle({
+      sub_goals: [["job", "career", "New job", false, "2026-11-01", 2, "parked"], ["raise", "career", "Raise", false, "", "", ""]],
+      results: [["run", "", "Run", "routine", "", false, 7, "", "", "health"]],
+      milestones: [["m1", "job", "Offer", "2027-01-31", "2027-02-15", "", "Take it?", "apps"]],
+      steps: [
+        ["s1", "job", "m1", 1, "done", "CV", "Rewrote it", "2026-11-05", "", "", "", ""],
+        ["s2", "job", "m1", 2, "repeat", "Apply", "", "", 24, "apps", "", ""],
+        ["s3", "job", "m1", 3, "decision", "Offer?", "", "", "", "", "Accept\nNegotiate", "2027-02-01"],
+        ["s4", "job", "", 4, "weird", "Odd", "", "", "", "", "", ""],
+      ],
+      step_items: [["i1", "s2", "2026-12-01", "Acme", "Waiting"]],
+    });
+    const t = await g.api.read(await g.api.open(), ["goals", "sub_goals", "results", "milestones", "steps", "step_items"]);
+    const c = configFromRows(t);
+    expect(c.subGoals.map((x) => [x.id, x.rank, x.status])).toEqual([["job", 2, "parked"], ["raise", 0, "active"]]);
+    expect(c.results[0]).toMatchObject({ id: "run", goal: "health", type: "routine", every_days: 7 });
+    expect(c.milestones).toEqual([{ id: "m1", subGoal: "job", name: "Offer", planned: "2027-01-31", forecast: "2027-02-15", done: "", gate: "Take it?", result: "apps" }]);
+    expect(c.steps.map((s) => [s.id, s.kind, s.order, s.target, s.result, s.branches, s.date, s.done])).toEqual([
+      ["s1", "done", 1, null, "", [], "", "2026-11-05"],
+      ["s2", "repeat", 2, 24, "apps", [], "", ""],
+      ["s3", "decision", 3, null, "", ["Accept", "Negotiate"], "2027-02-01", ""],
+      ["s4", "fog", 4, null, "", [], "", ""],
+    ]);
+    expect(c.stepItems).toEqual([{ id: "i1", step: "s2", day: "2026-12-01", label: "Acme", outcome: "Waiting" }]);
+  });
+
+  it("are stored on the phone by a roll-up and never written back", async () => {
+    const g = fakeGoogle({ milestones: [["m1", "job", "Offer", "2027-01-31", "", "", "", ""]], steps: [["s1", "job", "", 1, "next", "Call", "", "", "", "", "", ""]], step_items: [["i1", "s1", "2026-12-01", "A", ""]] });
+    const m = memStore(empty, true);
+    const r = await rollUp(m.store, g.api, await g.api.open(), "2026-12-15");
+    expect(r.errors).toEqual([]);
+    expect(g.written.filter((t) => ["milestones", "steps", "step_items"].includes(t))).toEqual([]);
+    const m2 = memStore(empty);
+    await rollUp(m2.store, g.api, await g.api.open(), "2026-12-15");
+    expect(m2.config().milestones.map((x) => x.id)).toEqual(["m1"]);
+    expect(m2.config().steps.map((x) => x.kind)).toEqual(["next"]);
+    expect(m2.config().stepItems).toHaveLength(1);
+  });
+
+  it("write a routine's interval and area back by header name on a phone edit, keeping unknown columns", async () => {
+    const g = fakeGoogle({});
+    g.tabs.set("results", [["id", "sub_goal", "name", "type", "mine", "archived", "every_days", "goal"], ["run", "", "Run", "routine", "x", false, 7, "health"]]);
+    const local: Config = { ...empty, results: [{ id: "run", subGoal: "", goal: "career", name: "Run", type: "routine", every_days: 3, archived: false, target: null, due: "" }] };
+    const m = memStore(local, true);
+    const r = await rollUp(m.store, g.api, await g.api.open(), "2026-12-15");
+    expect(r.errors).toEqual([]);
+    expect(g.tabs.get("results")![0].slice(0, 8)).toEqual(["id", "sub_goal", "name", "type", "mine", "archived", "every_days", "goal"]);
+    expect(g.rows("results")).toEqual([["run", "", "Run", "routine", "x", "FALSE", "3", "career", "", "", ""]]);
   });
 });

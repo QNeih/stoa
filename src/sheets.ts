@@ -2,7 +2,7 @@
 // and the mapping between its rows and the app's types.
 import { AuthError } from "./googleAuth";
 import { isPaletteKey } from "./palette";
-import type { Config, LogEntry, Plan, Result, ResultCheck, StoredEntry } from "./types";
+import { STEP_KINDS, type Config, type LogEntry, type Milestone, type Plan, type Result, type ResultCheck, type Step, type StepItem, type StepKind, type StoredEntry } from "./types";
 
 /**
  * Tabs and their header rows. Rows are read and written by header name, in the order the sheet's
@@ -13,15 +13,20 @@ import type { Config, LogEntry, Plan, Result, ResultCheck, StoredEntry } from ".
  * `minutes` column on `plans` (see `RETIRED_COLUMNS`) and a `plan_days` tab, which the app ignores.
  * Automatic results are retired: `results` rows of type `auto` and the `min_minutes` column stay for
  * old rows, which the app neither reads nor removes.
+ * The goal model (`milestones`, `steps`, `step_items`, `rank` and `status` on `sub_goals`, `goal` on
+ * `results`) is written by Claude into the sheet; the app reads it and never writes those tabs.
  * Sub-goals were once habits: an older sheet's `habits` tab and `habit` columns are renamed on open.
  */
 export const TABS = {
   goals: ["id", "name", "rank", "archived", "color", "weekly_cap_h"],
-  sub_goals: ["id", "goal", "name", "archived", "created"],
-  results: ["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days", "target", "due"],
+  sub_goals: ["id", "goal", "name", "archived", "created", "rank", "status"],
+  results: ["id", "sub_goal", "name", "type", "min_minutes", "archived", "every_days", "target", "due", "goal"],
   result_checks: ["id", "result", "day", "checked_at", "note", "minutes_since_last", "removed_at"],
   counters: ["id", "goal", "name"],
   plans: ["date", "sub_goal", "task"],
+  milestones: ["id", "sub_goal", "name", "planned", "forecast", "done", "gate", "result"],
+  steps: ["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date"],
+  step_items: ["id", "step", "day", "label", "outcome"],
   logs: ["id", "day", "type", "sub_goal", "task", "start", "end", "note", "counter", "delta"],
 } as const;
 
@@ -283,6 +288,7 @@ export function resultsFromRows(rows: Row[]): Result[] {
       return {
         id: r.id.trim(),
         subGoal: r.sub_goal ?? "",
+        goal: type === "routine" ? (r.goal ?? "").trim() : "",
         name: r.name ?? "",
         type,
         every_days: target !== null ? Math.max(0, every ?? 0) : Math.max(DEFAULT_EVERY_DAYS, every ?? DEFAULT_EVERY_DAYS),
@@ -305,16 +311,69 @@ export function mergeResults(remote: Row[], local: Result[]): { rows: Values[]; 
     const l = mine.get(r.id?.trim());
     if (l && l.name !== (r.name ?? "")) cells.name = l.name;
     if (l && l.archived !== isTrue(r.archived)) cells.archived = l.archived;
+    if (l && l.type === "routine" && resultType(r) === "routine") {
+      const remoteEvery = resultsFromRows([r])[0]?.every_days;
+      if (l.every_days !== remoteEvery) cells.every_days = l.every_days;
+      if (l.goal !== (r.goal ?? "").trim()) cells.goal = l.goal;
+    }
     return cells;
   });
   const results = resultsFromRows(remote).map((r) => {
     const l = mine.get(r.id);
-    return l ? { ...r, name: l.name, archived: l.archived } : r;
+    return l ? { ...r, name: l.name, archived: l.archived, ...(r.type === "routine" ? { every_days: l.every_days, goal: l.goal } : {}) } : r;
   });
   return { rows, results };
 }
 
-export function configFromRows(t: Pick<Tables, "goals" | "sub_goals" | "results">): Config {
+const stepKind = (s: string | undefined): StepKind => {
+  const k = (s ?? "").trim().toLowerCase();
+  return (STEP_KINDS as readonly string[]).includes(k) ? (k as StepKind) : "fog";
+};
+
+/** The `milestones` rows with an id. */
+export function milestonesFromRows(rows: Row[]): Milestone[] {
+  return rows
+    .filter((r) => r.id?.trim())
+    .map((r) => ({
+      id: r.id.trim(),
+      subGoal: (r.sub_goal ?? "").trim(),
+      name: r.name ?? "",
+      planned: isoDay(r.planned),
+      forecast: isoDay(r.forecast),
+      done: isoDay(r.done),
+      gate: r.gate ?? "",
+      result: (r.result ?? "").trim(),
+    }));
+}
+
+/** The `steps` rows with an id, in sheet order; an unknown kind reads as fog. */
+export function stepsFromRows(rows: Row[]): Step[] {
+  return rows
+    .filter((r) => r.id?.trim())
+    .map((r) => ({
+      id: r.id.trim(),
+      subGoal: (r.sub_goal ?? "").trim(),
+      milestone: (r.milestone ?? "").trim(),
+      order: num(r.order),
+      kind: stepKind(r.kind),
+      label: r.label ?? "",
+      detail: r.detail ?? "",
+      done: isoDay(r.done),
+      target: intOrNull(r.target),
+      result: (r.result ?? "").trim(),
+      branches: (r.branches ?? "").split(/\r?\n/).map((b) => b.trim()).filter(Boolean),
+      date: isoDay(r.date),
+    }));
+}
+
+/** The `step_items` rows with an id. */
+export function stepItemsFromRows(rows: Row[]): StepItem[] {
+  return rows
+    .filter((r) => r.id?.trim())
+    .map((r) => ({ id: r.id.trim(), step: (r.step ?? "").trim(), day: isoDay(r.day), label: r.label ?? "", outcome: r.outcome ?? "" }));
+}
+
+export function configFromRows(t: Pick<Tables, "goals" | "sub_goals" | "results"> & Partial<Pick<Tables, "milestones" | "steps" | "step_items">>): Config {
   return {
     goals: t.goals
       .filter((r) => r.id)
@@ -332,8 +391,19 @@ export function configFromRows(t: Pick<Tables, "goals" | "sub_goals" | "results"
       }),
     subGoals: t.sub_goals
       .filter((r) => r.id)
-      .map((r) => ({ id: r.id, goal: r.goal ?? "", name: r.name ?? "", archived: isTrue(r.archived), created: isoDay(r.created) })),
+      .map((r) => ({
+        id: r.id,
+        goal: r.goal ?? "",
+        name: r.name ?? "",
+        archived: isTrue(r.archived),
+        created: isoDay(r.created),
+        rank: num(r.rank),
+        status: (r.status ?? "").trim().toLowerCase() === "parked" ? ("parked" as const) : ("active" as const),
+      })),
     results: resultsFromRows(t.results),
+    milestones: milestonesFromRows(t.milestones ?? []),
+    steps: stepsFromRows(t.steps ?? []),
+    stepItems: stepItemsFromRows(t.step_items ?? []),
   };
 }
 
@@ -355,7 +425,7 @@ export function configToRows(c: Config, remote: Pick<Tables, "goals" | "sub_goal
       archived: g.archived,
       color: g.color,
     })),
-    sub_goals: c.subGoals.map((h) => ({ ...subGoals.get(h.id), id: h.id, goal: h.goal, name: h.name, archived: h.archived, created: h.created })),
+    sub_goals: c.subGoals.map((h) => ({ rank: h.rank, status: h.status, ...subGoals.get(h.id), id: h.id, goal: h.goal, name: h.name, archived: h.archived, created: h.created })),
   };
 }
 

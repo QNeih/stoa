@@ -27,8 +27,11 @@ export interface SyncStatus {
 function normalizeConfig(c: Partial<Config> | undefined): Config {
   return {
     goals: (c?.goals ?? []).map((g) => ({ ...g, color: g.color && isPaletteKey(g.color) ? g.color : "", weekly_cap_h: g.weekly_cap_h ?? null })),
-    subGoals: (c?.subGoals ?? []).map((h) => ({ ...h, created: h.created ?? "" })),
-    results: (c?.results ?? []).map((r) => ({ ...r, target: r.target ?? null, due: r.due ?? "" })),
+    subGoals: (c?.subGoals ?? []).map((h) => ({ ...h, created: h.created ?? "", rank: h.rank ?? 0, status: h.status ?? "active" })),
+    results: (c?.results ?? []).map((r) => ({ ...r, goal: r.goal ?? "", target: r.target ?? null, due: r.due ?? "" })),
+    milestones: c?.milestones ?? [],
+    steps: c?.steps ?? [],
+    stepItems: c?.stepItems ?? [],
   };
 }
 
