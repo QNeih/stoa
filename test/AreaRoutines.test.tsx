@@ -86,7 +86,7 @@ describe("Routines on an area", () => {
   it("adds the routine checks of an area with routines to its row note at the top, and leaves the count", async () => {
     await mount("#/goals");
     const notes = [...container.querySelectorAll(".breakdown .chip-note")].map((n) => n.textContent);
-    expect(notes).toEqual(["1/1 reached · 2 routine checks", "0/0 reached · 3 routine checks"]);
+    expect(notes).toEqual(["2 routine checks", "3 routine checks"]);
     expect(container.querySelector(".time-total strong")!.textContent).toBe("1 in total");
   });
 

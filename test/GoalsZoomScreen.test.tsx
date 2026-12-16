@@ -89,7 +89,7 @@ describe("Goals zoom", () => {
 
   it("counts milestones reached per area at the top, in whole numbers", () => {
     expect(total()).toBe("3 in total");
-    expect(rows()).toEqual([["Career", "2", "2/3 reached"], ["Build", "1", "1/1 reached"]]);
+    expect(rows()).toEqual([["Career", "2/3"], ["Build", "1/1"]]);
   });
 
   it("puts the total on the area's name line and the note on a line of its own", async () => {
@@ -97,7 +97,7 @@ describe("Goals zoom", () => {
     const strong = container.querySelector(".time-total strong")!;
     expect(strong.parentElement!.contains(container.querySelector(".time-total .color-dot"))).toBe(true);
     const row = [...container.querySelectorAll(".chip-open")].find((b) => b.textContent!.startsWith("New job"))!;
-    expect(row.querySelector(":scope > .chip-note")!.textContent).toBe("1/2 reached · Call recruiter · in 6 days");
+    expect(row.querySelector(":scope > .chip-note")!.textContent).toBe("Call recruiter · in 6 days");
     expect(row.querySelector(".name")!.textContent).toBe("New job");
   });
 

@@ -40,14 +40,16 @@ function AreaList() {
   const hasRoutines = new Set(areaRoutines(config.results).map((r) => r.goal));
   const notes = Object.fromEntries(
     areas.map((g) => {
-      const mine = reachedConfig.milestones.filter((m) => reachedConfig.subGoals.some((h) => h.id === m.subGoal && h.goal === g.id));
-      const parts = [`${mine.filter((m) => m.done).length}/${mine.length} reached`];
+      const parts: string[] = [];
       if (hasRoutines.has(g.id)) {
         const n = eventsInView(routineChecks.filter((e) => e.id === g.id), view, new Date());
         parts.push(`${n} routine ${n === 1 ? "check" : "checks"}`);
       }
       return [g.id, parts.join(" · ")];
     }),
+  );
+  const outOf = Object.fromEntries(
+    areas.map((g) => [g.id, reachedConfig.milestones.filter((m) => reachedConfig.subGoals.some((h) => h.id === m.subGoal && h.goal === g.id)).length]),
   );
 
   return (
@@ -71,7 +73,7 @@ function AreaList() {
         <>
           <TotalLine count={total} />
           <TimeBreakdown
-            prefs={prefs} chart="goals" series={areas} buckets={buckets} size={size} allTime={allTime} noun="Area" scale={COUNT_SCALE} notes={notes}
+            prefs={prefs} chart="goals" series={areas} buckets={buckets} size={size} allTime={allTime} noun="Area" scale={COUNT_SCALE} notes={notes} outOf={outOf}
             hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, areas))}
             onOpen={(g) => (location.hash = goalHref(g.id))}
           />

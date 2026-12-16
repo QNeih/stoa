@@ -38,7 +38,7 @@ const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share
  * the start of the view. Values read by `scale`: whole counts. The list sorts by name or total.
  */
 export function TimeBreakdown({
-  prefs, chart, series, buckets, size, allTime, hidden = NONE_HIDDEN, onToggle = noop, onOpen = noop, noun, scale = COUNT_SCALE, dots, notes = {}, list = true,
+  prefs, chart, series, buckets, size, allTime, hidden = NONE_HIDDEN, onToggle = noop, onOpen = noop, noun, scale = COUNT_SCALE, dots, notes = {}, outOf = {}, list = true,
 }: {
   /** The screen's chart prefs, so its range and this one are the same even without a provider. */
   prefs: ChartPrefs;
@@ -62,6 +62,7 @@ export function TimeBreakdown({
   dots?: Record<string, string[]>;
   /** Per series id, a muted line under its name in the list. */
   notes?: Record<string, string>;
+  outOf?: Record<string, number>;
   /** Whether the list of series under the range buttons shows; a single series has no use for it. */
   list?: boolean;
 }) {
@@ -122,7 +123,7 @@ export function TimeBreakdown({
                   style={{ "--goal": resolveColor(r.series), "--share": `${share * 100}%` } as CSSProperties}>
                 <button type="button" className="chip-open" onClick={() => onOpen(r.series)}>
                   <span className="name"><span className="swatch" aria-hidden="true" /><span className="chip-text">{r.name}</span></span>
-                  <span className="num">{scale.text(r.n)}</span>
+                  <span className="num">{scale.text(r.n)}{outOf[r.series.id] > 0 && <small className="out-of">/{outOf[r.series.id]}</small>}</span>
                   {extra && <span className="num extra">{third}</span>}
                   {notes[r.series.id] && <span className="chip-note">{notes[r.series.id]}</span>}
                 </button>

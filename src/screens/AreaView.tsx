@@ -70,11 +70,14 @@ export function AreaView({ areaId }: { areaId: string }) {
   const today = localDate(new Date());
   const notes = Object.fromEntries(
     listed.map((h) => {
-      const all = reachedConfig.milestones.filter((m) => m.subGoal === h.id);
       const upcoming = diagramModel(config, checks, h.id, today).upcoming;
-      const parts = [`${all.filter((m) => m.done).length}/${all.length} reached`, upcoming && `${upcoming.step.label} · ${upcoming.when}`];
+      const parts = [upcoming && `${upcoming.step.label} · ${upcoming.when}`];
       return [h.id, parts.filter(Boolean).join(" · ")];
     }),
+  );
+
+  const outOf = Object.fromEntries(
+    listed.map((h) => [h.id, reachedConfig.milestones.filter((m) => m.subGoal === h.id).length]),
   );
 
   const routineNotes = Object.fromEntries(
@@ -114,7 +117,7 @@ export function AreaView({ areaId }: { areaId: string }) {
             </>
           ) : (
             <TimeBreakdown
-              prefs={prefs} chart={areaId} series={series} buckets={buckets} size={size} allTime={chartAllTime} noun={routineOnly ? "Routine" : "Goal"} scale={COUNT_SCALE} notes={routineOnly ? routineNotes : notes}
+              prefs={prefs} chart={areaId} series={series} buckets={buckets} size={size} allTime={chartAllTime} noun={routineOnly ? "Routine" : "Goal"} scale={COUNT_SCALE} notes={routineOnly ? routineNotes : notes} outOf={routineOnly ? undefined : outOf}
               hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, series))}
               onOpen={(s) => (routineOnly ? void (location.hash = "#/routines") : open(listed.find((h) => h.id === s.id)!))}
             />
