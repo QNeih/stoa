@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { withReachedMilestones } from "../goalModel";
 import { finishedStepEvents, allTimeCounts, milestoneEvents } from "../goalsReached";
 import { eventBuckets } from "../stats";
 import { useStoa } from "../state";
 import type { Bucket } from "../stats";
 import type { Goal, SubGoal } from "../types";
-import { TotalLine, toggled, useChartPrefs } from "./ChartControls";
+import { TotalLine, useChartPrefs } from "./ChartControls";
 import { TimeBreakdown } from "./TimeBreakdown";
 import { STEP_SCALE } from "./TimeChart";
 
@@ -28,7 +28,6 @@ export function GoalStepsChart({ area, goal }: { area: Goal; goal: SubGoal }) {
   const prefs = useChartPrefs();
   const chart = `goal:${goal.id}`;
   const view = prefs.rangeOf(chart);
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set());
   const events = useMemo(() => finishedStepEvents(config, checks, goal.id), [config, checks, goal.id]);
   const allTime = useMemo(() => allTimeCounts(events), [events]);
   const { size, buckets } = useMemo(() => eventBuckets(events, view, new Date()), [events, view]);
@@ -41,8 +40,7 @@ export function GoalStepsChart({ area, goal }: { area: Goal; goal: SubGoal }) {
     <>
       <TotalLine count={events.length}>Steps finished</TotalLine>
       <TimeBreakdown
-        prefs={prefs} chart={chart} series={series} buckets={buckets} size={size} allTime={allTime} noun="Goal" scale={STEP_SCALE} dots={dots}
-        hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, series))} onOpen={() => {}}
+        prefs={prefs} chart={chart} series={series} buckets={buckets} size={size} allTime={allTime} noun="Goal" scale={STEP_SCALE} dots={dots} list={false}
       />
     </>
   );

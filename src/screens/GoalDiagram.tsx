@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { GoalStepsChart } from "../components/GoalStepsChart";
 import { OutcomeIcon } from "../components/Icons";
 import { Header } from "../components/Header";
-import { goalHref, goalStyle } from "../format";
+import { goalStyle } from "../format";
 import { diagramModel, type DiagramNode } from "../goalDiagram";
 import { repeatProgress, withReachedMilestones } from "../goalModel";
 import { useStoa } from "../state";
@@ -29,8 +29,7 @@ export function GoalDiagram({ areaId, goalId }: { areaId: string; goalId: string
     return (
       <div>
         <Header title="Goals" />
-        <p className="muted">This goal does not exist.</p>
-        <a href="#/goals">Back to goals</a>
+        <p className="muted">This goal does not exist. Open the Goals tab to see your areas.</p>
       </div>
     );
   }
@@ -39,12 +38,7 @@ export function GoalDiagram({ areaId, goalId }: { areaId: string; goalId: string
 
   return (
     <div style={goalStyle(area)}>
-      <Header title="Goals">
-        <a className="link back" href={goalHref(area.id)}>
-          ‹ {area.name}
-        </a>
-      </Header>
-      <h2 className="diagram-title">{goal.name}</h2>
+      <Header title={goal.name} />
       <GoalStepsChart area={area} goal={goal} />
 
       {model.next ? (
@@ -57,7 +51,7 @@ export function GoalDiagram({ areaId, goalId }: { areaId: string; goalId: string
       )}
       {model.upcoming && (
         <p className="upcoming muted">
-          {model.upcoming.step.label} · {model.upcoming.when}
+          Next date: {model.upcoming.step.label}, {model.upcoming.when}
         </p>
       )}
 

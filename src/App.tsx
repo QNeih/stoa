@@ -8,7 +8,7 @@ import { RoutinesScreen } from "./screens/Routines";
 import { SettingsScreen } from "./screens/Settings";
 import { useHashRoute, type Route } from "./useHashRoute";
 
-/** The URL hash picks a tab: Goals (with its zoom levels), Routines, or Settings behind the gear. */
+/** The URL hash picks a tab: Goals (with its zoom levels), Routines or Settings. */
 export function App() {
   const route = useHashRoute();
   return (

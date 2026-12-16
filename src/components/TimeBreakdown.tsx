@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from "react";
-import { PALETTE, goalColor } from "../palette";
+import { resolveColor } from "../palette";
 import type { Bucket, Unit } from "../stats";
 import { ChartKindButtons, RANGE_NAMES, RangeButtons, visibleGoals, type ChartKind, type ChartPrefs, VIEW_SPANS } from "./ChartControls";
+import { OutOfCount } from "./OutOfCount";
 import { EyeIcon, EyeOffIcon } from "./Icons";
 import { TimeChart, COUNT_SCALE, bucketLabel, runningTotals, type ChartGoal, type Scale } from "./TimeChart";
 
@@ -21,6 +22,9 @@ export function growthText(before: number, after: number): string {
   return `${pct >= 0 ? "+" : ""}${pct}%`;
 }
 
+const NONE_HIDDEN: ReadonlySet<string> = new Set();
+const noop = () => {};
+
 /** The list's third column per chart type: share of the count shown, growth in the period, or none. */
 const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share", lines: "Growth" };
 
@@ -35,7 +39,7 @@ const EXTRA: Record<ChartKind, string | null> = { grouped: null, stacked: "Share
  * the start of the view. Values read by `scale`: whole counts. The list sorts by name or total.
  */
 export function TimeBreakdown({
-  prefs, chart, series, buckets, size, allTime, hidden, onToggle, onOpen, noun, scale = COUNT_SCALE, dots, notes = {},
+  prefs, chart, series, buckets, size, allTime, hidden = NONE_HIDDEN, onToggle = noop, onOpen = noop, noun, scale = COUNT_SCALE, dots, notes = {}, outOf = {}, list = true,
 }: {
   /** The screen's chart prefs, so its range and this one are the same even without a provider. */
   prefs: ChartPrefs;
@@ -47,18 +51,22 @@ export function TimeBreakdown({
   size: Unit;
   /** All-time total per series id up to now, for the lines. */
   allTime: Record<string, number>;
-  hidden: ReadonlySet<string>;
-  onToggle: (id: string) => void;
+  hidden?: ReadonlySet<string>;
+  onToggle?: (id: string) => void;
   /** What a series is called, for the list head and labels: "Area" or "Goal". */
   noun: string;
   /** What a tap on a series' row does: open the area or the goal. */
-  onOpen: (s: ChartGoal) => void;
+  onOpen?: (s: ChartGoal) => void;
   /** What the values are: counts (default). */
   scale?: Scale;
   /** Per series id, buckets to mark with a dot on its line. */
   dots?: Record<string, string[]>;
   /** Per series id, a muted line under its name in the list. */
   notes?: Record<string, string>;
+  /** Per series id, all milestones to reach; a row with one shows its all-time reached count and a small "/<all>", whatever the range. */
+  outOf?: Record<string, number>;
+  /** Whether the list of series under the range buttons shows; a single series has no use for it. */
+  list?: boolean;
 }) {
   const { kind, setKind } = prefs;
   const view = prefs.rangeOf(chart);
@@ -76,8 +84,9 @@ export function TimeBreakdown({
   const at = sel >= 0 ? sel : buckets.length - 1;
   const value = (id: string) =>
     lines ? (totals[id][at] ?? base[id]) : (sel >= 0 ? [buckets[sel]] : buckets).reduce((n, b) => n + (b.byGoal[id] ?? 0), 0);
-  const rows = sortRows(series.map((s) => ({ series: s, name: s.name, n: value(s.id) })), sort);
-  const shownCount = rows.reduce((n, r) => n + (shownIds.has(r.series.id) ? r.n : 0), 0);
+  const reachedOf = (id: string) => (outOf[id] > 0 ? (allTime[id] ?? 0) : value(id));
+  const rows = sortRows(series.map((s) => ({ series: s, name: s.name, n: reachedOf(s.id), inRange: value(s.id) })), sort);
+  const shownCount = rows.reduce((n, r) => n + (shownIds.has(r.series.id) ? r.inRange : 0), 0);
   const extra = EXTRA[kind];
   const sortBy = (key: SortKey) => setSort(sort.key === key ? { key, desc: !sort.desc } : { key, desc: key === "value" });
   const ariaSort = (key: SortKey) => (sort.key === key ? (sort.desc ? "descending" : "ascending") : "none");
@@ -89,7 +98,6 @@ export function TimeBreakdown({
       <div className="card chart-card">
         <div className="chart-row">
           <div className="chart-main">
-            {lines && <p className="chart-label">Total</p>}
             <TimeChart
               buckets={buckets} goals={shown} range={size} kind={kind} base={base} selected={selected} scale={scale} dots={dots}
               onSelect={(start) => setSelected(start === selected ? null : start)}
@@ -102,7 +110,7 @@ export function TimeBreakdown({
         </div>
       </div>
       <RangeButtons range={view} onPick={(r) => { prefs.setRange(chart, r); setSelected(null); }} />
-      <section className="readout" aria-live="polite">
+      {list && <section className="readout" aria-live="polite">
         <div className={`breakdown-head${extra ? "" : " no-extra"}`}>
           <button type="button" aria-sort={ariaSort("name")} onClick={() => sortBy("name")}>{noun}{arrow("name")}</button>
           <button type="button" aria-sort={ariaSort("value")} className="num" onClick={() => sortBy("value")}>Total{arrow("value")}</button>
@@ -111,15 +119,16 @@ export function TimeBreakdown({
         <ul className={`breakdown${extra ? "" : " no-extra"}`} aria-label={`${noun}s in the chart`}>
           {rows.map((r) => {
             const on = shownIds.has(r.series.id);
-            const share = kind === "stacked" && on && shownCount ? r.n / shownCount : 0;
-            const third = !on ? "" : kind === "stacked" ? `${Math.round(share * 100)}%` : growthText(base[r.series.id], r.n);
+            const share = kind === "stacked" && on && shownCount ? r.inRange / shownCount : 0;
+            const third = !on ? "" : kind === "stacked" ? `${Math.round(share * 100)}%` : growthText(base[r.series.id], r.inRange);
             return (
               <li key={r.series.id} className={on ? "chip on" : "chip"}
-                  style={{ "--goal": PALETTE[goalColor(r.series)], "--share": `${share * 100}%` } as CSSProperties}>
+                  style={{ "--goal": resolveColor(r.series), "--share": `${share * 100}%` } as CSSProperties}>
                 <button type="button" className="chip-open" onClick={() => onOpen(r.series)}>
-                  <span className="name"><span className="swatch" aria-hidden="true" /><span className="chip-text">{r.name}{notes[r.series.id] && <span className="chip-note">{notes[r.series.id]}</span>}</span></span>
-                  <span className="num">{scale.text(r.n)}</span>
+                  <span className="name"><span className="swatch" aria-hidden="true" /><span className="chip-text">{r.name}</span></span>
+                  <span className="num"><OutOfCount count={scale.text(r.n)} outOf={outOf[r.series.id] ?? 0} /></span>
                   {extra && <span className="num extra">{third}</span>}
+                  {notes[r.series.id] && <span className="chip-note">{notes[r.series.id]}</span>}
                 </button>
                 <button type="button" className="row-action" aria-pressed={on} aria-label={`Show ${r.name} in the chart`} onClick={() => onToggle(r.series.id)}>
                   {on ? <EyeIcon /> : <EyeOffIcon />}
@@ -128,7 +137,7 @@ export function TimeBreakdown({
             );
           })}
         </ul>
-      </section>
+      </section>}
       <div className="sr-only">
         <table>
           <caption>{scale.cells} per {noun.toLowerCase()} by {size} ({RANGE_NAMES[view]})</caption>

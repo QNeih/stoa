@@ -82,13 +82,41 @@ describe("Goals zoom", () => {
     act(() => void el!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
     await settle();
   };
-  const rows = () => [...container.querySelectorAll(".breakdown .chip")].map((r) => [...r.querySelector(".chip-open")!.children].map((c) => c.textContent));
+  const rows = () => [...container.querySelectorAll(".breakdown .chip")].map((r) => [...r.querySelector(".chip-open")!.children].map((c) => c.textContent).filter(Boolean));
+  const title = () => container.querySelector("header.top h1")!.textContent;
   const total = () => container.querySelector(".time-total strong")!.textContent;
   const openRow = (name: string) => click([...container.querySelectorAll(".chip-open")].find((b) => b.textContent!.startsWith(name)));
 
   it("counts milestones reached per area at the top, in whole numbers", () => {
     expect(total()).toBe("3 in total");
-    expect(rows()).toEqual([["Career2/3 reached", "2"], ["Build1/1 reached", "1"]]);
+    expect(rows()).toEqual([["Career", "2/3"], ["Build", "1/1"]]);
+  });
+
+  it("shows all-time reached out of all milestones on a row, whatever the range, with none in view", async () => {
+    const day = [...container.querySelectorAll(".range-buttons button")].find((b) => b.textContent === "Day");
+    await click(day);
+    expect(rows()[0].slice(0, 2)).toEqual(["Career", "2/3"]);
+    expect(container.querySelector(".breakdown .chip .num .out-of")!.textContent).toBe("/3");
+  });
+
+  it("shows no /0 for a goal or area without milestones", async () => {
+    await openRow("Career");
+    expect(container.querySelectorAll(".breakdown .out-of").length).toBe(2);
+    expect(container.textContent).not.toContain("/0");
+  });
+
+  it("puts the total on the area's name line and the note on a line of its own", async () => {
+    await openRow("Career");
+    const strong = container.querySelector(".time-total strong")!;
+    expect(strong.parentElement!.contains(container.querySelector(".time-total .color-dot"))).toBe(true);
+    const row = [...container.querySelectorAll(".chip-open")].find((b) => b.textContent!.startsWith("New job"))!;
+    expect(row.querySelector(":scope > .chip-note")!.textContent).toBe("Call recruiter · in 6 days");
+    expect(row.querySelector(".name")!.textContent).toBe("New job");
+  });
+
+  it("has no Total caption inside the line chart", async () => {
+    await click([...container.querySelectorAll(".chart-kinds button")].find((b) => b.getAttribute("aria-label") === "Lines"));
+    expect(container.querySelector(".chart-label")).toBeNull();
   });
 
   it("zooms top, area, goal and back out, each level with its own range", async () => {
@@ -96,10 +124,10 @@ describe("Goals zoom", () => {
     await openRow("Career");
     expect(location.hash).toBe("#/goals/career");
     expect(total()).toBe("2 in total");
-    expect(container.querySelector(".time-total h2")!.textContent).toBe("Career");
+    expect(container.querySelector(".time-total h2")).toBeNull();
     expect(container.querySelector(".range-buttons .on")!.textContent).toBe("Week");
     const names = rows().map((r) => r[0]);
-    expect(names).toEqual(["New job1/2 reached · Call recruiter · in 6 days", "Raise1/1 reached"]);
+    expect(names).toEqual(["New job", "Raise"]);
     expect(container.textContent).toContain("Parked");
     expect(container.textContent).toContain("Side idea");
 
@@ -112,10 +140,18 @@ describe("Goals zoom", () => {
     await click([...container.querySelectorAll(".chart-kinds button")].find((b) => b.getAttribute("aria-label") === "Lines"));
     expect(container.querySelectorAll(".time-chart .milestone-dot")).toHaveLength(1);
 
-    await click(container.querySelector("a.back"));
-    expect(location.hash).toBe("#/goals/career");
-    await click(container.querySelector("a.back"));
-    expect(location.hash).toBe("#/goals");
+    expect(container.querySelector("a.back")).toBeNull();
+    expect(title()).toBe("New job");
+    expect(container.querySelector(".diagram-title")).toBeNull();
+    location.hash = "#/goals/career";
+    await act(async () => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    await settle();
+    expect(container.querySelector("a.back")).toBeNull();
+    expect(title()).toBe("Career");
+    location.hash = "#/goals";
+    await act(async () => { window.dispatchEvent(new HashChangeEvent("hashchange")); });
+    await settle();
+    expect(title()).toBe("Goals");
     expect(container.querySelector(".range-buttons .on")!.textContent).toBe("Max");
   });
 

@@ -18,13 +18,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #161c23;
-    --card: #1f2832;
+    --bg: #121416;
+    --card: #1b1e22;
     --text: #e8e6e1;
-    --muted: #9aa3ad;
-    --line: #2e3a46;
+    --muted: #a0a3a6;
+    --line: #2a2e33;
     --accent: #d9c9a3;
-    --accent-text: #161c23;
+    --accent-text: #121416;
     --stone: #d9c9a3;
     --danger: #f97066;
   }
@@ -37,17 +37,13 @@ body { min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
 .shell { min-height: 100dvh; display: flex; flex-direction: column; }
 main { flex: 1; padding: 0 16px calc(var(--nav-h) + 24px + env(safe-area-inset-bottom)); max-width: 640px; width: 100%; margin: 0 auto; }
 
-/* One row however long the title: the title wraps onto more lines, the badge and gear stay on the right. */
+/* One row however long the title: the title wraps onto more lines, the badge stays on the right. */
 header.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px 12px; margin: 0 -16px 4px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
   background: var(--bg); }
 header.top h1 { flex: 0 1 auto; min-width: 0; margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; overflow-wrap: anywhere; }
 header.top > :not(h1) { flex: none; }
 .sync-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-size: 0.8rem; font-variant-numeric: tabular-nums; color: var(--muted); }
 .sync-badge.warn { color: var(--danger); }
-.gear {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
-  margin-right: -10px; color: var(--muted); text-decoration: none;
-}
 
 h2 { font-size: 0.8rem; margin: 24px 0 8px; color: var(--muted); font-weight: 600; }
 .card h2 { margin-top: 0; color: var(--text); }
@@ -123,11 +119,10 @@ nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3p
 .update-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; z-index: 10; }
 
 /* Goals: range buttons, chart, chart type icons, area list. */
-/* The big number at the top of Goals and an area, under its label. */
-.time-total { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 16px; }
-.time-total strong { font-size: 2.25rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+/* The big number at the top of Goals and an area, beside its label. */
+.time-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
+.time-total strong { flex: none; font-size: 1.5rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .total-name { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-.total-name h2 { margin: 0; font-size: 1.05rem; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .color-dot { flex: none; width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; border-radius: 50%; background: var(--goal);
   border: 2px solid var(--bg); box-shadow: 0 0 0 1.5px var(--goal); }
 /* One segmented control: the picked range is a filled segment. */
@@ -147,24 +142,25 @@ nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3p
   background: none; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
 .chart-kinds .icon.on { border-color: var(--text); color: var(--text); }
 /* Goals: the area list, each row the area's chip (tap to hide or show its bars). */
-.breakdown-head, .breakdown .chip-open { display: grid; grid-template-columns: 1fr 5.5rem 3.5rem; align-items: center; column-gap: 8px; }
+.breakdown-head, .breakdown .chip-open { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 3.5rem; align-items: center; column-gap: 8px; }
 .breakdown-head { padding: 0 14px 4px; font-size: 0.8rem; color: var(--muted); }
 .breakdown-head .num, .breakdown .num { text-align: right; }
 .breakdown-head button { justify-content: flex-start; background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; min-height: 32px; cursor: pointer; text-align: left; }
 .breakdown-head button.num { justify-content: flex-end; text-align: right; }
 .breakdown-head button[aria-sort="ascending"], .breakdown-head button[aria-sort="descending"] { color: var(--text); font-weight: 700; }
 .breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
-.breakdown .chip { border: 1px solid var(--line); border-radius: 24px; overflow: hidden; color: var(--muted); }
-.breakdown .chip.on { color: var(--text); border-color: var(--goal);
-  background: linear-gradient(to right, color-mix(in srgb, var(--goal) 22%, transparent) var(--share), color-mix(in srgb, var(--goal) 8%, transparent) var(--share)); }
-.breakdown .chip-open { width: 100%; min-height: 48px; padding: 4px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.breakdown .chip-text { display: flex; flex-direction: column; min-width: 0; }
-.breakdown .chip-note { font-size: 0.8rem; color: var(--muted); }
+.breakdown .chip { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: var(--muted); }
+.breakdown .chip.on { color: var(--text); }
+.breakdown .chip-open { width: 100%; min-height: 48px; padding: 6px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.breakdown .chip-text { min-width: 0; overflow-wrap: anywhere; }
+.out-of { font-size: 0.7em; color: var(--muted); font-weight: 400; }
+.breakdown .chip-note { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); }
 .breakdown .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .breakdown .swatch { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--goal); }
-.breakdown .chip.on .swatch { background: var(--goal); }
+.breakdown .swatch { background: var(--goal); }
+.breakdown .chip:not(.on) .swatch { background: none; }
 .breakdown .extra { color: var(--muted); }
-.breakdown.no-extra .chip-open, .breakdown-head.no-extra { grid-template-columns: 1fr 6rem; }
+.breakdown.no-extra .chip-open, .breakdown-head.no-extra { grid-template-columns: minmax(0, 1fr) 3rem; }
 .breakdown .chip { display: flex; align-items: center; }
 .breakdown .chip-open { flex: 1; min-width: 0; }
 .breakdown .row-action { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; min-height: 48px; padding: 0;
@@ -203,9 +199,7 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
 .routine-form .actions button { flex: 1; }
 button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 
-.back { text-decoration: none; margin-left: 4px; }
-.diagram-title { font-size: 1.1rem; color: var(--text); margin: 8px 0; }
-.next-card { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border: 0; border-radius: 14px;
+.next-card { width: 100%; margin-bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border: 0; border-radius: 14px;
   background: var(--accent); color: var(--accent-text); text-align: left; }
 .next-tag { font-size: 0.75rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.06em; }
 .next-label { font-size: 1.2rem; font-weight: 700; }

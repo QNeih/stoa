@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from "react";
-import { PALETTE, goalColor } from "../palette";
+import { resolveColor, type PaletteKey } from "../palette";
 import type { ChartKind } from "./ChartControls";
 import type { Bucket, Unit } from "../stats";
 import { parseLocalDate } from "../time";
@@ -7,7 +7,7 @@ import { parseLocalDate } from "../time";
 export interface ChartGoal {
   id: string;
   name: string;
-  color: Parameters<typeof goalColor>[0]["color"];
+  color: PaletteKey | "" | `#${string}`;
 }
 
 export const W = 340;
@@ -116,7 +116,7 @@ export function TimeChart({
         const n = at(b, g.id);
         if (n <= 0) return null;
         const top = Math.min(y(n), y(0) - 1.5);
-        return <rect key={g.id} x={x0 + k * (barW + gap)} y={top} width={barW} height={y(0) - top} rx={Math.min(1.5, barW / 2)} fill={PALETTE[goalColor(g)]} />;
+        return <rect key={g.id} x={x0 + k * (barW + gap)} y={top} width={barW} height={y(0) - top} rx={Math.min(1.5, barW / 2)} fill={resolveColor(g)} />;
       });
     }
     if (kind === "stacked") {
@@ -127,7 +127,7 @@ export function TimeChart({
         const bottom = y(sum);
         sum += n;
         const top = Math.min(y(sum), bottom - 1.5);
-        return <rect key={g.id} x={cx(i) - stackW / 2} y={top} width={stackW} height={bottom - top} fill={PALETTE[goalColor(g)]} />;
+        return <rect key={g.id} x={cx(i) - stackW / 2} y={top} width={stackW} height={bottom - top} fill={resolveColor(g)} />;
       });
     }
     return null;
@@ -166,17 +166,17 @@ export function TimeChart({
       {kind === "lines" && (
         <g className="series-lines" pointerEvents="none">
           {goals.map((g) => (
-            <polyline key={g.id} fill="none" stroke={PALETTE[goalColor(g)]} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round"
+            <polyline key={g.id} fill="none" stroke={resolveColor(g)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round"
                       points={buckets.map((_, i) => `${cx(i)},${y(totals[g.id][i])}`).join(" ")} />
           ))}
           {goals.flatMap((g) =>
             (dots[g.id] ?? []).map((start) => {
               const i = buckets.findIndex((b) => b.start === start);
-              return i < 0 ? null : <circle key={`${g.id}/${start}`} className="milestone-dot" cx={cx(i)} cy={y(totals[g.id][i])} r={4} fill="var(--card)" stroke={PALETTE[goalColor(g)]} strokeWidth={2} />;
+              return i < 0 ? null : <circle key={`${g.id}/${start}`} className="milestone-dot" cx={cx(i)} cy={y(totals[g.id][i])} r={4} fill="var(--card)" stroke={resolveColor(g)} strokeWidth={2} />;
             }),
           )}
           {sel >= 0 && goals.map((g) => (
-            <circle key={g.id} cx={cx(sel)} cy={y(totals[g.id][sel])} r={3.5} fill={PALETTE[goalColor(g)]} stroke="var(--card)" strokeWidth={1.5} />
+            <circle key={g.id} cx={cx(sel)} cy={y(totals[g.id][sel])} r={3.5} fill={resolveColor(g)} stroke="var(--card)" strokeWidth={1.5} />
           ))}
         </g>
       )}

@@ -52,8 +52,14 @@ describe("App shell", () => {
     await act(async () => void window.dispatchEvent(new HashChangeEvent("hashchange")));
   };
 
-  it("has only Goals and Routines in the bottom navigation", () => {
-    expect([...container.querySelectorAll("nav.tabs a")].map((a) => a.textContent)).toEqual(["Goals", "Routines"]);
+  it("has Goals, Routines and Settings in the bottom navigation and no gear in the header", () => {
+    expect([...container.querySelectorAll("nav.tabs a")].map((a) => a.textContent)).toEqual(["Goals", "Routines", "Settings"]);
+    expect(container.querySelector("header.top a[aria-label='Settings']")).toBeNull();
+  });
+
+  it("highlights the Settings tab on #/settings", async () => {
+    await open("#/settings");
+    expect(container.querySelector("nav.tabs a.active")?.textContent).toBe("Settings");
   });
 
   it.each(["#/today", "#/time", "#/log", "#/results", "#/tracker"])("opens Goals for the retired route %s", async (hash) => {
@@ -67,7 +73,9 @@ describe("App shell", () => {
     URL.createObjectURL = (b: Blob | MediaSource) => ((blob = b as Blob), "blob:x");
     URL.revokeObjectURL = () => undefined;
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
-    await open("#/settings");
+    await open("#/goals");
+    const tab = [...container.querySelectorAll<HTMLAnchorElement>("nav.tabs a")].find((a) => a.textContent === "Settings")!;
+    await open(new URL(tab.href).hash);
     await act(async () => void [...container.querySelectorAll("button")].find((b) => b.textContent === "Export")!.click());
     const out = JSON.parse(await blob!.text());
     expect(Object.keys(out).sort()).toEqual(["config", "exported_at", "result_checks"]);

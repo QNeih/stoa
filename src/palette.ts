@@ -1,28 +1,26 @@
-// The fixed goal palette: sixteen pastels. The first eight are picked for separation between neighbours
-// in this order (also under colour-vision deficiency); the second eight add choice. A goal stores the
-// key, never the hex value.
-//
-// On the dark chart surface every colour stands out at 3:1 or more. On the light surface pastels
-// stay below 3:1 by design, so charts that use them must also name the goals (legend or labels).
-// Text on a coloured fill uses the dark text colour; white text is too faint on every pastel.
-
+/**
+ * The fixed goal palette: sixteen muted, earthy tones, the first eight picked for separation between
+ * neighbours in this order (also under colour-vision deficiency). Every colour stands out at 3:1 or more on the
+ * dark chart surface; on the light surface they stay below 3:1, so charts must also name their series.
+ * Text on a coloured fill uses the dark text colour. A goal stores the key, never the hex value.
+ */
 export const PALETTE = {
-  rose: "#f998c8",
-  lime: "#c9dd76",
-  amber: "#e6a64c",
-  mint: "#5eedd0",
-  lavender: "#b7a6ff",
-  peach: "#f4c5b2",
-  sky: "#77cfff",
-  sage: "#9bbf9f",
-  coral: "#ff8f7a",
-  gold: "#e8cb5a",
-  aqua: "#7fdcef",
-  periwinkle: "#9aa8ff",
-  orchid: "#dd9bef",
-  apricot: "#ffb36b",
-  pistachio: "#a6e39b",
-  steel: "#a3b6c9",
+  rose: "#d4959b",
+  lime: "#b5b86f",
+  amber: "#d4a24c",
+  mint: "#7fbfa8",
+  lavender: "#a99bc4",
+  peach: "#dcb99a",
+  sky: "#7fa6c4",
+  sage: "#98b08f",
+  coral: "#d38468",
+  gold: "#d0bb68",
+  aqua: "#6fb0b4",
+  periwinkle: "#8e9cc8",
+  orchid: "#c08fb0",
+  apricot: "#d7966a",
+  pistachio: "#a5bf7e",
+  steel: "#a1aab4",
 } as const;
 
 export type PaletteKey = keyof typeof PALETTE;
@@ -31,7 +29,7 @@ export type PaletteKey = keyof typeof PALETTE;
 export const PALETTE_KEYS = Object.keys(PALETTE) as PaletteKey[];
 
 /** Chart surfaces: the card colour of the light and the dark theme (see style.css). */
-export const CHART_BACKGROUND = { light: "#ffffff", dark: "#1f2832" } as const;
+export const CHART_BACKGROUND = { light: "#ffffff", dark: "#1b1e22" } as const;
 
 /** Text colours a label on a coloured fill can use. */
 export const TEXT = { white: "#ffffff", dark: "#1f2933" } as const;
@@ -75,4 +73,26 @@ export function nextColor(goals: { color: PaletteKey | ""; archived: boolean }[]
   const uses = new Map(PALETTE_KEYS.map((k) => [k, 0]));
   for (const g of goals) if (!g.archived && g.color) uses.set(g.color, uses.get(g.color)! + 1);
   return PALETTE_KEYS.reduce((best, k) => (uses.get(k)! < uses.get(best)! ? k : best));
+}
+
+const SHADE_LIGHTER = 0.5;
+const SHADE_DARKER = 0.3;
+
+const mix = (hex: string, to: number, t: number) =>
+  "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + to * t).toString(16).padStart(2, "0")).join("");
+
+/** `count` shades of one #rrggbb colour by rank: the colour itself first, then alternately lighter and darker steps spread inside a fixed band. */
+export function shades(hex: string, count: number): string[] {
+  const lighter = Math.ceil((count - 1) / 2);
+  const darker = Math.floor((count - 1) / 2);
+  return Array.from({ length: count }, (_, i) => {
+    if (i === 0) return hex;
+    const step = Math.ceil(i / 2);
+    return i % 2 === 1 ? mix(hex, 255, (SHADE_LIGHTER * step) / lighter) : mix(hex, 0, (SHADE_DARKER * step) / darker);
+  });
+}
+
+/** The #rrggbb a series draws in: a resolved colour as it is, else the palette colour of its key. */
+export function resolveColor(g: { id: string; color: PaletteKey | "" | `#${string}` }): string {
+  return g.color.startsWith("#") ? g.color : PALETTE[goalColor({ id: g.id, color: g.color as PaletteKey | "" })];
 }
