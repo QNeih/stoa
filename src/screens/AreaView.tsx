@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
+import { OutOfCount } from "../components/OutOfCount";
 import { Header } from "../components/Header";
 import { ColorSheet } from "../components/ColorSheet";
 import { TimeBreakdown } from "../components/TimeBreakdown";
@@ -109,7 +110,7 @@ export function AreaView({ areaId }: { areaId: string }) {
                   {listed.map((h) => (
                     <li key={h.id} className="row">
                       <a href={goalHref(area.id, h.id)}>{h.name}</a>
-                      <span className="muted">{[notes[h.id], outOf[h.id] > 0 && `0/${outOf[h.id]}`].filter(Boolean).join(" · ")}</span>
+                      <span className="muted">{notes[h.id]}{notes[h.id] && outOf[h.id] > 0 && " · "}{outOf[h.id] > 0 && <OutOfCount count={0} outOf={outOf[h.id]} />}</span>
                     </li>
                   ))}
                 </ul>

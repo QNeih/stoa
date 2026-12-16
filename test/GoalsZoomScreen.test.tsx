@@ -92,6 +92,19 @@ describe("Goals zoom", () => {
     expect(rows()).toEqual([["Career", "2/3"], ["Build", "1/1"]]);
   });
 
+  it("shows all-time reached out of all milestones on a row, whatever the range, with none in view", async () => {
+    const day = [...container.querySelectorAll(".range-buttons button")].find((b) => b.textContent === "Day");
+    await click(day);
+    expect(rows()[0].slice(0, 2)).toEqual(["Career", "2/3"]);
+    expect(container.querySelector(".breakdown .chip .num .out-of")!.textContent).toBe("/3");
+  });
+
+  it("shows no /0 for a goal or area without milestones", async () => {
+    await openRow("Career");
+    expect(container.querySelectorAll(".breakdown .out-of").length).toBe(2);
+    expect(container.textContent).not.toContain("/0");
+  });
+
   it("puts the total on the area's name line and the note on a line of its own", async () => {
     await openRow("Career");
     const strong = container.querySelector(".time-total strong")!;

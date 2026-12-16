@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
+import { OutOfCount } from "../components/OutOfCount";
 import { Header } from "../components/Header";
 import { TimeBreakdown } from "../components/TimeBreakdown";
 import { COUNT_SCALE } from "../components/TimeChart";
@@ -64,7 +65,7 @@ function AreaList() {
             {areas.map((g) => (
               <li key={g.id} className="row">
                 <a href={goalHref(g.id)}>{g.name}</a>
-                <span className="muted">{[notes[g.id], outOf[g.id] > 0 && `0/${outOf[g.id]}`].filter(Boolean).join(" · ")}</span>
+                <span className="muted">{notes[g.id]}{notes[g.id] && outOf[g.id] > 0 && " · "}{outOf[g.id] > 0 && <OutOfCount count={0} outOf={outOf[g.id]} />}</span>
               </li>
             ))}
           </ul>
