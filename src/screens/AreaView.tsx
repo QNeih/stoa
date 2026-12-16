@@ -109,7 +109,7 @@ export function AreaView({ areaId }: { areaId: string }) {
                   {listed.map((h) => (
                     <li key={h.id} className="row">
                       <a href={goalHref(area.id, h.id)}>{h.name}</a>
-                      <span className="muted">{notes[h.id]}</span>
+                      <span className="muted">{[notes[h.id], outOf[h.id] > 0 && `0/${outOf[h.id]}`].filter(Boolean).join(" · ")}</span>
                     </li>
                   ))}
                 </ul>

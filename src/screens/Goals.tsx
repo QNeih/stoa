@@ -64,7 +64,7 @@ function AreaList() {
             {areas.map((g) => (
               <li key={g.id} className="row">
                 <a href={goalHref(g.id)}>{g.name}</a>
-                <span className="muted">{notes[g.id]}</span>
+                <span className="muted">{[notes[g.id], outOf[g.id] > 0 && `0/${outOf[g.id]}`].filter(Boolean).join(" · ")}</span>
               </li>
             ))}
           </ul>
