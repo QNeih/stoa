@@ -127,6 +127,11 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
   background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--goal); border-radius: 12px;
   padding: 2px 12px; display: flex; flex-direction: column; justify-content: center;
 }
+.routine-group { margin-bottom: 4px; }
+.routine-area { display: flex; align-items: center; gap: 8px; margin: 16px 0 6px; }
+.routine-area::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--goal); }
+.routine-area::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.routine-group:first-of-type .routine-area { margin-top: 4px; }
 .result-path { font-size: 0.75rem; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .result.routine { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
 .result .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }

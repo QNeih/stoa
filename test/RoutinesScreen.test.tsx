@@ -94,6 +94,13 @@ describe("Routines", () => {
   const card = (name: string) => [...container.querySelectorAll(".routine-card")].find((c) => c.querySelector(".result-name")!.textContent === name)!;
   const byLabel = (label: string) => container.querySelector(`[aria-label="${label}"]`);
 
+  it("groups routines under a heading per area in area order, with no area line on each card", async () => {
+    await render();
+    expect([...container.querySelectorAll(".routine-area")].map((h) => h.textContent)).toEqual(["Health", "Build"]);
+    expect(container.querySelector(".result-path")).toBeNull();
+    expect(container.querySelector(".routine-group:nth-of-type(2) .result-name")!.textContent).toBe("Water plants");
+  });
+
   it("lists active routines with the due ones first", async () => {
     await render();
     expect(names()).toEqual(["Run", "Water plants"]);
@@ -141,7 +148,7 @@ describe("Routines", () => {
     type(container.querySelector("select")!, "build");
     await tap([...container.querySelectorAll("button")].find((b) => b.textContent === "Save")!);
     expect(store.config.results.find((r) => r.id === "run")).toMatchObject({ name: "Run far", every_days: 10, goal: "build" });
-    expect(card("Run far").querySelector(".result-path")!.textContent).toBe("Build");
+    expect(card("Run far").closest(".routine-group")!.querySelector(".routine-area")!.textContent).toBe("Build");
   });
 
   it("archives a routine", async () => {

@@ -37,7 +37,7 @@ function Sparkline({ values }: { values: number[] }) {
 }
 
 /**
- * Every active routine, due ones first: a checkbox that checks and undoes in one tap, its streak, the
+ * Every active routine, grouped under its area (in area rank order), due ones first within each area: a checkbox that checks and undoes in one tap, its streak, the
  * on-time share over 90 days with a trend arrow, the real rhythm against the aim and a sparkline of
  * intervals. Routines are added, edited and archived here.
  */
@@ -51,7 +51,14 @@ export function RoutinesScreen() {
 
   const routines = visibleRoutines(config)
     .map((r) => ({ r, due: routineDue(r, checks, today) }))
-    .sort((a, b) => Number(b.due) - Number(a.due) || rank(a.r) - rank(b.r) || a.r.name.localeCompare(b.r.name));
+    .sort((a, b) => rank(a.r) - rank(b.r) || Number(b.due) - Number(a.due) || a.r.name.localeCompare(b.r.name));
+  const groups: { area: Goal | undefined; items: typeof routines }[] = [];
+  for (const item of routines) {
+    const area = areaOf(item.r);
+    const last = groups[groups.length - 1];
+    if (last && last.area?.id === area?.id) last.items.push(item);
+    else groups.push({ area, items: [item] });
+  }
 
   const form = (r?: Result) => (
     <RoutineForm
@@ -70,51 +77,54 @@ export function RoutinesScreen() {
   return (
     <div>
       <Header title="Routines" />
-      <ul className="result-list">
-        {routines.map(({ r, due }) => {
-          const stats = routineStats(r, checks, today);
-          const todays = standingChecks(checks, r.id).filter((c) => c.day === today);
-          const area = areaOf(r);
-          return (
-            <li key={r.id} className={due ? "result routine-card due" : "result routine-card"} style={area ? goalStyle(area) : noGoalStyle}>
-              <div className="routine-head">
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={todays.length > 0}
-                    aria-label={todays.length ? `Undo ${r.name}` : `Check ${r.name}`}
-                    onChange={() => void (todays.length ? uncheckResult(todays[todays.length - 1].uid) : checkResult(r.id))}
-                  />
-                  <div className="result-body">
-                    <div className="result-path">{area?.name ?? "No area"}</div>
-                    <span className="result-name">{r.name}</span>
+      {groups.map(({ area, items }) => (
+        <section key={area?.id ?? ""} className="routine-group" style={area ? goalStyle(area) : noGoalStyle}>
+          <h2 className="routine-area">{area?.name ?? "No area"}</h2>
+          <ul className="result-list">
+            {items.map(({ r, due }) => {
+              const stats = routineStats(r, checks, today);
+              const todays = standingChecks(checks, r.id).filter((c) => c.day === today);
+              return (
+                <li key={r.id} className={due ? "result routine-card due" : "result routine-card"}>
+                  <div className="routine-head">
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={todays.length > 0}
+                        aria-label={todays.length ? `Undo ${r.name}` : `Check ${r.name}`}
+                        onChange={() => void (todays.length ? uncheckResult(todays[todays.length - 1].uid) : checkResult(r.id))}
+                      />
+                      <div className="result-body">
+                        <span className="result-name">{r.name}</span>
+                      </div>
+                    </label>
+                    <button type="button" className="icon-button" aria-label={`Edit ${r.name}`} onClick={() => setEditing(editing === r.id ? null : r.id)}>
+                      <PenIcon />
+                    </button>
                   </div>
-                </label>
-                <button type="button" className="icon-button" aria-label={`Edit ${r.name}`} onClick={() => setEditing(editing === r.id ? null : r.id)}>
-                  <PenIcon />
-                </button>
-              </div>
-              <div className="routine-stats small">
-                <span className="streak">Streak {stats.streak}</span>
-                {stats.onTime !== null && (
-                  <span className="ontime">
-                    {Math.round(stats.onTime * 100)}% on time
-                    {stats.trend && (
-                      <span className="trend" role="img" aria-label={TREND_MARK[stats.trend][1]}>
-                        {" "}
-                        {TREND_MARK[stats.trend][0]}
+                  <div className="routine-stats small">
+                    <span className="streak">Streak {stats.streak}</span>
+                    {stats.onTime !== null && (
+                      <span className="ontime">
+                        {Math.round(stats.onTime * 100)}% on time
+                        {stats.trend && (
+                          <span className="trend" role="img" aria-label={TREND_MARK[stats.trend][1]}>
+                            {" "}
+                            {TREND_MARK[stats.trend][0]}
+                          </span>
+                        )}
                       </span>
                     )}
-                  </span>
-                )}
-                <span className="rhythm muted">{rhythmText(stats, r.every_days)}</span>
-                <Sparkline values={stats.intervals} />
-              </div>
-              {editing === r.id && form(r)}
-            </li>
-          );
-        })}
-      </ul>
+                    <span className="rhythm muted">{rhythmText(stats, r.every_days)}</span>
+                    <Sparkline values={stats.intervals} />
+                  </div>
+                  {editing === r.id && form(r)}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
       {!routines.length && editing !== "new" && <p className="muted">No routines yet.</p>}
       {editing === "new" ? form() : (
         <button type="button" className="add-routine" onClick={() => setEditing("new")}>
