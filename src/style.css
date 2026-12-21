@@ -192,3 +192,18 @@ button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
   color: var(--text); text-decoration: none; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .chip.strong { background: none; box-shadow: inset 0 0 0 1.5px var(--text); font-weight: 700; }
 .chips:empty { display: none; }
+
+.plan-card { padding: 12px 12px 10px; margin: 4px 0 12px; }
+.plan-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.plan-gap { font-size: 1.05rem; }
+.plan-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.plan-axis { stroke: var(--line); stroke-width: 1; }
+.plan-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.plan-line.reached { stroke: var(--text); }
+.plan-line.planned { stroke: var(--muted); stroke-dasharray: 5 4; stroke-width: 2; }
+.plan-today { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 1 3; }
+.plan-tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.plan-legend { display: flex; gap: 16px; margin-top: 4px; }
+.plan-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.key { display: inline-block; width: 18px; border-top: 2.5px solid var(--text); }
+.key.planned { border-top: 2px dashed var(--muted); }

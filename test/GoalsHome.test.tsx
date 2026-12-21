@@ -93,7 +93,7 @@ describe("Goals home", () => {
     expect(container.textContent).not.toContain("Parked one");
     expect(container.textContent).not.toContain("Archived one");
     expect(container.textContent).not.toContain("In an archived area");
-    expect(container.querySelector(".time-chart, .range-buttons")).toBeNull();
+    expect(container.querySelector(".time-chart, .range-buttons, .chart-kinds")).toBeNull();
   });
 
   it("links each card to its goal and colours it in a shade of its area colour", () => {
@@ -125,5 +125,13 @@ describe("Goals home", () => {
   it("says No next step yet for a goal with only fog left", () => {
     expect(card("Ship app").querySelector(".goal-card-now")!.textContent).toBe("No next step yet");
     expect(card("Ship app").querySelector(".goal-card-side")).toBeNull();
+  });
+
+  it("charts milestones reached against the plan above the cards and names the gap", () => {
+    const chart = container.querySelector(".plan-card")!;
+    expect(chart.compareDocumentPosition(container.querySelector(".goal-cards")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chart.querySelector(".plan-line.reached")).not.toBeNull();
+    expect(chart.querySelector(".plan-line.planned")).not.toBeNull();
+    expect(chart.querySelector(".plan-gap")!.textContent).toBe("On plan");
   });
 });
