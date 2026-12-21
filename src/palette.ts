@@ -91,8 +91,3 @@ export function shades(hex: string, count: number): string[] {
     return i % 2 === 1 ? mix(hex, 255, (SHADE_LIGHTER * step) / lighter) : mix(hex, 0, (SHADE_DARKER * step) / darker);
   });
 }
-
-/** The #rrggbb a series draws in: a resolved colour as it is, else the palette colour of its key. */
-export function resolveColor(g: { id: string; color: PaletteKey | "" | `#${string}` }): string {
-  return g.color.startsWith("#") ? g.color : PALETTE[goalColor({ id: g.id, color: g.color as PaletteKey | "" })];
-}

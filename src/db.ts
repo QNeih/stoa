@@ -1,5 +1,6 @@
 // Phone storage in IndexedDB: result checks, and a key-value store for config, the signed-in
 // account and the days not yet rolled up. The Google access token is never stored here.
+import type { BuildsSnapshot } from "./github";
 import type { Config, ResultCheck, StoredCheck } from "./types";
 import { isPaletteKey } from "./palette";
 import type { SyncStore } from "./sync";
@@ -123,6 +124,11 @@ export class Store implements SyncStore {
 
   getConfigBase = () => this.kvGet<Config | null>("configBase", null).then((c) => (c ? normalizeConfig(c) : null));
   setConfigBase = (config: Config) => this.kvSet("configBase", config);
+
+  getGithubToken = () => this.kvGet<string>("githubToken", "");
+  setGithubToken = (token: string) => this.kvSet("githubToken", token || null);
+  getBuilds = () => this.kvGet<BuildsSnapshot | null>("builds", null);
+  setBuilds = (b: BuildsSnapshot | null) => this.kvSet("builds", b);
 
   dirtyDays = () => this.kvGet<string[]>("dirtyDays", []);
 

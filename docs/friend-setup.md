@@ -21,7 +21,7 @@ Send me the Gmail address you'll sign in with. The app is still in Google's test
 
 1. On your phone, open **https://qneih.github.io/stoa/** in Chrome (on iPhone: Safari).
 2. Add it to your home screen. In Chrome: menu ⋮ → *Install app* or *Add to home screen*. In Safari: Share → *Add to Home Screen*.
-3. Open it from the home screen. Tap the gear (top right) → **Sign in with Google** and pick the Gmail you sent me.
+3. Open it from the home screen. Tap the cloud (top right) → **Sign in with Google** and pick the Gmail you sent me.
 4. Google shows a warning that the app isn't verified. Tap *Continue*. Stoa asks only for access to files it creates itself.
 5. A spreadsheet called **Stoa** now sits in your Google Drive, with the tabs `goals`, `sub_goals`, `results`, `result_checks`, `milestones`, `steps` and `step_items`. Leave the tab names and header rows as they are.
 6. Open the sheet on a computer and copy its **id** from the URL: the part between `/d/` and `/edit`.
@@ -110,20 +110,20 @@ I say "check-in" (or a scheduled prompt asks). The data format and the sheet id 
 
 1. Open Claude Code in your vault and type **check-in**.
 2. Claude interviews you about your goals and writes them to the sheet.
-3. In Stoa: gear → **Sync now**. Your areas appear under **Goals**.
+3. In Stoa: cloud → **Sync now**. Your goals appear under **Goals**.
 
 ## 6. Daily use
 
-- **Goals tab:** milestones reached per area, as a chart that climbs. Tap an area for its goals, a goal for its steps and what comes next.
+- **Goals tab:** one card per goal with its current step and its next date, or a red flag when it runs late. Tap a goal for its steps.
 - **Routines tab:** tap the checkbox when you did a routine. Add routines with **Add routine**.
 - **Check-in:** type `check-in` in your vault when something moved.
 
 ## Good to know
 
 - **Offline first:** a check never waits for the network. The app syncs when you open it, after each change, and from **Sync now**.
-- **"Sign in again"** in the sync badge: Google's token lasts an hour. One tap renews it, and nothing gets lost.
+- **A cross on the cloud:** Google's token lasts an hour. Tap the cloud, then **Sign in again**; nothing gets lost.
 - **New phone:** sign in with the same account. Stoa finds your sheet and restores your checks.
-- **Backup:** gear → **Export** saves one JSON file.
+- **Backup:** cloud → **Export** saves one JSON file.
 - **Privacy:** the sheet is yours. I can't see it, and Stoa's access covers only that file.
 - **Don't** rename tabs or header cells.
 

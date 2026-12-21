@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 
-/** The screen named by the URL hash: `#/goals/career/job` is tab "goals" with parts ["career", "job"]. */
+/** The screen named by the URL hash: `#/goals/job` is tab "goals" with parts ["job"]. */
 export interface Route {
-  tab: "goals" | "routines" | "settings";
+  tab: "goals" | "routines" | "builds" | "settings";
   /** The path after the tab, percent-decoded. */
   parts: string[];
 }
 
-const TABS = ["goals", "routines", "settings"] as const;
+const TABS = ["goals", "routines", "builds", "settings"] as const;
 
 const decodePart = (p: string) => {
   try {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventsInView, intervalSeries, meanInterval, onTimeShare, routineEvents, routineStats, streak, trend } from "../src/routines";
+import { intervalSeries, meanInterval, onTimeShare, routineStats, streak, trend } from "../src/routines";
 import type { Result, ResultCheck } from "../src/types";
 
 const routine = (every_days: number): Result => ({ id: "r", subGoal: "", goal: "a", name: "R", type: "routine", every_days, archived: false, target: null, due: "" });
@@ -69,32 +69,5 @@ describe("rhythm", () => {
 
   it("counts a day checked twice once", () => {
     expect(routineStats(routine(7), [check("2026-10-01"), check("2026-10-01", { uid: "b" }), check("2026-10-08")], "2026-10-09").intervals).toEqual([7]);
-  });
-});
-
-describe("routine checks per area", () => {
-  const r = (id: string, goal: string, over: Partial<Result> = {}): Result => ({ ...routine(1), id, goal, ...over });
-  const c = (result: string, day: string, over: Partial<ResultCheck> = {}): ResultCheck => ({ ...check(day, over), uid: `${result}${day}`, result });
-  const results = [r("gym", "health"), r("read", "health"), r("call", "family"), r("old", "family", { archived: true }), r("kr", "", { type: "manual", target: 5 }), r("loose", "")];
-  const checks = [c("gym", "2026-12-14"), c("read", "2026-12-14"), c("call", "2026-12-10"), c("old", "2026-12-10"), c("kr", "2026-12-10"), c("loose", "2026-12-10"), c("gym", "2026-12-13", { removed_at: "x" })];
-
-  it("gives one event per standing check of an active routine, keyed by its area", () => {
-    expect(routineEvents(results, checks, "area")).toEqual([
-      { day: "2026-12-10", id: "family" },
-      { day: "2026-12-14", id: "health" },
-      { day: "2026-12-14", id: "health" },
-    ]);
-  });
-
-  it("keys them by routine when asked", () => {
-    expect(routineEvents(results, checks, "routine").map((e) => e.id)).toEqual(["call", "gym", "read"]);
-  });
-
-  it("counts the events inside a view", () => {
-    const events = routineEvents(results, checks, "area");
-    const now = new Date("2026-12-15T10:00:00");
-    expect(eventsInView(events, "week", now)).toBe(3);
-    expect(eventsInView(events, "day", now)).toBe(0);
-    expect(eventsInView([], "week", now)).toBe(0);
   });
 });

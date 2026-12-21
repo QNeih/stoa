@@ -1,99 +1,48 @@
 import { useMemo } from "react";
-import { TotalLine, toggled, useChartPrefs } from "../components/ChartControls";
-import { OutOfCount } from "../components/OutOfCount";
 import { Header } from "../components/Header";
-import { TimeBreakdown } from "../components/TimeBreakdown";
-import { COUNT_SCALE } from "../components/TimeChart";
+import { colorStyle, goalColors, goalHref, listedGoals } from "../format";
+import { daysLeft, diagramModel, lateText, nowText } from "../goalDiagram";
 import { withReachedMilestones } from "../goalModel";
-import { goalHref } from "../format";
-import { allTimeCounts, milestoneEvents } from "../goalsReached";
-import { areaRoutines, eventsInView, routineEvents } from "../routines";
-import { eventBuckets } from "../stats";
 import { useStoa } from "../state";
-import { AreaView } from "./AreaView";
+import { localDate } from "../time";
 
-/** The Goals tab: milestones reached per area, or the area in the URL (`#/goals/<area id>`). */
-export function GoalsScreen({ areaId }: { areaId?: string }) {
-  return areaId ? <AreaView key={areaId} areaId={areaId} /> : <AreaList />;
-}
-
-/**
- * Milestones reached per hour, day or month in the picked range, one line or bar group per area
- * (`TimeBreakdown` over counts): a tap on a row opens the area, its eye hides or shows it. Archived
- * areas can be restored below.
- */
-function AreaList() {
-  const stoa = useStoa();
-  const { config, checks } = stoa;
-  const prefs = useChartPrefs();
-  const { hidden, setHidden } = prefs;
-  const view = prefs.rangeOf("goals");
-
-  const reachedConfig = useMemo(() => withReachedMilestones(config, checks), [config, checks]);
-  const events = useMemo(() => milestoneEvents(reachedConfig, "area"), [reachedConfig]);
-  const allTime = useMemo(() => allTimeCounts(events), [events]);
-  const total = events.length;
-  const { size, buckets } = useMemo(() => eventBuckets(events, view, new Date()), [events, view]);
-
-  const areas = [...config.goals].sort((a, b) => a.rank - b.rank).filter((g) => !g.archived);
-  const archived = config.goals.filter((g) => g.archived);
-  const routineChecks = useMemo(() => routineEvents(config.results, checks, "area"), [config.results, checks]);
-  const hasRoutines = new Set(areaRoutines(config.results).map((r) => r.goal));
-  const notes = Object.fromEntries(
-    areas.map((g) => {
-      const parts: string[] = [];
-      if (hasRoutines.has(g.id)) {
-        const n = eventsInView(routineChecks.filter((e) => e.id === g.id), view, new Date());
-        parts.push(`${n} routine ${n === 1 ? "check" : "checks"}`);
-      }
-      return [g.id, parts.join(" · ")];
-    }),
-  );
-  const outOf = Object.fromEntries(
-    areas.map((g) => [g.id, reachedConfig.milestones.filter((m) => reachedConfig.subGoals.some((h) => h.id === m.subGoal && h.goal === g.id)).length]),
-  );
+export function GoalsScreen() {
+  const { config, checks } = useStoa();
+  const today = localDate(new Date());
+  const reached = useMemo(() => withReachedMilestones(config, checks), [config, checks]);
+  const goals = listedGoals(config);
+  const colors = goalColors(config);
 
   return (
     <div>
       <Header title="Goals" />
-      {config.goals.length === 0 ? (
-        <p className="muted">No areas yet. The daily check-in creates them.</p>
-      ) : !buckets.length ? (
-        <>
-          <p className="muted">No milestone reached yet. A chart appears after the first one.</p>
-          <ul className="list">
-            {areas.map((g) => (
-              <li key={g.id} className="row">
-                <a href={goalHref(g.id)}>{g.name}</a>
-                <span className="muted">{notes[g.id]}{notes[g.id] && outOf[g.id] > 0 && " · "}{outOf[g.id] > 0 && <OutOfCount count={0} outOf={outOf[g.id]} />}</span>
-              </li>
-            ))}
-          </ul>
-        </>
+      {goals.length === 0 ? (
+        <p className="muted">No goals yet. The daily check-in creates them.</p>
       ) : (
-        <>
-          <TotalLine count={total} />
-          <TimeBreakdown
-            prefs={prefs} chart="goals" series={areas} buckets={buckets} size={size} allTime={allTime} noun="Area" scale={COUNT_SCALE} notes={notes} outOf={outOf}
-            hidden={hidden} onToggle={(id) => setHidden(toggled(hidden, id, areas))}
-            onOpen={(g) => (location.hash = goalHref(g.id))}
-          />
-        </>
-      )}
-      {archived.length > 0 && (
-        <section>
-          <h2>Archived</h2>
-          <ul className="list">
-            {archived.map((g) => (
-              <li key={g.id} className="row">
-                <span>{g.name}</span>
-                <button className="link" onClick={() => void stoa.setGoalArchived(g.id, false)}>
-                  Restore
-                </button>
+        <ul className="goal-cards">
+          {goals.map((h) => {
+            const model = diagramModel(reached, checks, h.id, today);
+            return (
+              <li key={h.id}>
+                <a className="goal-card" href={goalHref(h.id)} style={colorStyle(colors.get(h.id)!)}>
+                  <span className="dot" aria-hidden="true" />
+                  <span className="goal-card-body">
+                    <span className="goal-card-name">{h.name}</span>
+                    <span className="goal-card-now">{model.now ? nowText(model.now) : "No next step yet"}</span>
+                  </span>
+                  {model.lateDays > 0 ? (
+                    <span className="goal-card-side late">{lateText(model.lateDays)}</span>
+                  ) : model.upcoming ? (
+                    <span className="goal-card-side">
+                      <strong>{daysLeft(model.upcoming.days)}</strong>
+                      <span className="muted">{model.upcoming.step.label}</span>
+                    </span>
+                  ) : null}
+                </a>
               </li>
-            ))}
-          </ul>
-        </section>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

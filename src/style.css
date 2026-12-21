@@ -4,9 +4,6 @@
   --text: #1f2933;
   --muted: #6b7280;
   --line: #e5e1d8;
-  --accent: #24313f;
-  --accent-text: #ffffff;
-  --stone: #b9a57f;
   --danger: #b42318;
   color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -23,9 +20,6 @@
     --text: #e8e6e1;
     --muted: #a0a3a6;
     --line: #2a2e33;
-    --accent: #d9c9a3;
-    --accent-text: #121416;
-    --stone: #d9c9a3;
     --danger: #f97066;
   }
 }
@@ -54,13 +48,14 @@ section { margin-bottom: 8px; }
 .outcome { display: inline-flex; }
 .outcome.waiting { color: var(--muted); }
 .outcome.rejected { color: var(--danger); }
-.outcome.success { color: var(--accent); }
+.outcome.success { color: var(--goal, var(--text)); }
 .small { font-size: 0.85rem; }
 
 .list { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
 .card .list { border: 0; border-radius: 0; background: none; }
 .list li { padding: 12px 14px; border-top: 1px solid var(--line); }
 .list li:first-child { border-top: 0; }
+.list a { color: var(--text); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .actions { display: flex; align-items: center; gap: 8px; }
 
@@ -70,7 +65,7 @@ button, .button {
   background: var(--card); color: var(--text); text-decoration: none; cursor: pointer;
 }
 button:disabled { opacity: 0.4; }
-.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.primary { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; }
 .link { background: none; border: 0; color: var(--muted); text-decoration: underline; min-height: 36px; padding: 4px 8px; }
 .icon { min-width: 44px; padding: 0; }
 .glyph { flex: none; }
@@ -91,17 +86,19 @@ nav.tabs {
   border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
 }
 nav.tabs a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: calc(var(--nav-h) - 1px); color: var(--muted); text-decoration: none; font-size: 0.75rem; line-height: 1; }
-nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3px 0 var(--stone); }
+nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3px 0 var(--text); }
 
 .sheet-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; background: rgb(0 0 0 / 0.45); }
 .sheet {
-  width: 100%; max-width: 640px; max-height: 80dvh; overflow: auto; margin: 0 auto;
-  padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--card);
+  width: 100%; max-width: 640px; max-height: 80dvh; overflow: auto; overscroll-behavior: contain; margin: 0 auto;
+  padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--card);
+  transition: transform 0.2s ease-out;
 }
+.sheet.dragging { transition: none; }
+.grab { width: 40px; height: 5px; margin: 0 auto 12px; border-radius: 3px; background: var(--muted); opacity: 0.6; }
 .sheet h2 { margin-top: 0; color: var(--text); }
 .sheet h3 { margin: 14px 0 0; font-weight: 600; }
 .sheet .pick { width: 100%; justify-content: flex-start; gap: 10px; margin-top: 8px; }
-.sheet .link { width: 100%; margin-top: 12px; }
 .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--goal); }
 
 .modal { border: 0; border-radius: 16px; padding: 20px; width: min(92vw, 420px); background: var(--card); color: var(--text); }
@@ -118,59 +115,6 @@ nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3p
 .toast .link { color: var(--bg); }
 .update-bar { top: calc(12px + env(safe-area-inset-top)); bottom: auto; z-index: 10; }
 
-/* Goals: range buttons, chart, chart type icons, area list. */
-/* The big number at the top of Goals and an area, beside its label. */
-.time-total { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 16px; }
-.time-total strong { flex: none; font-size: 1.5rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.total-name { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 24px; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
-.color-dot { flex: none; width: 22px; height: 22px; min-height: 22px; min-width: 22px; padding: 0; border-radius: 50%; background: var(--goal);
-  border: 2px solid var(--bg); box-shadow: 0 0 0 1.5px var(--goal); }
-/* One segmented control: the picked range is a filled segment. */
-.range-buttons { display: flex; gap: 4px; margin: 0 0 24px; padding: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-.range-buttons button { flex: 1; min-width: 0; min-height: 36px; padding: 4px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 0.9rem; }
-.range-buttons button.on, .range-buttons button[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 12%, var(--card)); color: var(--text); font-weight: 600; box-shadow: none; }
-.time-chart { width: 100%; height: auto; display: block; }
-.time-chart .bar { cursor: pointer; outline-offset: -2px; }
-.time-chart .bar:focus:not(:focus-visible) { outline: none; }
-.readout { margin: 0; }
-.chart-card { padding: 12px 8px 12px 12px; margin: 0 0 12px; }
-.readout-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; margin-bottom: 4px; }
-.chart-row { display: flex; align-items: center; gap: 6px; }
-.chart-main { flex: 1; min-width: 0; }
-.chart-kinds { flex: none; display: flex; flex-direction: column; gap: 8px; }
-.chart-kinds .icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 30px; min-height: 30px; padding: 0;
-  background: none; border: 1px solid transparent; border-radius: 8px; color: var(--muted); }
-.chart-kinds .icon.on { border-color: var(--text); color: var(--text); }
-/* Goals: the area list, each row the area's chip (tap to hide or show its bars). */
-.breakdown-head, .breakdown .chip-open { display: grid; grid-template-columns: minmax(0, 1fr) 3rem 3.5rem; align-items: center; column-gap: 8px; }
-.breakdown-head { padding: 0 14px 4px; font-size: 0.8rem; color: var(--muted); }
-.breakdown-head .num, .breakdown .num { text-align: right; }
-.breakdown-head button { justify-content: flex-start; background: none; border: 0; color: inherit; font: inherit; padding: 6px 0; min-height: 32px; cursor: pointer; text-align: left; }
-.breakdown-head button.num { justify-content: flex-end; text-align: right; }
-.breakdown-head button[aria-sort="ascending"], .breakdown-head button[aria-sort="descending"] { color: var(--text); font-weight: 700; }
-.breakdown { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-variant-numeric: tabular-nums; }
-.breakdown .chip { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; color: var(--muted); }
-.breakdown .chip.on { color: var(--text); }
-.breakdown .chip-open { width: 100%; min-height: 48px; padding: 6px 14px; margin: 0; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.breakdown .chip-text { min-width: 0; overflow-wrap: anywhere; }
-.out-of { font-size: 0.7em; color: var(--muted); font-weight: 400; }
-.breakdown .chip-note { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); }
-.breakdown .name { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.breakdown .swatch { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--goal); }
-.breakdown .swatch { background: var(--goal); }
-.breakdown .chip:not(.on) .swatch { background: none; }
-.breakdown .extra { color: var(--muted); }
-.breakdown.no-extra .chip-open, .breakdown-head.no-extra { grid-template-columns: minmax(0, 1fr) 3rem; }
-.breakdown .chip { display: flex; align-items: center; }
-.breakdown .chip-open { flex: 1; min-width: 0; }
-.breakdown .row-action { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 48px; min-height: 48px; padding: 0;
-  margin: 0; background: none; border: 0; border-left: 1px solid var(--line); border-radius: 0; color: var(--muted); text-decoration: none; }
-.breakdown .chip:not(.on) .row-action { color: var(--muted); }
-.breakdown .chip.on .row-action { color: var(--text); }
-.breakdown-head { padding-right: 62px; }
-.chart-label { margin: 0 0 4px; font-size: 0.8rem; color: var(--muted); }
-.breakdown .row-action[aria-pressed] { box-shadow: none; border-color: var(--line); }
-.chart-kinds .icon[aria-pressed] { box-shadow: none; }
 /* Hidden but read aloud. Wrap tables in a div: a table grows to its content and would widen the page. */
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
@@ -186,7 +130,7 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
 .result-path { font-size: 0.75rem; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .result.routine { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
 .result .check { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
-.result .check input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--accent); }
+.result .check input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--goal); }
 .result-body { padding: 2px 0; min-width: 0; }
 .result-name { font-weight: 600; }
 /* Routines: a card per routine with its check, streak, on-time share, rhythm and sparkline. */
@@ -199,11 +143,6 @@ button[aria-pressed="true"] { border-color: var(--text); box-shadow: inset 0 0 0
 .routine-form .actions button { flex: 1; }
 button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 
-.next-card { width: 100%; margin-bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px; border: 0; border-radius: 14px;
-  background: var(--accent); color: var(--accent-text); text-align: left; }
-.next-tag { font-size: 0.75rem; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.06em; }
-.next-label { font-size: 1.2rem; font-weight: 700; }
-.upcoming { margin: 6px 4px 0; font-size: 0.85rem; }
 .path { margin-top: 16px; }
 .milestone { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 8px; font-size: 0.9rem; }
 .path ol { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--goal); }
@@ -213,7 +152,8 @@ button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 .node::before { content: ""; position: absolute; left: -23px; top: 18px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 3px solid var(--goal); }
 .node.done::before { background: var(--goal); }
 .node.done { opacity: 0.7; }
-.node.current, .node.next { border-color: var(--goal); background: color-mix(in srgb, var(--goal) 14%, var(--card)); }
+.node.now { border-color: var(--goal); box-shadow: 0 0 0 2px var(--goal); background: color-mix(in srgb, var(--goal) 14%, var(--card)); }
+.node.now::before { background: var(--goal); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--goal); }
 .node.fog { border-style: dashed; color: var(--muted); }
 .node.decision { border-radius: 4px 18px 4px 18px; }
 .node-label { font-weight: 600; }
@@ -222,3 +162,28 @@ button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 .node .bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .node .bar span { display: block; height: 100%; background: var(--goal); }
 .branches { margin: 8px 0; padding-left: 20px; }
+.late { color: var(--danger); font-weight: 600; }
+
+.goal-cards, .build-cards { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.goal-card { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; border: 1px solid var(--line); border-left: 4px solid var(--goal);
+  border-radius: 12px; background: var(--card); color: var(--text); text-decoration: none; }
+.goal-card-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.goal-card-name { font-weight: 600; overflow-wrap: anywhere; }
+.goal-card-now { font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.goal-card-side { flex: none; max-width: 40%; display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.goal-card-side strong { font-size: 1rem; }
+.goal-card-side.late { font-size: 0.85rem; }
+
+.area-color { width: 100%; justify-content: flex-start; gap: 12px; min-height: 48px; border: 0; border-radius: 0; background: none; padding: 8px 14px; }
+.list li:has(> .area-color) { padding: 0; }
+
+.build-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.build-name { font-weight: 600; margin-right: auto; overflow-wrap: anywhere; }
+.deploy { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; }
+.deploy.success { color: var(--text); }
+.deploy.failure { color: var(--danger); }
+.chips { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: 16px; background: color-mix(in srgb, var(--text) 10%, var(--card));
+  color: var(--text); text-decoration: none; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.chip.strong { background: none; box-shadow: inset 0 0 0 1.5px var(--text); font-weight: 700; }
+.chips:empty { display: none; }

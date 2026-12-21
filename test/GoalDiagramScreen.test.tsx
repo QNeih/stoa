@@ -17,6 +17,8 @@ class FakeStore {
   allChecks = async () => [];
   getAccount = async () => null;
   getSyncStatus = async () => null;
+  getGithubToken = async () => "";
+  getBuilds = async () => null;
   dirtyDays = async () => [];
 }
 
@@ -48,8 +50,14 @@ describe("Goal diagram", () => {
   let container: HTMLDivElement;
   let root: Root;
 
+  let scrolled: Element[];
+
   beforeEach(async () => {
-    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    scrolled = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-15T10:00:00+01:00"));
     container = document.body.appendChild(document.createElement("div"));
     root = createRoot(container);
@@ -58,7 +66,7 @@ describe("Goal diagram", () => {
     act(() =>
       root.render(
         <StoaProvider store={store as unknown as Store} initial={initial}>
-          <GoalDiagram areaId="career" goalId="job" />
+          <GoalDiagram goalId="job" />
         </StoaProvider>,
       ),
     );
@@ -72,28 +80,44 @@ describe("Goal diagram", () => {
 
   const click = async (el: Element | null | undefined) => {
     act(() => void el!.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })));
-    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(async () => undefined);
   };
   const node = (label: string) => [...container.querySelectorAll<HTMLElement>(".node")].find((n) => n.textContent!.includes(label));
   const sheet = () => container.querySelector("[role=dialog]");
 
-  it("shows the Next card, the nearest dated step under it and a node per step with state and counter only", () => {
-    const card = container.querySelector(".next-card")!;
-    expect(card.textContent).toContain("Call recruiter");
-    expect(card.textContent).not.toContain("Zurich");
-    expect(container.querySelector(".upcoming")!.textContent).toBe("Next date: Call recruiter, in 6 days");
+  const settle = async () => {
+    await act(() => new Promise<void>((r) => setTimeout(r, 20)));
+  };
+  const touch = (type: string, y: number) =>
+    act(() => {
+      const e = new Event(type, { bubbles: true });
+      Object.defineProperty(e, "touches", { value: type === "touchend" ? [] : [{ clientY: y }] });
+      sheet()!.dispatchEvent(e);
+    });
+
+  it("has no Next card, no next-date line and no chart, and a node per step with state and counter", () => {
+    expect(container.querySelector(".next-card")).toBeNull();
+    expect(container.querySelector(".upcoming")).toBeNull();
+    expect(container.querySelector("svg.time-chart")).toBeNull();
     expect(container.querySelectorAll(".node")).toHaveLength(5);
     expect(node("Apply")!.textContent).toContain("2 / 24");
     expect(node("Apply")!.querySelector(".bar")).not.toBeNull();
     expect(node("Write CV")!.textContent).not.toContain("Rewrote");
-    expect(container.textContent).toContain("Applied");
+    expect(node("Call recruiter")!.textContent).toContain("in 6 days");
   });
 
-  it("shows the steps chart with its range buttons but no breakdown list or eye", () => {
-    expect(container.querySelector(".chart-card")).not.toBeNull();
-    expect(container.querySelector(".breakdown")).toBeNull();
-    expect(container.querySelector(".breakdown-head")).toBeNull();
-    expect(container.querySelector(".row-action")).toBeNull();
+  it("marks the first open step that is not fog as Now and opens scrolled to it", () => {
+    const now = container.querySelectorAll(".node.now");
+    expect(now).toHaveLength(1);
+    expect(now[0].textContent).toContain("Apply");
+    expect(now[0].querySelector(".node-state")!.textContent).toBe("Now");
+    expect(node("Call recruiter")!.querySelector(".node-state")!.textContent).toBe("Next");
+    expect(scrolled).toEqual([now[0]]);
+  });
+
+  it("shows a milestone's planned date, and the later forecast after an arrow in red", () => {
+    const date = container.querySelector(".milestone .late")!;
+    expect(date.textContent).toBe("1 Jan → 15 Jan");
   });
 
   it("opens each repeat item with its date and outcome from a tap on the repeat node", async () => {
@@ -117,16 +141,48 @@ describe("Goal diagram", () => {
     expect(sheet()!.textContent).toContain("Negotiate");
   });
 
-  it("opens the detail of the Next card, of a done node and the known branches of a fog node", async () => {
-    await click(container.querySelector(".next-card"));
-    expect(sheet()!.textContent).toContain("Zurich");
-    await click(sheet()!.querySelector("button.link"));
-    expect(sheet()).toBeNull();
+  it("opens the detail of a done node and the known branches of a fog node, with a grab handle and no Close link", async () => {
     await click(node("Write CV"));
     expect(sheet()!.textContent).toContain("Rewrote the CV");
     expect(sheet()!.textContent).toContain("2026-12-01");
-    await click(sheet()!.querySelector("button.link"));
+    expect(sheet()!.querySelector(".grab")).not.toBeNull();
+    expect(sheet()!.querySelector("button.link")).toBeNull();
+    await click(container.querySelector(".sheet-backdrop"));
+    await settle();
     await click(node("Onboarding"));
     expect(sheet()!.textContent).toContain("Remote start");
+  });
+
+  it("closes the sheet on a tap on the backdrop but not on a tap inside it", async () => {
+    await click(node("Take offer"));
+    await click(sheet()!.querySelector("h2"));
+    expect(sheet()).not.toBeNull();
+    await click(container.querySelector(".sheet-backdrop"));
+    await settle();
+    expect(sheet()).toBeNull();
+  });
+
+  it("closes the sheet on a swipe down past the threshold, and not on a short one", async () => {
+    await click(node("Take offer"));
+    touch("touchstart", 100);
+    touch("touchmove", 140);
+    touch("touchend", 0);
+    await settle();
+    expect(sheet()).not.toBeNull();
+    touch("touchstart", 100);
+    touch("touchmove", 300);
+    touch("touchend", 0);
+    await settle();
+    expect(sheet()).toBeNull();
+  });
+
+  it("closes the sheet on the phone's back gesture, since opening it pushed a history entry", async () => {
+    const before = history.state;
+    await click(node("Take offer"));
+    expect(history.state).toMatchObject({ stoaSheet: true });
+    history.back();
+    await settle();
+    expect(sheet()).toBeNull();
+    expect(history.state).toEqual(before);
   });
 });

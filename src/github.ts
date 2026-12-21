@@ -1,0 +1,119 @@
+export const READY_LABEL = "ready-for-agent";
+const API = "https://api.github.com";
+const REPOS_PER_PAGE = 100;
+const MAX_REPO_PAGES = 10;
+
+export type Deploy = "success" | "failure" | null;
+
+export interface RepoBuild {
+  owner: string;
+  name: string;
+  deploy: Deploy;
+  runUrl: string;
+  toVerify: number;
+  specs: number;
+  ideas: number;
+}
+
+export interface BuildsSnapshot {
+  at: string;
+  repos: RepoBuild[];
+}
+
+export class GitHubError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+interface ApiRepo {
+  name: string;
+  owner: { login: string };
+  default_branch: string;
+  archived?: boolean;
+}
+
+interface ApiIssue {
+  pull_request?: unknown;
+  draft?: boolean;
+  labels: (string | { name?: string })[];
+}
+
+interface ApiRuns {
+  workflow_runs: { conclusion: string | null; html_url: string }[];
+}
+
+const FAILED = new Set(["failure", "timed_out", "startup_failure"]);
+
+export function deployOf(conclusion: string | null | undefined): Deploy {
+  if (conclusion === "success") return "success";
+  return conclusion && FAILED.has(conclusion) ? "failure" : null;
+}
+
+export function countIssues(issues: ApiIssue[]): Pick<RepoBuild, "toVerify" | "specs" | "ideas"> {
+  const ready = (i: ApiIssue) => i.labels.some((l) => (typeof l === "string" ? l : l.name) === READY_LABEL);
+  const prs = issues.filter((i) => i.pull_request);
+  const open = issues.filter((i) => !i.pull_request);
+  return {
+    toVerify: prs.filter((p) => !p.draft).length,
+    specs: open.filter(ready).length,
+    ideas: open.filter((i) => !ready(i)).length,
+  };
+}
+
+export const isWaiting = (r: RepoBuild) => r.deploy === "failure" || r.toVerify + r.specs + r.ideas > 0;
+
+export function shownBuilds(repos: RepoBuild[]): RepoBuild[] {
+  return repos
+    .filter(isWaiting)
+    .sort(
+      (a, b) =>
+        Number(b.deploy === "failure") - Number(a.deploy === "failure") ||
+        b.toVerify - a.toVerify ||
+        b.specs - a.specs ||
+        b.ideas - a.ideas ||
+        a.name.localeCompare(b.name),
+    );
+}
+
+export function buildLinks(r: RepoBuild) {
+  const base = `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}`;
+  return {
+    toVerify: `${base}/pulls?q=${encodeURIComponent("is:pr is:open draft:false")}`,
+    specs: `${base}/issues?q=${encodeURIComponent(`is:issue is:open label:${READY_LABEL}`)}`,
+    ideas: `${base}/issues?q=${encodeURIComponent(`is:issue is:open -label:${READY_LABEL}`)}`,
+    deploy: r.runUrl || `${base}/actions`,
+  };
+}
+
+export async function fetchBuilds(token: string, fetcher: typeof fetch = fetch.bind(globalThis)): Promise<RepoBuild[]> {
+  const get = async <T>(path: string, missing?: T): Promise<T> => {
+    const res = await fetcher(`${API}${path}`, {
+      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28" },
+    });
+    if (missing !== undefined && (res.status === 404 || res.status === 410)) return missing;
+    if (!res.ok) throw new GitHubError(res.status, res.status === 401 ? "GitHub rejected the token" : `GitHub answered ${res.status}`);
+    return (await res.json()) as T;
+  };
+
+  const repos: ApiRepo[] = [];
+  for (let page = 1; page <= MAX_REPO_PAGES; page++) {
+    const batch = await get<ApiRepo[]>(`/user/repos?per_page=${REPOS_PER_PAGE}&page=${page}`);
+    repos.push(...batch);
+    if (batch.length < REPOS_PER_PAGE) break;
+  }
+
+  return Promise.all(
+    repos
+      .filter((r) => !r.archived)
+      .map(async (r) => {
+        const path = `/repos/${encodeURIComponent(r.owner.login)}/${encodeURIComponent(r.name)}`;
+        const [issues, runs] = await Promise.all([
+          get<ApiIssue[]>(`${path}/issues?state=open&per_page=100`, []),
+          get<ApiRuns>(`${path}/actions/runs?branch=${encodeURIComponent(r.default_branch)}&per_page=1&status=completed`, { workflow_runs: [] }),
+        ]);
+        const run = runs.workflow_runs[0];
+        return { owner: r.owner.login, name: r.name, deploy: deployOf(run?.conclusion), runUrl: run?.html_url ?? "", ...countIssues(issues) };
+      }),
+  );
+}

@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { buildLinks, countIssues, deployOf, fetchBuilds, shownBuilds, type RepoBuild } from "../src/github";
+import { fakeGitHub } from "./fakeGitHub";
+
+const repo = (name: string, o: Partial<RepoBuild> = {}): RepoBuild => ({ owner: "qneih", name, deploy: "success", runUrl: "", toVerify: 0, specs: 0, ideas: 0, ...o });
+
+describe("GitHub builds", () => {
+  it("counts ideas, ready specs and PRs to verify, leaving drafts out", () => {
+    const pr = (draft: boolean) => ({ pull_request: {}, draft, labels: [] });
+    expect(countIssues([pr(false), pr(true), { labels: [{ name: "ready-for-agent" }] }, { labels: ["ready-for-agent"] }, { labels: [{ name: "bug" }] }, { labels: [] }])).toEqual({
+      toVerify: 1,
+      specs: 2,
+      ideas: 2,
+    });
+  });
+
+  it("reads a green check for success, a red cross for a failure and nothing otherwise", () => {
+    expect(deployOf("success")).toBe("success");
+    expect(deployOf("failure")).toBe("failure");
+    expect(deployOf("timed_out")).toBe("failure");
+    expect(deployOf("cancelled")).toBeNull();
+    expect(deployOf(undefined)).toBeNull();
+  });
+
+  it("hides repos with nothing waiting unless their deploy failed, and sorts by red deploy, then to verify, specs and ideas", () => {
+    const out = shownBuilds([
+      repo("quiet"),
+      repo("no-runs", { deploy: null }),
+      repo("ideas", { ideas: 5 }),
+      repo("specs", { specs: 1, ideas: 9 }),
+      repo("verify", { toVerify: 1 }),
+      repo("red", { deploy: "failure" }),
+      repo("verify2", { toVerify: 2 }),
+    ]);
+    expect(out.map((r) => r.name)).toEqual(["red", "verify2", "verify", "specs", "ideas"]);
+  });
+
+  it("links each chip to the filtered GitHub page and the deploy to its run", () => {
+    const links = buildLinks(repo("stoa", { runUrl: "https://github.com/qneih/stoa/actions/runs/7" }));
+    expect(links.toVerify).toBe("https://github.com/qneih/stoa/pulls?q=is%3Apr%20is%3Aopen%20draft%3Afalse");
+    expect(links.specs).toBe("https://github.com/qneih/stoa/issues?q=is%3Aissue%20is%3Aopen%20label%3Aready-for-agent");
+    expect(links.ideas).toBe("https://github.com/qneih/stoa/issues?q=is%3Aissue%20is%3Aopen%20-label%3Aready-for-agent");
+    expect(links.deploy).toBe("https://github.com/qneih/stoa/actions/runs/7");
+  });
+
+  it("reads the repos the token can see, two calls per repo, with the token as bearer", async () => {
+    const gh = fakeGitHub([
+      { name: "stoa", issues: [{ pr: true }, { ready: true }, {}], conclusion: "failure" },
+      { name: "quiet", conclusion: null },
+      { name: "attic", archived: true, issues: [{}] },
+    ]);
+    const out = await fetchBuilds("tok", gh.fetcher);
+    expect(out).toEqual([
+      { owner: "qneih", name: "stoa", deploy: "failure", runUrl: "https://github.com/qneih/stoa/actions/runs/1", toVerify: 1, specs: 1, ideas: 1 },
+      { owner: "qneih", name: "quiet", deploy: null, runUrl: "", toVerify: 0, specs: 0, ideas: 0 },
+    ]);
+    expect(gh.calls.every((c) => c.auth === "Bearer tok")).toBe(true);
+    expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/actions/runs?branch=main&per_page=1&status=completed");
+    expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/issues?state=open&per_page=100");
+  });
+
+  it("fails with a clear message when GitHub rejects the token", async () => {
+    const fetcher = (async () => new Response("{}", { status: 401 })) as typeof fetch;
+    await expect(fetchBuilds("bad", fetcher)).rejects.toThrow("GitHub rejected the token");
+  });
+});

@@ -1,13 +1,37 @@
-// Display helpers shared by the screens.
 import type { CSSProperties } from "react";
-import { PALETTE, goalColor } from "./palette";
-import type { Config, Goal } from "./types";
+import { PALETTE, goalColor, shades } from "./palette";
+import type { Config, Goal, SubGoal } from "./types";
 
-/** Areas that are not archived, in rank order. */
 export const activeGoals = (c: Config): Goal[] => c.goals.filter((g) => !g.archived).sort((a, b) => a.rank - b.rank);
 
-/** Inline style that sets the area's colour as `--goal` for the CSS of a card or dot. */
 export const goalStyle = (goal: Pick<Goal, "id" | "color">) => ({ "--goal": PALETTE[goalColor(goal)] }) as CSSProperties;
 
-/** The hash of an area (`#/goals/<area id>`) or of one of its goals, ids percent-encoded. */
-export const goalHref = (area: string, goal?: string) => `#/goals/${encodeURIComponent(area)}${goal ? `/${encodeURIComponent(goal)}` : ""}`;
+export const colorStyle = (hex: string) => ({ "--goal": hex }) as CSSProperties;
+
+export const goalHref = (goal: string) => `#/goals/${encodeURIComponent(goal)}`;
+
+export const isListed = (h: SubGoal) => !h.archived && h.status !== "parked";
+
+export function listedGoals(config: Config): SubGoal[] {
+  const rankOf = new Map(activeGoals(config).map((g, i) => [g.id, i]));
+  return config.subGoals
+    .filter((h) => isListed(h) && rankOf.has(h.goal))
+    .sort((a, b) => rankOf.get(a.goal)! - rankOf.get(b.goal)! || a.rank - b.rank);
+}
+
+export function goalColors(config: Config): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const area of config.goals) {
+    const goals = config.subGoals.filter((h) => h.goal === area.id && isListed(h)).sort((a, b) => a.rank - b.rank);
+    const colors = shades(PALETTE[goalColor(area)], goals.length);
+    goals.forEach((h, i) => out.set(h.id, colors[i]));
+  }
+  return out;
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function shortDate(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return y && m && d ? `${d} ${MONTHS[m - 1]}` : day;
+}

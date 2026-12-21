@@ -41,8 +41,8 @@ function serviceWorker(): Plugin {
 
 /**
  * Content Security Policy for the built app: only its own code and Google's sign-in script run,
- * and the only remotes it talks to are Google sign-in, the Drive API (www.googleapis.com) and the
- * Sheets API. Limits what injected content could do with the access token.
+ * and the only remotes it talks to are Google sign-in, the Drive API (www.googleapis.com), the
+ * Sheets API and the GitHub API for the Builds tab. Limits what injected content could do with the access token.
  * Build only, because the dev server injects inline scripts.
  */
 const GSI = "https://accounts.google.com/gsi/";
@@ -57,7 +57,7 @@ const CSP = [
   `style-src 'self' ${GSI}style ${GSI_INLINE_STYLE}`,
   `frame-src ${GSI}`,
   "img-src 'self' data: blob:",
-  `connect-src 'self' ${GSI} https://www.googleapis.com https://sheets.googleapis.com`,
+  `connect-src 'self' ${GSI} https://www.googleapis.com https://sheets.googleapis.com https://api.github.com`,
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",

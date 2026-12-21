@@ -6,7 +6,16 @@ import { Store } from "./db";
 import { StoaProvider, loadData } from "./state";
 import { watchForUpdates } from "./update";
 
+function dropRetiredPrefs(): void {
+  try {
+    localStorage.removeItem("stoa.chartPrefs");
+  } catch {
+    return;
+  }
+}
+
 async function start(): Promise<void> {
+  dropRetiredPrefs();
   const store = await Store.open();
   const initial = await loadData(store);
   createRoot(document.getElementById("app")!).render(

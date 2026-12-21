@@ -1,16 +1,26 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { ColorSheet } from "../components/ColorSheet";
 import { Header } from "../components/Header";
+import { activeGoals, goalHref, goalStyle } from "../format";
 import { loadGis } from "../googleAuth";
+import { goalColor } from "../palette";
 import { useStoa } from "../state";
+import type { Goal } from "../types";
 
-/** Google sign-in, sync state and the JSON backup. */
 export function SettingsScreen() {
-  const { account, signInNeeded, syncStatus: s, pending, signIn, signOut, sync, exportAll } = useStoa();
+  const stoa = useStoa();
+  const { account, signInNeeded, syncStatus: s, pending, signIn, signOut, sync, exportAll, config } = stoa;
+  const [coloring, setColoring] = useState<Goal | null>(null);
 
-  // Load Google's script ahead, so a tap on Sign in opens the popup right away.
   useEffect(() => {
     if (!account || signInNeeded) loadGis().catch(() => undefined);
   }, [account, signInNeeded]);
+
+  const areas = activeGoals(config);
+  const areaName = (id: string) => config.goals.find((g) => g.id === id)?.name ?? "";
+  const parked = config.subGoals.filter((h) => !h.archived && h.status === "parked");
+  const archivedAreas = config.goals.filter((g) => g.archived);
+  const archivedGoals = config.subGoals.filter((h) => h.archived);
 
   return (
     <div>
@@ -53,6 +63,107 @@ export function SettingsScreen() {
         <p className="muted small">Downloads everything on this phone as one JSON file.</p>
         <button onClick={exportAll}>Export</button>
       </section>
+
+      {areas.length > 0 && (
+        <section>
+          <h2>Area colours</h2>
+          <ul className="list">
+            {areas.map((g) => (
+              <li key={g.id}>
+                <button type="button" className="area-color" style={goalStyle(g)} onClick={() => setColoring(g)}>
+                  <span className="dot" aria-hidden="true" />
+                  {g.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {parked.length > 0 && (
+        <section>
+          <h2>Parked goals</h2>
+          <ul className="list">
+            {parked.map((h) => (
+              <li key={h.id} className="row">
+                <a href={goalHref(h.id)}>{h.name}</a>
+                <span className="muted small">{areaName(h.goal)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(archivedAreas.length > 0 || archivedGoals.length > 0) && (
+        <section>
+          <h2>Archived</h2>
+          <ul className="list">
+            {archivedAreas.map((g) => (
+              <li key={g.id} className="row">
+                <span>
+                  {g.name} <span className="muted small">Area</span>
+                </span>
+                <button className="link" onClick={() => void stoa.setGoalArchived(g.id, false)}>
+                  Restore
+                </button>
+              </li>
+            ))}
+            {archivedGoals.map((h) => (
+              <li key={h.id} className="row">
+                <span>
+                  {h.name} <span className="muted small">{areaName(h.goal)}</span>
+                </span>
+                <button className="link" onClick={() => void stoa.setSubGoalArchived(h.id, false)}>
+                  Restore
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <GithubToken />
+
+      {coloring && (
+        <ColorSheet
+          title={`Colour of ${coloring.name}`}
+          color={goalColor(coloring)}
+          onColor={(key) => void stoa.setGoalColor(coloring.id, key)}
+          onClose={() => setColoring(null)}
+        />
+      )}
     </div>
+  );
+}
+
+function GithubToken() {
+  const { githubToken, setGithubToken } = useStoa();
+  const [draft, setDraft] = useState("");
+  return (
+    <section className="card stack">
+      <h2>GitHub token</h2>
+      <p className="muted small">For the Builds tab: a fine-grained token with read-only access. It stays on this phone and is never synced or exported.</p>
+      {githubToken ? (
+        <div className="row">
+          <span>Token saved</span>
+          <button onClick={() => void setGithubToken("")}>Remove</button>
+        </div>
+      ) : (
+        <form
+          className="stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!draft.trim()) return;
+            void setGithubToken(draft);
+            setDraft("");
+          }}
+        >
+          <input type="password" aria-label="GitHub token" autoComplete="off" placeholder="github_pat_…" value={draft} onChange={(e) => setDraft(e.target.value)} />
+          <button type="submit" className="primary" disabled={!draft.trim()}>
+            Save token
+          </button>
+        </form>
+      )}
+    </section>
   );
 }

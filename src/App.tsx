@@ -1,23 +1,21 @@
-import { ChartPrefsProvider } from "./components/ChartControls";
 import { Nav } from "./components/Nav";
 import { Toast } from "./components/Toast";
 import { UpdateBar } from "./components/UpdateBar";
+import { BuildsScreen } from "./screens/Builds";
 import { GoalDiagram } from "./screens/GoalDiagram";
 import { GoalsScreen } from "./screens/Goals";
 import { RoutinesScreen } from "./screens/Routines";
 import { SettingsScreen } from "./screens/Settings";
+import { useStoa } from "./state";
 import { useHashRoute, type Route } from "./useHashRoute";
 
-/** The URL hash picks a tab: Goals (with its zoom levels), Routines or Settings. */
 export function App() {
   const route = useHashRoute();
   return (
     <>
       <div className="shell">
         <main>
-          <ChartPrefsProvider>
-            <TabScreen route={route} />
-          </ChartPrefsProvider>
+          <TabScreen route={route} />
         </main>
         <Nav active={route.tab} />
       </div>
@@ -28,13 +26,18 @@ export function App() {
 }
 
 function TabScreen({ route }: { route: Route }) {
+  const { config } = useStoa();
   switch (route.tab) {
     case "routines":
       return <RoutinesScreen />;
+    case "builds":
+      return <BuildsScreen />;
     case "settings":
       return <SettingsScreen />;
-    default:
-      if (route.parts[1]) return <GoalDiagram areaId={route.parts[0]} goalId={route.parts[1]} />;
-      return <GoalsScreen areaId={route.parts[0]} />;
+    default: {
+      const [first, second] = route.parts;
+      const goalId = second ?? (config.subGoals.some((h) => h.id === first) ? first : undefined);
+      return goalId ? <GoalDiagram key={goalId} goalId={goalId} /> : <GoalsScreen />;
+    }
   }
 }

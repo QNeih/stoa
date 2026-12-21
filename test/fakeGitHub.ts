@@ -1,0 +1,33 @@
+export interface FakeRepo {
+  name: string;
+  issues?: { pr?: boolean; draft?: boolean; ready?: boolean }[];
+  conclusion?: string | null;
+  archived?: boolean;
+}
+
+export function fakeGitHub(repos: FakeRepo[], owner = "qneih") {
+  const calls: { url: string; auth: string }[] = [];
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  const fetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input));
+    calls.push({ url: url.href, auth: new Headers(init?.headers).get("Authorization") ?? "" });
+    if (url.pathname === "/user/repos") {
+      return json(url.searchParams.get("page") === "1" ? repos.map((r) => ({ name: r.name, owner: { login: owner }, default_branch: "main", archived: !!r.archived })) : []);
+    }
+    const [, , , name, kind] = url.pathname.split("/");
+    const repo = repos.find((r) => r.name === name);
+    if (!repo) return json({ message: "Not Found" }, 404);
+    if (kind === "issues") {
+      return json(
+        (repo.issues ?? []).map((i, n) => ({
+          number: n + 1,
+          labels: i.ready ? [{ name: "ready-for-agent" }] : [{ name: "idea" }],
+          ...(i.pr ? { pull_request: {}, draft: !!i.draft } : {}),
+        })),
+      );
+    }
+    if (repo.conclusion === undefined) return json({ message: "Not Found" }, 404);
+    return json({ workflow_runs: repo.conclusion === null ? [] : [{ conclusion: repo.conclusion, html_url: `https://github.com/${owner}/${name}/actions/runs/1` }] });
+  };
+  return { fetcher: fetcher as typeof fetch, calls };
+}

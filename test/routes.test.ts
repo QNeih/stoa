@@ -7,10 +7,12 @@ describe("routes", () => {
     expect(parseRoute(hash)).toMatchObject({ tab: "goals", parts: [] });
   });
 
-  it("keeps the path under Goals, Routines and Settings", () => {
+  it("keeps the path under Goals, Routines, Builds and Settings", () => {
     expect(parseRoute("#/goals")).toEqual({ tab: "goals", parts: [] });
+    expect(parseRoute("#/goals/job")).toEqual({ tab: "goals", parts: ["job"] });
     expect(parseRoute("#/goals/career/job")).toEqual({ tab: "goals", parts: ["career", "job"] });
     expect(parseRoute("#/routines")).toEqual({ tab: "routines", parts: [] });
+    expect(parseRoute("#/builds")).toEqual({ tab: "builds", parts: [] });
     expect(parseRoute("#/settings")).toEqual({ tab: "settings", parts: [] });
   });
 

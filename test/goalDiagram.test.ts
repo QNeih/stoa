@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdown, diagramModel } from "../src/goalDiagram";
+import { countdown, daysLeft, diagramModel, lateText, nowText } from "../src/goalDiagram";
 import type { Config, Step } from "../src/types";
 
 const step = (o: Partial<Step>): Step => ({
@@ -26,21 +26,38 @@ describe("countdown", () => {
 describe("diagramModel", () => {
   const steps = [
     step({ id: "a", order: 2, kind: "next", milestone: "m1", label: "Send CV" }),
-    step({ id: "b", order: 1, kind: "done", milestone: "m1", label: "Write CV" }),
+    step({ id: "b", order: 1, kind: "done", milestone: "m1", label: "Write CV", done: "2026-12-01" }),
     step({ id: "c", order: 3, kind: "decision", milestone: "m2", label: "Accept?", date: "2026-12-25" }),
     step({ id: "d", order: 4, kind: "fog", milestone: "m2", label: "Later", date: "2026-12-20" }),
     step({ id: "x", subGoal: "other", order: 1, kind: "next" }),
   ];
 
-  it("orders steps, groups them by milestone in planned order and picks the Next step", () => {
+  it("orders steps, groups them by milestone in planned order and picks the first open step as Now", () => {
     const m = diagramModel(config(steps), [], "job", "2026-12-15");
     expect(m.groups.map((g) => [g.milestone?.name, g.steps.map((s) => s.step.id)])).toEqual([["Applied", ["b", "a"]], ["Offer", ["c", "d"]]]);
-    expect(m.next?.id).toBe("a");
+    expect(m.now?.step.id).toBe("a");
   });
 
-  it("names the nearest upcoming dated step with its countdown", () => {
-    const m = diagramModel(config(steps), [], "job", "2026-12-15");
-    expect(m.upcoming).toEqual({ step: expect.objectContaining({ id: "d" }), when: "in 5 days" });
+  it("takes Now in path order, so a step of an earlier milestone comes first whatever its order number", () => {
+    const m = diagramModel(config([step({ id: "late", order: 1, kind: "next", milestone: "m2" }), step({ id: "early", order: 9, kind: "repeat", milestone: "m1" })]), [], "job", "2026-12-15");
+    expect(m.now?.step.id).toBe("early");
+  });
+
+  it("skips done and fog steps for Now, and has none when only those are left", () => {
+    expect(diagramModel(config([step({ id: "x", kind: "next", done: "2026-12-01", order: 1 }), step({ id: "f", kind: "fog", order: 2 }), step({ id: "y", kind: "current", order: 3 })]), [], "job", "2026-12-15").now?.step.id).toBe("y");
+    expect(diagramModel(config([step({ id: "x", kind: "done", order: 1 }), step({ id: "f", kind: "fog", order: 2 })]), [], "job", "2026-12-15").now).toBeNull();
+  });
+
+  it("names the nearest upcoming unfinished dated step with its countdown", () => {
+    const m = diagramModel(config([...steps, step({ id: "e", kind: "done", done: "2026-12-16", date: "2026-12-16", order: 5 })]), [], "job", "2026-12-15");
+    expect(m.upcoming).toEqual({ step: expect.objectContaining({ id: "d" }), when: "in 5 days", days: 5 });
+  });
+
+  it("gives the delay of the first open milestone whose forecast is after its plan", () => {
+    expect(diagramModel(config(steps), [], "job", "2026-12-15").lateDays).toBe(9);
+    const done = config(steps);
+    done.milestones = done.milestones.map((m) => ({ ...m, done: m.id === "m1" ? "2027-01-09" : "" }));
+    expect(diagramModel(done, [], "job", "2026-12-15").lateDays).toBe(0);
   });
 
   it("counts a repeat step against its target", () => {
@@ -48,9 +65,21 @@ describe("diagramModel", () => {
     expect(m.groups[0].steps[0].count).toBe(0);
     expect(m.groups[0].steps[0].target).toBe(24);
   });
+});
 
-  it("skips a next step that is already done", () => {
-    const m = diagramModel(config([step({ id: "x", kind: "next", done: "2026-12-01", order: 1 }), step({ id: "y", kind: "current", order: 2 })]), [], "job", "2026-12-15");
-    expect(m.next?.id).toBe("y");
+describe("card texts", () => {
+  it("words a delay in days under a week and in weeks from then on", () => {
+    expect(lateText(3)).toBe("3 d late");
+    expect(lateText(7)).toBe("1 wk late");
+    expect(lateText(10)).toBe("1 wk late");
+    expect(lateText(15)).toBe("2 wk late");
+  });
+
+  it("gives the days left, and adds a repeat step's count to its label", () => {
+    expect(daysLeft(11)).toBe("11 d");
+    expect(daysLeft(0)).toBe("today");
+    const node = { step: step({ kind: "repeat", label: "Applications" }), count: 12, target: 24, when: "" };
+    expect(nowText(node)).toBe("Applications 12/24");
+    expect(nowText({ ...node, step: step({ kind: "next", label: "Call" }) })).toBe("Call");
   });
 });

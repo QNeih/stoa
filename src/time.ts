@@ -16,21 +16,6 @@ export function isoLocal(d: Date): string {
   );
 }
 
-/** Local midnight that starts the day of `d`. */
-export function startOfDay(d: Date): Date {
-  const s = new Date(d);
-  s.setHours(0, 0, 0, 0);
-  return s;
-}
-
-/** Monday 00:00 local of the week containing `d`. */
-export function startOfWeek(d: Date): Date {
-  const s = startOfDay(d);
-  const back = (s.getDay() + 6) % 7;
-  s.setDate(s.getDate() - back);
-  return s;
-}
-
 /** Parse YYYY-MM-DD as a local date at 00:00. */
 export function parseLocalDate(day: string): Date {
   const [y, m, d] = day.split("-").map(Number);

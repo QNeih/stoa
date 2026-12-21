@@ -36,44 +36,6 @@ export const ArchiveIcon = () => (
   </Icon>
 );
 
-/** Chart types: bars side by side, stacked bars, lines. */
-export const GroupedBarsIcon = () => (
-  <Icon size={18}>
-    <path d="M4 20V10M8 20V6M14 20V12M18 20V8" />
-  </Icon>
-);
-
-export const StackedBarsIcon = () => (
-  <Icon size={18}>
-    <rect x="5" y="11" width="5" height="9" rx="1" />
-    <rect x="14" y="5" width="5" height="15" rx="1" />
-    <path d="M5 15h5M14 11h5" />
-  </Icon>
-);
-
-export const LinesIcon = () => (
-  <Icon size={18}>
-    <path d="M3 17l5-5 4 3 9-9" />
-    <path d="M3 20l6-3 5 1 7-5" />
-  </Icon>
-);
-
-/** Shown in the chart / hidden from it. */
-export const EyeIcon = () => (
-  <Icon>
-    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
-    <circle cx="12" cy="12" r="3" />
-  </Icon>
-);
-
-export const EyeOffIcon = () => (
-  <Icon>
-    <path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.8M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
-    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
-    <path d="M3 3l18 18" />
-  </Icon>
-);
-
 /** A cloud: the sync state in the top bar, with a tick (synced), arrows (syncing), a dot (to sync) or a cross (issue). */
 const Cloud = ({ children }: { children?: ReactNode }) => (
   <Icon>
@@ -86,15 +48,9 @@ export const CloudDoneIcon = () => <Cloud><path d="M9.5 13.5l2 2 3.5-3.5" /></Cl
 export const CloudSyncIcon = () => <Cloud><path d="M9.5 12.5a2.5 2.5 0 0 1 4.5-1M14.5 14a2.5 2.5 0 0 1-4.5 1" /></Cloud>;
 export const CloudPendingIcon = () => <Cloud><path d="M12 11v3" /><path d="M12 16.5h.01" /></Cloud>;
 export const CloudIssueIcon = () => <Cloud><path d="M10 11.5l4 4M14 11.5l-4 4" /></Cloud>;
+export const CloudOffIcon = () => <Cloud><path d="M3 3l18 18" /></Cloud>;
 
-export const GearIcon = () => (
-  <Icon size={22}>
-    <circle cx="12" cy="12" r="3" />
-    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-  </Icon>
-);
-
-/** Tab icons: a rising chart (Goals) and a loop (Routines). */
+/** Tab icons: a rising chart (Goals), a loop (Routines) and a hammer (Builds). */
 export const TrendIcon = () => (
   <Icon size={22}>
     <path d="M3 3v18h18" />
@@ -109,6 +65,14 @@ export const RepeatIcon = () => (
     <path d="M4 11V9a4 4 0 0 1 4-4h12" />
     <path d="M7 22l-3-3 3-3" />
     <path d="M20 13v2a4 4 0 0 1-4 4H4" />
+  </Icon>
+);
+
+export const BuildsIcon = () => (
+  <Icon size={22}>
+    <path d="M15 12l-8.5 8.5a2.1 2.1 0 0 1-3-3L12 9" />
+    <path d="M17.6 15L22 10.6" />
+    <path d="M20.9 11.7l-1.3-1.3a2 2 0 0 1-.6-1.4V7.9l-2.3-2.3a6 6 0 0 0-4.2-1.8H9.4l.9.8a6.2 6.2 0 0 1 1.9 4.4v1.4l2 2h1.2a2 2 0 0 1 1.4.6l1.3 1.3" />
   </Icon>
 );
 

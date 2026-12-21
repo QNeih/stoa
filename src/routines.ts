@@ -1,6 +1,5 @@
 import { addDays, daysBetween } from "./time";
 import { standingChecks } from "./results";
-import { eventBuckets, type GoalEvent, type View } from "./stats";
 import type { Result, ResultCheck } from "./types";
 
 /** Days the on-time share and the real rhythm look back. */
@@ -87,23 +86,4 @@ export function routineStats(result: Result, checks: ResultCheck[], today: strin
     rhythm: meanInterval(days, today, WINDOW_DAYS),
     intervals: intervalSeries(days),
   };
-}
-
-/** The active routines that belong to an area: all areas, or only `areaId`. */
-export function areaRoutines(results: Result[], areaId?: string): Result[] {
-  return results.filter((r) => r.type === "routine" && !r.archived && !!r.goal && (areaId === undefined || r.goal === areaId));
-}
-
-/** The standing checks of the active routines that belong to an area, as events keyed by their area (`by` "area") or by their routine. */
-export function routineEvents(results: Result[], checks: ResultCheck[], by: "area" | "routine"): GoalEvent[] {
-  const events: GoalEvent[] = [];
-  for (const r of areaRoutines(results)) {
-    for (const c of standingChecks(checks, r.id)) events.push({ day: c.day, id: by === "area" ? r.goal : r.id });
-  }
-  return events.sort((a, b) => a.day.localeCompare(b.day));
-}
-
-/** How many of `events` fall inside the range buttons' `view` ending now. */
-export function eventsInView(events: GoalEvent[], view: View, now: Date): number {
-  return eventBuckets(events, view, now).buckets.reduce((n, b) => n + b.total, 0);
 }

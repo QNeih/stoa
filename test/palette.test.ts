@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CHART_BACKGROUND, PALETTE, PALETTE_KEYS, TEXT, contrastRatio, goalColor, nextColor, resolveColor, shades, textOn } from "../src/palette";
+import { CHART_BACKGROUND, PALETTE, PALETTE_KEYS, TEXT, contrastRatio, goalColor, nextColor, shades, textOn } from "../src/palette";
 
 describe("goal palette", () => {
   it("has sixteen distinct colours", () => {
@@ -84,20 +84,21 @@ describe("shades", () => {
     expect(light > base).toBe(true);
     expect(dark < base).toBe(true);
   });
-
-  it("resolves a series colour from a key or a hex value", () => {
-    expect(resolveColor({ id: "a", color: "sky" })).toBe(PALETTE.sky);
-    expect(resolveColor({ id: "a", color: "#123456" })).toBe("#123456");
-  });
 });
 
-describe("goalSeries", () => {
-  it("gives the first goal the area colour and the others distinct shades", async () => {
-    const { goalSeries } = await import("../src/screens/AreaView");
-    const area = { id: "career", name: "Career", rank: 1, archived: false, color: "sky" as const };
-    const goal = (id: string, rank: number) => ({ id, name: id, goal: "career", rank }) as never;
-    const out = goalSeries(area, [goal("a", 1), goal("b", 2), goal("c", 3)]);
-    expect(out[0].color).toBe(PALETTE.sky);
-    expect(new Set(out.map((s) => s.color)).size).toBe(3);
+describe("goalColors", () => {
+  it("gives each area's top goal the area colour and its other active goals distinct shades by rank", async () => {
+    const { goalColors } = await import("../src/format");
+    const area = (id: string, color: "sky" | "rose") => ({ id, name: id, rank: 1, archived: false, color });
+    const goal = (id: string, of: string, rank: number, extra = {}) => ({ id, goal: of, name: id, archived: false, created: "", rank, status: "active" as const, ...extra });
+    const colors = goalColors({
+      goals: [area("career", "sky"), area("home", "rose")],
+      subGoals: [goal("b", "career", 2), goal("a", "career", 1), goal("p", "career", 0, { status: "parked" }), goal("c", "career", 3), goal("h", "home", 1)],
+      results: [], milestones: [], steps: [], stepItems: [],
+    });
+    expect(colors.get("a")).toBe(PALETTE.sky);
+    expect(colors.get("h")).toBe(PALETTE.rose);
+    expect(new Set(["a", "b", "c"].map((id) => colors.get(id))).size).toBe(3);
+    expect(colors.has("p")).toBe(false);
   });
 });

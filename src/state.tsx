@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useEffectEvent, useReducer, useRe
 import type { Account, Store, SyncStatus } from "./db";
 import type { PaletteKey } from "./palette";
 import { AuthError, forgetToken, getAccessToken, loadGis, renewOnTap } from "./googleAuth";
+import { fetchBuilds, type BuildsSnapshot } from "./github";
 import { ApiError, SheetsApi, newUid } from "./sheets";
 import { standingCheckByUid } from "./results";
 import { restore, rollUp } from "./sync";
@@ -20,6 +21,8 @@ export interface StoaData {
   syncStatus: SyncStatus | null;
   /** Days of checks and config waiting to be written to the sheet. */
   pending: number;
+  githubToken: string;
+  builds: BuildsSnapshot | null;
 }
 
 export interface ToastMessage {
@@ -28,15 +31,17 @@ export interface ToastMessage {
 }
 
 export async function loadData(store: Store): Promise<StoaData> {
-  const [config, checks, account, syncStatus, dirtyDays, configDirty] = await Promise.all([
+  const [config, checks, account, syncStatus, dirtyDays, configDirty, githubToken, builds] = await Promise.all([
     store.getConfig(),
     store.allChecks(),
     store.getAccount(),
     store.getSyncStatus(),
     store.dirtyDays(),
     store.isConfigDirty(),
+    store.getGithubToken(),
+    store.getBuilds(),
   ]);
-  return { config, checks, account, syncStatus, pending: dirtyDays.length + (configDirty ? 1 : 0) };
+  return { config, checks, account, syncStatus, pending: dirtyDays.length + (configDirty ? 1 : 0), githubToken, builds };
 }
 
 /** What the routine form edits: name, days between checks and the area (a `goals` id). */
@@ -60,6 +65,9 @@ export function useStoaState(store: Store, initial: StoaData) {
   const sheetIdRef = useRef<string | null>(null);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [buildsLoading, setBuildsLoading] = useState(false);
+  const [buildsError, setBuildsError] = useState("");
+  const buildsRef = useRef(false);
 
   async function reload(): Promise<void> {
     const next = await loadData(store);
@@ -217,6 +225,34 @@ export function useStoaState(store: Store, initial: StoaData) {
     await reload();
   }
 
+  async function setGithubToken(token: string): Promise<void> {
+    await store.setGithubToken(token.trim());
+    await store.setBuilds(null);
+    setBuildsError("");
+    await reload();
+  }
+
+  async function refreshBuilds(): Promise<void> {
+    const token = dataRef.current.githubToken;
+    if (!token || buildsRef.current) return;
+    buildsRef.current = true;
+    setBuildsLoading(true);
+    try {
+      const repos = await fetchBuilds(token);
+      if (dataRef.current.githubToken === token) {
+        await store.setBuilds({ at: new Date().toISOString(), repos });
+        setBuildsError("");
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      setBuildsError(/fetch/i.test(msg) ? "Offline" : msg);
+    } finally {
+      buildsRef.current = false;
+      setBuildsLoading(false);
+    }
+    await reload();
+  }
+
   /** Downloads everything on this phone as one JSON file. */
   function exportAll(): void {
     const d = dataRef.current;
@@ -276,6 +312,10 @@ export function useStoaState(store: Store, initial: StoaData) {
     signIn,
     signOut,
     exportAll,
+    buildsLoading,
+    buildsError,
+    setGithubToken,
+    refreshBuilds,
   };
 }
 
