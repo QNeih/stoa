@@ -85,6 +85,7 @@ describe("Builds", () => {
     expect(chips("katz")).toEqual(["1 spec ready"]);
     expect(chips("vault")).toEqual(["3 ideas"]);
     expect(chips("broken")).toEqual([]);
+    expect(container.querySelector(".quiet-builds")!.textContent).toBe("Nothing waiting: quiet, silent");
     expect(container.querySelector(".chip.strong")!.textContent).toBe("1 to verify");
     expect(container.textContent).not.toContain("qneih");
     expect(container.querySelector(".as-of")).toBeNull();

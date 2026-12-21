@@ -2,6 +2,7 @@ export const READY_LABEL = "ready-for-agent";
 const API = "https://api.github.com";
 const REPOS_PER_PAGE = 100;
 const MAX_REPO_PAGES = 10;
+const RUNS_PER_WORKFLOW = 5;
 
 export type Deploy = "success" | "failure" | null;
 
@@ -39,8 +40,17 @@ interface ApiIssue {
   labels: (string | { name?: string })[];
 }
 
+interface ApiRun {
+  conclusion: string | null;
+  html_url: string;
+}
+
 interface ApiRuns {
-  workflow_runs: { conclusion: string | null; html_url: string }[];
+  workflow_runs: ApiRun[];
+}
+
+interface ApiWorkflows {
+  workflows: { id: number; state: string }[];
 }
 
 const FAILED = new Set(["failure", "timed_out", "startup_failure"]);
@@ -48,6 +58,14 @@ const FAILED = new Set(["failure", "timed_out", "startup_failure"]);
 export function deployOf(conclusion: string | null | undefined): Deploy {
   if (conclusion === "success") return "success";
   return conclusion && FAILED.has(conclusion) ? "failure" : null;
+}
+
+export function repoDeploy(runsByWorkflow: ApiRun[][]): Pick<RepoBuild, "deploy" | "runUrl"> {
+  const latest = runsByWorkflow
+    .map((runs) => runs.find((r) => deployOf(r.conclusion)))
+    .filter((r): r is ApiRun => !!r);
+  const run = latest.find((r) => deployOf(r.conclusion) === "failure") ?? latest[0];
+  return { deploy: deployOf(run?.conclusion), runUrl: run?.html_url ?? "" };
 }
 
 export function countIssues(issues: ApiIssue[]): Pick<RepoBuild, "toVerify" | "specs" | "ideas"> {
@@ -74,6 +92,10 @@ export function shownBuilds(repos: RepoBuild[]): RepoBuild[] {
         b.ideas - a.ideas ||
         a.name.localeCompare(b.name),
     );
+}
+
+export function quietBuilds(repos: RepoBuild[]): string[] {
+  return repos.filter((r) => !isWaiting(r)).map((r) => r.name).sort((a, b) => a.localeCompare(b));
 }
 
 export function buildLinks(r: RepoBuild) {
@@ -108,12 +130,14 @@ export async function fetchBuilds(token: string, fetcher: typeof fetch = fetch.b
       .filter((r) => !r.archived)
       .map(async (r) => {
         const path = `/repos/${encodeURIComponent(r.owner.login)}/${encodeURIComponent(r.name)}`;
-        const [issues, runs] = await Promise.all([
-          get<ApiIssue[]>(`${path}/issues?state=open&per_page=100`, []),
-          get<ApiRuns>(`${path}/actions/runs?branch=${encodeURIComponent(r.default_branch)}&per_page=1&status=completed`, { workflow_runs: [] }),
-        ]);
-        const run = runs.workflow_runs[0];
-        return { owner: r.owner.login, name: r.name, deploy: deployOf(run?.conclusion), runUrl: run?.html_url ?? "", ...countIssues(issues) };
+        const latestRuns = async () => {
+          const { workflows } = await get<ApiWorkflows>(`${path}/actions/workflows?per_page=100`, { workflows: [] });
+          const query = `branch=${encodeURIComponent(r.default_branch)}&per_page=${RUNS_PER_WORKFLOW}&status=completed`;
+          const active = workflows.filter((w) => w.state === "active");
+          return Promise.all(active.map(async (w) => (await get<ApiRuns>(`${path}/actions/workflows/${w.id}/runs?${query}`, { workflow_runs: [] })).workflow_runs));
+        };
+        const [issues, runs] = await Promise.all([get<ApiIssue[]>(`${path}/issues?state=open&per_page=100`, []), latestRuns()]);
+        return { owner: r.owner.login, name: r.name, ...repoDeploy(runs), ...countIssues(issues) };
       }),
   );
 }

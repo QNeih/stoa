@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from "react";
 import { Header } from "../components/Header";
 import { CheckIcon, CrossIcon } from "../components/Icons";
-import { buildLinks, shownBuilds, type RepoBuild } from "../github";
+import { buildLinks, quietBuilds, shownBuilds, type RepoBuild } from "../github";
 import { useStoa } from "../state";
 import { daysBetween, localDate } from "../time";
 
@@ -31,6 +31,7 @@ export function BuildsScreen() {
   const today = localDate(new Date());
   const asOf = builds ? localDate(new Date(builds.at)) : "";
   const repos = builds ? shownBuilds(builds.repos) : [];
+  const quiet = builds ? quietBuilds(builds.repos) : [];
 
   return (
     <div>
@@ -39,14 +40,17 @@ export function BuildsScreen() {
       {builds && daysBetween(asOf, today) > STALE_DAYS && <p className="muted small as-of">as of {asOf}</p>}
       {!builds ? (
         buildsLoading && <p className="muted">Loading…</p>
-      ) : repos.length === 0 ? (
-        <p className="muted">Nothing waiting.</p>
+      ) : builds.repos.length === 0 ? (
+        <p className="muted">Your token sees no repos.</p>
       ) : (
-        <ul className="build-cards">
-          {repos.map((r) => (
-            <BuildCard key={`${r.owner}/${r.name}`} repo={r} />
-          ))}
-        </ul>
+        <>
+          <ul className="build-cards">
+            {repos.map((r) => (
+              <BuildCard key={`${r.owner}/${r.name}`} repo={r} />
+            ))}
+          </ul>
+          {quiet.length > 0 && <p className="muted small quiet-builds">Nothing waiting: {quiet.join(", ")}</p>}
+        </>
       )}
     </div>
   );

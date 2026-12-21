@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLinks, countIssues, deployOf, fetchBuilds, shownBuilds, type RepoBuild } from "../src/github";
+import { buildLinks, countIssues, deployOf, fetchBuilds, quietBuilds, shownBuilds, type RepoBuild } from "../src/github";
 import { fakeGitHub } from "./fakeGitHub";
 
 const repo = (name: string, o: Partial<RepoBuild> = {}): RepoBuild => ({ owner: "qneih", name, deploy: "success", runUrl: "", toVerify: 0, specs: 0, ideas: 0, ...o });
@@ -35,6 +35,20 @@ describe("GitHub builds", () => {
     expect(out.map((r) => r.name)).toEqual(["red", "verify2", "verify", "specs", "ideas"]);
   });
 
+  it("names the repos it hides, by name", () => {
+    expect(quietBuilds([repo("stoa"), repo("red", { deploy: "failure" }), repo("guardian", { deploy: null }), repo("ideas", { ideas: 1 })])).toEqual(["guardian", "stoa"]);
+  });
+
+  it("keeps a failed deploy red when another workflow ran green after it, and links to the failed run", async () => {
+    const gh = fakeGitHub([{ name: "stoa", conclusion: "success", otherWorkflows: [{ conclusions: ["cancelled", "failure", "success"] }] }]);
+    expect(await fetchBuilds("tok", gh.fetcher)).toMatchObject([{ deploy: "failure", runUrl: "https://github.com/qneih/stoa/actions/runs/2-1" }]);
+  });
+
+  it("ignores the failures of a disabled workflow and those a later run fixed", async () => {
+    const gh = fakeGitHub([{ name: "stoa", conclusion: "success", otherWorkflows: [{ conclusions: ["failure"], state: "disabled_manually" }, { conclusions: ["success", "failure"] }] }]);
+    expect(await fetchBuilds("tok", gh.fetcher)).toMatchObject([{ deploy: "success" }]);
+  });
+
   it("links each chip to the filtered GitHub page and the deploy to its run", () => {
     const links = buildLinks(repo("stoa", { runUrl: "https://github.com/qneih/stoa/actions/runs/7" }));
     expect(links.toVerify).toBe("https://github.com/qneih/stoa/pulls?q=is%3Apr%20is%3Aopen%20draft%3Afalse");
@@ -43,7 +57,7 @@ describe("GitHub builds", () => {
     expect(links.deploy).toBe("https://github.com/qneih/stoa/actions/runs/7");
   });
 
-  it("reads the repos the token can see, two calls per repo, with the token as bearer", async () => {
+  it("reads the repos the token can see, with the token as bearer", async () => {
     const gh = fakeGitHub([
       { name: "stoa", issues: [{ pr: true }, { ready: true }, {}], conclusion: "failure" },
       { name: "quiet", conclusion: null },
@@ -55,7 +69,7 @@ describe("GitHub builds", () => {
       { owner: "qneih", name: "quiet", deploy: null, runUrl: "", toVerify: 0, specs: 0, ideas: 0 },
     ]);
     expect(gh.calls.every((c) => c.auth === "Bearer tok")).toBe(true);
-    expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/actions/runs?branch=main&per_page=1&status=completed");
+    expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/actions/workflows/1/runs?branch=main&per_page=5&status=completed");
     expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/issues?state=open&per_page=100");
   });
 

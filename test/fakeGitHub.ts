@@ -2,6 +2,7 @@ export interface FakeRepo {
   name: string;
   issues?: { pr?: boolean; draft?: boolean; ready?: boolean }[];
   conclusion?: string | null;
+  otherWorkflows?: { conclusions: string[]; state?: string }[];
   archived?: boolean;
 }
 
@@ -14,7 +15,7 @@ export function fakeGitHub(repos: FakeRepo[], owner = "qneih") {
     if (url.pathname === "/user/repos") {
       return json(url.searchParams.get("page") === "1" ? repos.map((r) => ({ name: r.name, owner: { login: owner }, default_branch: "main", archived: !!r.archived })) : []);
     }
-    const [, , , name, kind] = url.pathname.split("/");
+    const [, , , name, kind, , workflow] = url.pathname.split("/");
     const repo = repos.find((r) => r.name === name);
     if (!repo) return json({ message: "Not Found" }, 404);
     if (kind === "issues") {
@@ -27,7 +28,15 @@ export function fakeGitHub(repos: FakeRepo[], owner = "qneih") {
       );
     }
     if (repo.conclusion === undefined) return json({ message: "Not Found" }, 404);
-    return json({ workflow_runs: repo.conclusion === null ? [] : [{ conclusion: repo.conclusion, html_url: `https://github.com/${owner}/${name}/actions/runs/1` }] });
+    const others = repo.otherWorkflows ?? [];
+    const workflows = [{ conclusions: repo.conclusion === null ? [] : [repo.conclusion], state: "active" }, ...others];
+    if (!workflow) return json({ workflows: workflows.map((w, i) => ({ id: i + 1, state: w.state ?? "active" })) });
+    return json({
+      workflow_runs: workflows[Number(workflow) - 1].conclusions.map((conclusion, i) => ({
+        conclusion,
+        html_url: `https://github.com/${owner}/${name}/actions/runs/${workflow}${i ? `-${i}` : ""}`,
+      })),
+    });
   };
   return { fetcher: fetcher as typeof fetch, calls };
 }
