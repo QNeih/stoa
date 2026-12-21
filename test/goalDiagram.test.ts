@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdown, daysLeft, diagramModel, lateText, nowText } from "../src/goalDiagram";
+import { countdown, daysLeft, diagramModel, delayText, nowText } from "../src/goalDiagram";
 import type { Config, Step } from "../src/types";
 
 const step = (o: Partial<Step>): Step => ({
@@ -69,10 +69,10 @@ describe("diagramModel", () => {
 
 describe("card texts", () => {
   it("words a delay in days under a week and in weeks from then on", () => {
-    expect(lateText(3)).toBe("3 d late");
-    expect(lateText(7)).toBe("1 wk late");
-    expect(lateText(10)).toBe("1 wk late");
-    expect(lateText(15)).toBe("2 wk late");
+    expect(delayText(3)).toBe("3 d");
+    expect(delayText(7)).toBe("1 wk");
+    expect(delayText(10)).toBe("1 wk");
+    expect(delayText(15)).toBe("2 wk");
   });
 
   it("gives the days left, and adds a repeat step's count to its label", () => {

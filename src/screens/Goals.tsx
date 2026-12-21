@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Header } from "../components/Header";
 import { PlanChart } from "../components/PlanChart";
 import { colorStyle, goalColors, goalHref, listedGoals } from "../format";
-import { daysLeft, diagramModel, lateText, nowText } from "../goalDiagram";
+import { daysLeft, diagramModel, delayText, nowText } from "../goalDiagram";
 import { withReachedMilestones } from "../goalModel";
 import { planChart } from "../planChart";
 import { useStoa } from "../state";
@@ -35,14 +35,18 @@ export function GoalsScreen() {
                       <span className="goal-card-name">{h.name}</span>
                       <span className="goal-card-now">{model.now ? nowText(model.now) : "No next step yet"}</span>
                     </span>
+                  <span className={model.lateDays > 0 ? "goal-card-side late" : "goal-card-side"}>
                     {model.lateDays > 0 ? (
-                      <span className="goal-card-side late">{lateText(model.lateDays)}</span>
+                      <>
+                        <strong>{delayText(model.lateDays)}</strong> <span>late</span>
+                      </>
                     ) : model.upcoming ? (
-                      <span className="goal-card-side">
+                      <>
                         <strong>{daysLeft(model.upcoming.days)}</strong>
                         <span className="muted">{model.upcoming.step.label}</span>
-                      </span>
+                      </>
                     ) : null}
+                  </span>
                   </a>
                 </li>
               );

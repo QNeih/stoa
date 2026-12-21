@@ -124,7 +124,7 @@ describe("Goals home", () => {
 
   it("says No next step yet for a goal with only fog left", () => {
     expect(card("Ship app").querySelector(".goal-card-now")!.textContent).toBe("No next step yet");
-    expect(card("Ship app").querySelector(".goal-card-side")).toBeNull();
+    expect(card("Ship app").querySelector(".goal-card-side")!.textContent).toBe("");
   });
 
   it("charts milestones reached against the plan above the cards and names the gap", () => {

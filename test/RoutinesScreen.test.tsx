@@ -101,30 +101,45 @@ describe("Routines", () => {
     expect(container.querySelector(".routine-group:nth-of-type(2) .result-name")!.textContent).toBe("Water plants");
   });
 
-  it("lists active routines with the due ones first", async () => {
+  it("moves a routine from Open to Done when checked, still under its area, and back when undone", async () => {
     await render();
-    expect(names()).toEqual(["Run", "Water plants"]);
-    await tap(byLabel("Check Water plants"));
-    await tap(byLabel("Undo Water plants"));
-    expect(names()).toEqual(["Run", "Water plants"]);
+    const clusters = () =>
+      [...container.querySelectorAll(".routine-cluster")].map((c) => [
+        c.getAttribute("aria-label"),
+        [...c.querySelectorAll(".routine-area")].map((a) => a.textContent),
+        [...c.querySelectorAll(".result-name")].map((n) => n.textContent),
+      ]);
+    const allOpen = [["Open", ["Health", "Build"], ["Run", "Water plants"]]];
+    expect(clusters()).toEqual(allOpen);
+    await tap(byLabel("Check Run"));
+    expect(clusters()).toEqual([["Open", ["Build"], ["Water plants"]], ["Done", ["Health"], ["Run"]]]);
+    await tap(byLabel("Undo Run"));
+    expect(clusters()).toEqual(allOpen);
   });
 
   it("shows streak, on-time share with trend, rhythm against the aim and a sparkline", async () => {
     await render();
     const run = card("Run");
-    expect(run.querySelector(".streak")!.textContent).toBe("Streak 2");
-    expect(run.querySelector(".ontime")!.textContent).toMatch(/^\d+% on time/);
-    expect(run.querySelector(".rhythm")!.textContent).toBe("every 7 d, aim 7");
-    expect(card("Water plants").querySelector(".streak")!.textContent).toBe("Streak 0");
+    expect(run.querySelector(".streak")!.getAttribute("aria-label")).toBe("Streak 2");
+    expect(run.querySelector(".ontime")!.getAttribute("aria-label")).toMatch(/^\d+% on time/);
+    expect(run.querySelector(".rhythm")!.textContent).toBe("7 / 7 d");
+    expect(card("Water plants").querySelector(".streak")!.getAttribute("aria-label")).toBe("Streak 0");
+  });
+
+  it("gives every card the same slots, with a dash or an empty sparkline where there is no data yet", async () => {
+    await render();
+    const slots = (name: string) => [...card(name).querySelector(".routine-stats")!.children].map((e) => e.getAttribute("class"));
+    expect(slots("Water plants")).toEqual(slots("Run"));
+    expect(card("Water plants").querySelector(".rhythm")!.textContent).toBe("– / 3 d");
   });
 
   it("checks in one tap and undoes it, moving the streak", async () => {
     await render();
     await tap(byLabel("Check Run"));
-    expect(card("Run").querySelector(".streak")!.textContent).toBe("Streak 3");
+    expect(card("Run").querySelector(".streak")!.getAttribute("aria-label")).toBe("Streak 3");
     expect(store.checks.at(-1)).toMatchObject({ result: "run", day: "2026-11-23", removed_at: "" });
     await tap(byLabel("Undo Run"));
-    expect(card("Run").querySelector(".streak")!.textContent).toBe("Streak 2");
+    expect(card("Run").querySelector(".streak")!.getAttribute("aria-label")).toBe("Streak 2");
     expect(store.checks.at(-1)!.removed_at).not.toBe("");
   });
 

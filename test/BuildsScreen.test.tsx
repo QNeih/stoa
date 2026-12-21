@@ -65,7 +65,7 @@ describe("Builds", () => {
 
   const cards = () => [...container.querySelectorAll(".build-card")];
   const names = () => cards().map((c) => c.querySelector(".build-name")!.textContent);
-  const chips = (name: string) => [...cards().find((c) => c.querySelector(".build-name")!.textContent === name)!.querySelectorAll(".chip")].map((c) => c.textContent);
+  const chips = (name: string) => [...cards().find((c) => c.querySelector(".build-name")!.textContent === name)!.querySelectorAll(".chip")].map((c) => c.getAttribute("aria-label"));
 
   it("asks for a token in Settings when there is none, and calls nothing", async () => {
     const gh = fakeGitHub(REPOS);
@@ -86,7 +86,8 @@ describe("Builds", () => {
     expect(chips("vault")).toEqual(["3 ideas"]);
     expect(chips("broken")).toEqual([]);
     expect(container.querySelector(".quiet-builds")!.textContent).toBe("Nothing waiting: quiet, silent");
-    expect(container.querySelector(".chip.strong")!.textContent).toBe("1 to verify");
+    expect(container.querySelector(".chip.strong")!.getAttribute("aria-label")).toBe("1 to verify");
+    expect([...container.querySelectorAll(".chip")].every((c) => c.querySelector("svg") && /^\d+$/.test(c.textContent!))).toBe(true);
     expect(container.textContent).not.toContain("qneih");
     expect(container.querySelector(".as-of")).toBeNull();
   });

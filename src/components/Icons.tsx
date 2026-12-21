@@ -95,6 +95,57 @@ export const CheckIcon = () => (
   </Icon>
 );
 
+export const LampIcon = () => (
+  <Icon size={18}>
+    <path d="M9 18h6M10 21.5h4" />
+    <path d="M8.5 14.5A6.5 6.5 0 1 1 15.5 14.5c-.4.4-.5.9-.5 1.5H9c0-.6-.1-1.1-.5-1.5z" />
+  </Icon>
+);
+
+export const SpecIcon = () => (
+  <Icon size={18}>
+    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+    <path d="M14 3v5h5M9 13h6M9 17h4" />
+  </Icon>
+);
+
+export const PullRequestIcon = () => (
+  <Icon size={18}>
+    <circle cx="6" cy="5.5" r="2.5" />
+    <circle cx="6" cy="18.5" r="2.5" />
+    <circle cx="18" cy="18.5" r="2.5" />
+    <path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-4M13.5 3L10.5 6l3 3" />
+  </Icon>
+);
+
+export const OpenIcon = () => (
+  <Icon size={18}>
+    <circle cx="12" cy="12" r="8" />
+  </Icon>
+);
+
+export const FlameIcon = () => (
+  <Icon size={15}>
+    <path d="M12 3c.5 3.5 6 6 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4 2.5-5.5.3 1.7 1 2.5 2 3C10.3 8.5 10.5 5.5 12 3z" />
+  </Icon>
+);
+
+export const ClockIcon = () => (
+  <Icon size={15}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3.5 2" />
+  </Icon>
+);
+
+export const LoopIcon = () => (
+  <Icon size={15}>
+    <path d="M17 2l3 3-3 3" />
+    <path d="M4 11V9a4 4 0 0 1 4-4h12" />
+    <path d="M7 22l-3-3 3-3" />
+    <path d="M20 13v2a4 4 0 0 1-4 4H4" />
+  </Icon>
+);
+
 export function OutcomeIcon({ outcome }: { outcome: string }) {
   const state = outcomeState(outcome);
   if (!state) return outcome ? <span className="muted">{outcome}</span> : null;

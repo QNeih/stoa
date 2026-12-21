@@ -56,8 +56,8 @@ export function delay(m: Milestone): number {
   return m.forecast && m.planned ? Math.max(0, daysBetween(m.planned, m.forecast)) : 0;
 }
 
-export function lateText(days: number): string {
-  return days < 7 ? `${days} d late` : `${Math.round(days / 7)} wk late`;
+export function delayText(days: number): string {
+  return days < 7 ? `${days} d` : `${Math.round(days / 7)} wk`;
 }
 
 export function daysLeft(days: number): string {
