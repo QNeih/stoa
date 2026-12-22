@@ -43,7 +43,7 @@ export function BuildsScreen() {
       {!builds ? (
         buildsLoading && <p className="muted">Loading…</p>
       ) : builds.repos.length === 0 ? (
-        <p className="muted">No repos in the build flow.</p>
+        <p className="muted">No projects in the nightly build list.</p>
       ) : (
         <>
           <BuildList repos={repos} />

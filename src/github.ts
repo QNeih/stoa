@@ -1,5 +1,6 @@
 export const READY_LABEL = "ready-for-agent";
-export const FLOW_LABEL = "hotfix";
+export const CONFIG_REPO = "claude-config";
+export const PROJECTS_FILE = "machines/cloud/nightly-build.json";
 const API = "https://api.github.com";
 const REPOS_PER_PAGE = 100;
 const MAX_REPO_PAGES = 10;
@@ -33,6 +34,10 @@ interface ApiRepo {
   owner: { login: string };
   default_branch: string;
   archived?: boolean;
+}
+
+interface ProjectsFile {
+  projects: { repo: string }[];
 }
 
 interface ApiIssue {
@@ -126,9 +131,9 @@ export function buildLinks(r: RepoBuild) {
 }
 
 export async function fetchBuilds(token: string, fetcher: typeof fetch = fetch.bind(globalThis)): Promise<RepoBuild[]> {
-  const get = async <T>(path: string, missing?: T): Promise<T> => {
+  const get = async <T>(path: string, missing?: T, accept = "application/vnd.github+json"): Promise<T> => {
     const res = await fetcher(`${API}${path}`, {
-      headers: { Accept: "application/vnd.github+json", Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28" },
+      headers: { Accept: accept, Authorization: `Bearer ${token}`, "X-GitHub-Api-Version": "2022-11-28" },
     });
     if (missing !== undefined && (res.status === 404 || res.status === 410)) return missing;
     if (!res.ok) throw new GitHubError(res.status, res.status === 401 ? "GitHub rejected the token" : `GitHub answered ${res.status}`);
@@ -143,7 +148,11 @@ export async function fetchBuilds(token: string, fetcher: typeof fetch = fetch.b
   }
 
   const pathOf = (r: ApiRepo) => `/repos/${encodeURIComponent(r.owner.login)}/${encodeURIComponent(r.name)}`;
-  const followsFlow = async (r: ApiRepo) => (await get<{ name: string } | null>(`${pathOf(r)}/labels/${FLOW_LABEL}`, null)) !== null;
+  const config = repos.find((r) => r.name === CONFIG_REPO);
+  const list = config && (await get<ProjectsFile | null>(`${pathOf(config)}/contents/${PROJECTS_FILE}`, null, "application/vnd.github.raw+json"));
+  if (!list) throw new GitHubError(404, `The GitHub token can't read the project list in ${CONFIG_REPO}`);
+  const listed = new Set(list.projects.map((p) => p.repo.toLowerCase()));
+  const isProject = (r: ApiRepo) => !r.archived && listed.has(`${r.owner.login}/${r.name}`.toLowerCase());
 
   const readRepo = async (r: ApiRepo): Promise<RepoBuild> => {
     const path = pathOf(r);
@@ -157,6 +166,5 @@ export async function fetchBuilds(token: string, fetcher: typeof fetch = fetch.b
     return { owner: r.owner.login, name: r.name, ...repoDeploy(runs), ...countIssues(issues) };
   };
 
-  const read = await Promise.all(repos.filter((r) => !r.archived).map(async (r) => ((await followsFlow(r)) ? readRepo(r) : null)));
-  return read.filter((r) => r !== null);
+  return Promise.all(repos.filter(isProject).map(readRepo));
 }

@@ -83,10 +83,16 @@ describe("GitHub builds", () => {
     expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/issues?state=open&per_page=100");
   });
 
-  it("skips a repo without the board's hotfix label and reads nothing else of it", async () => {
-    const gh = fakeGitHub([{ name: "stoa", conclusion: "success" }, { name: "notes", issues: [{}], outsideFlow: true }]);
+  it("skips a repo that is not on the project list and reads nothing of it", async () => {
+    const gh = fakeGitHub([{ name: "stoa", conclusion: "success" }, { name: "notes", issues: [{}], unlisted: true }]);
     expect((await fetchBuilds("tok", gh.fetcher)).map((r) => r.name)).toEqual(["stoa"]);
-    expect(gh.calls.filter((c) => c.url.includes("/notes/")).map((c) => c.url)).toEqual(["https://api.github.com/repos/qneih/notes/labels/hotfix"]);
+    expect(gh.calls.filter((c) => c.url.includes("/notes/"))).toEqual([]);
+    expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/claude-config/contents/machines/cloud/nightly-build.json");
+  });
+
+  it("says so when the token can't read the project list", async () => {
+    const gh = fakeGitHub([{ name: "stoa" }], "qneih", false);
+    await expect(fetchBuilds("tok", gh.fetcher)).rejects.toThrow("can't read the project list in claude-config");
   });
 
   it("fails with a clear message when GitHub rejects the token", async () => {

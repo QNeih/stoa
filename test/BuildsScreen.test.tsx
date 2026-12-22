@@ -33,7 +33,7 @@ class FakeStore {
 
 const REPOS: FakeRepo[] = [
   { name: "quiet", conclusion: "success" },
-  { name: "notes", issues: [{}], conclusion: "failure", outsideFlow: true },
+  { name: "notes", issues: [{}], conclusion: "failure", unlisted: true },
   { name: "silent", conclusion: null },
   { name: "vault", issues: [{}, {}, {}], conclusion: "success" },
   { name: "stoa", issues: [{ pr: true }, { pr: true, draft: true }, { ready: true }, { ready: true }, {}], conclusion: "success" },

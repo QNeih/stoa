@@ -4,10 +4,11 @@ export interface FakeRepo {
   conclusion?: string | null;
   otherWorkflows?: { conclusions: string[]; state?: string }[];
   archived?: boolean;
-  outsideFlow?: boolean;
+  unlisted?: boolean;
 }
 
-export function fakeGitHub(repos: FakeRepo[], owner = "qneih") {
+export function fakeGitHub(projects: FakeRepo[], owner = "qneih", listReadable = true) {
+  const repos: FakeRepo[] = [...projects, { name: "claude-config", unlisted: true }];
   const calls: { url: string; auth: string }[] = [];
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
   const fetcher = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -19,7 +20,9 @@ export function fakeGitHub(repos: FakeRepo[], owner = "qneih") {
     const [, , , name, kind, , workflow] = url.pathname.split("/");
     const repo = repos.find((r) => r.name === name);
     if (!repo) return json({ message: "Not Found" }, 404);
-    if (kind === "labels") return repo.outsideFlow ? json({ message: "Not Found" }, 404) : json({ name: "hotfix" });
+    if (kind === "contents") {
+      return listReadable ? json({ projects: repos.filter((r) => !r.unlisted).map((r) => ({ repo: `QNeih/${r.name}` })) }) : json({ message: "Not Found" }, 404);
+    }
     if (kind === "issues") {
       return json(
         (repo.issues ?? []).map((i, n) => ({
