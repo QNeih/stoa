@@ -82,17 +82,33 @@ export function countIssues(issues: ApiIssue[]): Pick<RepoBuild, "toVerify" | "s
 
 export const isWaiting = (r: RepoBuild) => r.deploy === "failure" || r.toVerify + r.specs + r.ideas > 0;
 
-export function shownBuilds(repos: RepoBuild[]): RepoBuild[] {
-  return repos
-    .filter(isWaiting)
-    .sort(
-      (a, b) =>
-        Number(b.deploy === "failure") - Number(a.deploy === "failure") ||
-        b.toVerify - a.toVerify ||
-        b.specs - a.specs ||
-        b.ideas - a.ideas ||
-        a.name.localeCompare(b.name),
-    );
+export const repoKey = (r: Pick<RepoBuild, "owner" | "name">) => `${r.owner}/${r.name}`;
+
+function sortedBuilds(repos: RepoBuild[], order: string[]): RepoBuild[] {
+  const place = new Map(order.map((key, i) => [key, i]));
+  const placeOf = (r: RepoBuild) => place.get(repoKey(r)) ?? order.length;
+  return [...repos].sort(
+    (a, b) =>
+      placeOf(a) - placeOf(b) ||
+      Number(b.deploy === "failure") - Number(a.deploy === "failure") ||
+      b.toVerify - a.toVerify ||
+      b.specs - a.specs ||
+      b.ideas - a.ideas ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+export function shownBuilds(repos: RepoBuild[], order: string[] = []): RepoBuild[] {
+  return sortedBuilds(repos, order).filter(isWaiting);
+}
+
+export function movedOrder(repos: RepoBuild[], order: string[], key: string, to: number): string[] {
+  const others = shownBuilds(repos, order).map(repoKey).filter((k) => k !== key);
+  const known = sortedBuilds(repos, order).map(repoKey);
+  const all = [...order, ...known.filter((k) => !order.includes(k))].filter((k) => k !== key);
+  const before = others[to];
+  const at = before === undefined ? all.indexOf(others[others.length - 1]) + 1 : all.indexOf(before);
+  return [...all.slice(0, at), key, ...all.slice(at)];
 }
 
 export function quietBuilds(repos: RepoBuild[]): string[] {

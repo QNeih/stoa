@@ -20,6 +20,7 @@ class FakeStore {
   getSyncStatus = async () => null;
   getGithubToken = async () => "";
   getBuilds = async () => null;
+  getBuildOrder = async () => [];
   dirtyDays = async () => [];
 }
 

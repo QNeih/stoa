@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useEffectEvent, useReducer, useRe
 import type { Account, Store, SyncStatus } from "./db";
 import type { PaletteKey } from "./palette";
 import { AuthError, forgetToken, getAccessToken, loadGis, renewOnTap } from "./googleAuth";
-import { fetchBuilds, type BuildsSnapshot } from "./github";
+import { fetchBuilds, movedOrder, type BuildsSnapshot } from "./github";
 import { ApiError, SheetsApi, newUid } from "./sheets";
 import { standingCheckByUid } from "./results";
 import { restore, rollUp } from "./sync";
@@ -23,6 +23,7 @@ export interface StoaData {
   pending: number;
   githubToken: string;
   builds: BuildsSnapshot | null;
+  buildOrder: string[];
 }
 
 export interface ToastMessage {
@@ -31,7 +32,7 @@ export interface ToastMessage {
 }
 
 export async function loadData(store: Store): Promise<StoaData> {
-  const [config, checks, account, syncStatus, dirtyDays, configDirty, githubToken, builds] = await Promise.all([
+  const [config, checks, account, syncStatus, dirtyDays, configDirty, githubToken, builds, buildOrder] = await Promise.all([
     store.getConfig(),
     store.allChecks(),
     store.getAccount(),
@@ -40,8 +41,9 @@ export async function loadData(store: Store): Promise<StoaData> {
     store.isConfigDirty(),
     store.getGithubToken(),
     store.getBuilds(),
+    store.getBuildOrder(),
   ]);
-  return { config, checks, account, syncStatus, pending: dirtyDays.length + (configDirty ? 1 : 0), githubToken, builds };
+  return { config, checks, account, syncStatus, pending: dirtyDays.length + (configDirty ? 1 : 0), githubToken, builds, buildOrder };
 }
 
 /** What the routine form edits: name, days between checks and the area (a `goals` id). */
@@ -232,6 +234,15 @@ export function useStoaState(store: Store, initial: StoaData) {
     await reload();
   }
 
+  async function moveBuild(key: string, to: number): Promise<void> {
+    const { builds, buildOrder } = dataRef.current;
+    if (!builds) return;
+    const next = { ...dataRef.current, buildOrder: movedOrder(builds.repos, buildOrder, key, to) };
+    dataRef.current = next;
+    setData(next);
+    await store.setBuildOrder(next.buildOrder);
+  }
+
   async function refreshBuilds(): Promise<void> {
     const token = dataRef.current.githubToken;
     if (!token || buildsRef.current) return;
@@ -316,6 +327,7 @@ export function useStoaState(store: Store, initial: StoaData) {
     buildsError,
     setGithubToken,
     refreshBuilds,
+    moveBuild,
   };
 }
 

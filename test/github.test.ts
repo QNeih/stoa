@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLinks, countIssues, deployOf, fetchBuilds, quietBuilds, shownBuilds, type RepoBuild } from "../src/github";
+import { buildLinks, countIssues, deployOf, fetchBuilds, movedOrder, quietBuilds, shownBuilds, type RepoBuild } from "../src/github";
 import { fakeGitHub } from "./fakeGitHub";
 
 const repo = (name: string, o: Partial<RepoBuild> = {}): RepoBuild => ({ owner: "qneih", name, deploy: "success", runUrl: "", toVerify: 0, specs: 0, ideas: 0, ...o });
@@ -33,6 +33,16 @@ describe("GitHub builds", () => {
       repo("verify2", { toVerify: 2 }),
     ]);
     expect(out.map((r) => r.name)).toEqual(["red", "verify2", "verify", "specs", "ideas"]);
+  });
+
+  it("keeps the order set by hand, with a repo that went quiet back in its place and a new one last", () => {
+    const [a, b, c] = ["a", "b", "c"].map((n) => repo(n, { ideas: 1 }));
+    const order = movedOrder([a, b, c], [], "qneih/c", 0);
+    expect(order).toEqual(["qneih/c", "qneih/a", "qneih/b"]);
+    const moved = movedOrder([repo("a"), b, c], order, "qneih/b", 0);
+    expect(moved).toEqual(["qneih/b", "qneih/c", "qneih/a"]);
+    expect(shownBuilds([a, b, c, repo("new", { deploy: "failure" })], moved).map((r) => r.name)).toEqual(["b", "c", "a", "new"]);
+    expect(movedOrder([b, c], moved, "qneih/b", 1)).toEqual(["qneih/c", "qneih/b", "qneih/a"]);
   });
 
   it("names the repos it hides, by name", () => {

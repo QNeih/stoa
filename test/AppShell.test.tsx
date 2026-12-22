@@ -43,6 +43,7 @@ class FakeStore {
   setGithubToken = async (t: string) => void (this.token = t);
   getBuilds = async () => ({ at: new Date().toISOString(), repos: [] });
   setBuilds = async () => undefined;
+  getBuildOrder = async () => [];
   dirtyDays = async () => [];
 }
 

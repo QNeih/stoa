@@ -1,7 +1,7 @@
-import { useEffect, useEffectEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { Header } from "../components/Header";
-import { CheckIcon, CrossIcon, LampIcon, PullRequestIcon, SpecIcon } from "../components/Icons";
-import { buildLinks, quietBuilds, shownBuilds, type RepoBuild } from "../github";
+import { CheckIcon, CrossIcon, GripIcon, LampIcon, PullRequestIcon, SpecIcon } from "../components/Icons";
+import { buildLinks, quietBuilds, repoKey, shownBuilds, type RepoBuild } from "../github";
 import { useStoa } from "../state";
 import { daysBetween, localDate } from "../time";
 
@@ -12,7 +12,7 @@ const OUT = { target: "_blank", rel: "noopener noreferrer" };
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function BuildsScreen() {
-  const { githubToken, builds, buildsLoading, buildsError, refreshBuilds } = useStoa();
+  const { githubToken, builds, buildOrder, buildsLoading, buildsError, refreshBuilds } = useStoa();
   const refresh = useEffectEvent(() => void refreshBuilds());
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function BuildsScreen() {
 
   const today = localDate(new Date());
   const asOf = builds ? localDate(new Date(builds.at)) : "";
-  const repos = builds ? shownBuilds(builds.repos) : [];
+  const repos = builds ? shownBuilds(builds.repos, buildOrder) : [];
   const quiet = builds ? quietBuilds(builds.repos) : [];
 
   return (
@@ -46,11 +46,7 @@ export function BuildsScreen() {
         <p className="muted">No repos in the build flow.</p>
       ) : (
         <>
-          <ul className="build-cards">
-            {repos.map((r) => (
-              <BuildCard key={`${r.owner}/${r.name}`} repo={r} />
-            ))}
-          </ul>
+          <BuildList repos={repos} />
           {quiet.length > 0 && <p className="muted small quiet-builds">Nothing waiting: {quiet.join(", ")}</p>}
         </>
       )}
@@ -58,10 +54,75 @@ export function BuildsScreen() {
   );
 }
 
-function BuildCard({ repo: r }: { repo: RepoBuild }) {
+interface Drag {
+  key: string;
+  from: number;
+  startY: number;
+  dy: number;
+  pitch: number;
+}
+
+const targetOf = (d: Drag, count: number) => (d.pitch ? Math.min(count - 1, Math.max(0, d.from + Math.round(d.dy / d.pitch))) : d.from);
+
+function shiftOf(d: Drag | null, i: number, count: number): number {
+  if (!d) return 0;
+  if (i === d.from) return d.dy;
+  const to = targetOf(d, count);
+  if (i > d.from && i <= to) return -d.pitch;
+  return i < d.from && i >= to ? d.pitch : 0;
+}
+
+function BuildList({ repos }: { repos: RepoBuild[] }) {
+  const { moveBuild } = useStoa();
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+
+  const grip = (r: RepoBuild, i: number) => (
+    <button
+      type="button"
+      className="grip"
+      aria-label={`Move ${r.name}`}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+        const [first, second] = [...listRef.current!.children] as HTMLElement[];
+        setDrag({ key: repoKey(r), from: i, startY: e.clientY, dy: 0, pitch: second.offsetTop - first.offsetTop });
+      }}
+      onPointerMove={(e) => {
+        const y = e.clientY;
+        setDrag((d) => d && { ...d, dy: y - d.startY });
+      }}
+      onPointerUp={() => {
+        if (!drag) return;
+        const to = targetOf(drag, repos.length);
+        setDrag(null);
+        if (to !== drag.from) void moveBuild(drag.key, to);
+      }}
+      onPointerCancel={() => setDrag(null)}
+      onKeyDown={(e) => {
+        const to = i + (e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
+        if (to === i || to < 0 || to >= repos.length) return;
+        e.preventDefault();
+        void moveBuild(repoKey(r), to);
+      }}
+    >
+      <GripIcon />
+    </button>
+  );
+
+  return (
+    <ul ref={listRef} className={drag ? "build-cards sorting" : "build-cards"}>
+      {repos.map((r, i) => (
+        <BuildCard key={repoKey(r)} repo={r} grip={repos.length > 1 ? grip(r, i) : null} shift={shiftOf(drag, i, repos.length)} held={drag?.key === repoKey(r)} />
+      ))}
+    </ul>
+  );
+}
+
+function BuildCard({ repo: r, grip, shift, held }: { repo: RepoBuild; grip: ReactNode; shift: number; held: boolean }) {
   const links = buildLinks(r);
   return (
-    <li className="build-card">
+    <li className={held ? "build-card held" : "build-card"} style={shift ? { transform: `translateY(${shift}px)` } : undefined}>
+      {grip}
       <span className="build-name">{r.name}</span>
       {r.deploy && (
         <a {...OUT} href={links.deploy} className={`deploy ${r.deploy}`} aria-label={r.deploy === "success" ? "Deploy passed" : "Deploy failed"}>

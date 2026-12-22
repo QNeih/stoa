@@ -25,6 +25,9 @@ class FakeStore {
   setGithubToken = async (t: string) => void (this.token = t);
   getBuilds = async () => this.builds;
   setBuilds = async (b: BuildsSnapshot | null) => void (this.builds = b);
+  order: string[] = [];
+  getBuildOrder = async () => this.order;
+  setBuildOrder = async (o: string[]) => void (this.order = o);
   dirtyDays = async () => [];
 }
 
@@ -124,5 +127,36 @@ describe("Builds", () => {
 
     await render(new FakeStore("tok", { ...kept, at: "2026-12-18T09:00:00+01:00" }));
     expect(container.querySelector(".as-of")!.textContent).toBe("as of 2026-12-18");
+  });
+
+  it("moves a card by dragging its grip, shifts the others meanwhile, and keeps the order for the next open", async () => {
+    vi.stubGlobal("fetch", fakeGitHub(REPOS).fetcher);
+    const offset = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) {
+      return [...(this.parentElement?.children ?? [])].indexOf(this) * 100;
+    });
+    await render(new FakeStore("tok"));
+    expect(names()).toEqual(["broken", "stoa", "katz", "vault"]);
+    const pointer = (type: string, y: number) =>
+      act(async () => void container.querySelector('[aria-label="Move vault"]')!.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientY: y })));
+    await pointer("pointerdown", 350);
+    await pointer("pointermove", 140);
+    expect(cards().map((c) => (c as HTMLElement).style.transform)).toEqual(["", "translateY(100px)", "translateY(100px)", "translateY(-210px)"]);
+    await pointer("pointerup", 140);
+    expect(names()).toEqual(["broken", "vault", "stoa", "katz"]);
+    const kept = store.order;
+    act(() => root.unmount());
+    root = createRoot(container);
+    const again = new FakeStore("tok");
+    again.order = kept;
+    await render(again);
+    expect(names()).toEqual(["broken", "vault", "stoa", "katz"]);
+    offset.mockRestore();
+  });
+
+  it("moves a card with the arrow keys on its grip", async () => {
+    vi.stubGlobal("fetch", fakeGitHub(REPOS).fetcher);
+    await render(new FakeStore("tok"));
+    await act(async () => void container.querySelector('[aria-label="Move broken"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })));
+    expect(names()).toEqual(["stoa", "broken", "katz", "vault"]);
   });
 });

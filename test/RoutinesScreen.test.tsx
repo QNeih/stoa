@@ -24,6 +24,7 @@ class FakeStore {
   getSyncStatus = async () => null;
   getGithubToken = async () => "";
   getBuilds = async () => null;
+  getBuildOrder = async () => [];
   dirtyDays = async () => [...this.dirty];
   isConfigDirty = async () => this.configDirty;
   addCheck = async (c: Omit<ResultCheck, "uid">) => {

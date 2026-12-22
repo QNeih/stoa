@@ -129,6 +129,8 @@ export class Store implements SyncStore {
   setGithubToken = (token: string) => this.kvSet("githubToken", token || null);
   getBuilds = () => this.kvGet<BuildsSnapshot | null>("builds", null);
   setBuilds = (b: BuildsSnapshot | null) => this.kvSet("builds", b);
+  getBuildOrder = () => this.kvGet<string[]>("buildOrder", []);
+  setBuildOrder = (order: string[]) => this.kvSet("buildOrder", order);
 
   dirtyDays = () => this.kvGet<string[]>("dirtyDays", []);
 
