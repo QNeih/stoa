@@ -4,6 +4,7 @@ export interface FakeRepo {
   conclusion?: string | null;
   otherWorkflows?: { conclusions: string[]; state?: string }[];
   archived?: boolean;
+  outsideFlow?: boolean;
 }
 
 export function fakeGitHub(repos: FakeRepo[], owner = "qneih") {
@@ -18,6 +19,7 @@ export function fakeGitHub(repos: FakeRepo[], owner = "qneih") {
     const [, , , name, kind, , workflow] = url.pathname.split("/");
     const repo = repos.find((r) => r.name === name);
     if (!repo) return json({ message: "Not Found" }, 404);
+    if (kind === "labels") return repo.outsideFlow ? json({ message: "Not Found" }, 404) : json({ name: "hotfix" });
     if (kind === "issues") {
       return json(
         (repo.issues ?? []).map((i, n) => ({

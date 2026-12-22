@@ -1,4 +1,5 @@
 export const READY_LABEL = "ready-for-agent";
+export const FLOW_LABEL = "hotfix";
 const API = "https://api.github.com";
 const REPOS_PER_PAGE = 100;
 const MAX_REPO_PAGES = 10;
@@ -125,19 +126,21 @@ export async function fetchBuilds(token: string, fetcher: typeof fetch = fetch.b
     if (batch.length < REPOS_PER_PAGE) break;
   }
 
-  return Promise.all(
-    repos
-      .filter((r) => !r.archived)
-      .map(async (r) => {
-        const path = `/repos/${encodeURIComponent(r.owner.login)}/${encodeURIComponent(r.name)}`;
-        const latestRuns = async () => {
-          const { workflows } = await get<ApiWorkflows>(`${path}/actions/workflows?per_page=100`, { workflows: [] });
-          const query = `branch=${encodeURIComponent(r.default_branch)}&per_page=${RUNS_PER_WORKFLOW}&status=completed`;
-          const active = workflows.filter((w) => w.state === "active");
-          return Promise.all(active.map(async (w) => (await get<ApiRuns>(`${path}/actions/workflows/${w.id}/runs?${query}`, { workflow_runs: [] })).workflow_runs));
-        };
-        const [issues, runs] = await Promise.all([get<ApiIssue[]>(`${path}/issues?state=open&per_page=100`, []), latestRuns()]);
-        return { owner: r.owner.login, name: r.name, ...repoDeploy(runs), ...countIssues(issues) };
-      }),
-  );
+  const pathOf = (r: ApiRepo) => `/repos/${encodeURIComponent(r.owner.login)}/${encodeURIComponent(r.name)}`;
+  const followsFlow = async (r: ApiRepo) => (await get<{ name: string } | null>(`${pathOf(r)}/labels/${FLOW_LABEL}`, null)) !== null;
+
+  const readRepo = async (r: ApiRepo): Promise<RepoBuild> => {
+    const path = pathOf(r);
+    const latestRuns = async () => {
+      const { workflows } = await get<ApiWorkflows>(`${path}/actions/workflows?per_page=100`, { workflows: [] });
+      const query = `branch=${encodeURIComponent(r.default_branch)}&per_page=${RUNS_PER_WORKFLOW}&status=completed`;
+      const active = workflows.filter((w) => w.state === "active");
+      return Promise.all(active.map(async (w) => (await get<ApiRuns>(`${path}/actions/workflows/${w.id}/runs?${query}`, { workflow_runs: [] })).workflow_runs));
+    };
+    const [issues, runs] = await Promise.all([get<ApiIssue[]>(`${path}/issues?state=open&per_page=100`, []), latestRuns()]);
+    return { owner: r.owner.login, name: r.name, ...repoDeploy(runs), ...countIssues(issues) };
+  };
+
+  const read = await Promise.all(repos.filter((r) => !r.archived).map(async (r) => ((await followsFlow(r)) ? readRepo(r) : null)));
+  return read.filter((r) => r !== null);
 }

@@ -43,7 +43,7 @@ export function BuildsScreen() {
       {!builds ? (
         buildsLoading && <p className="muted">Loading…</p>
       ) : builds.repos.length === 0 ? (
-        <p className="muted">Your token sees no repos.</p>
+        <p className="muted">No repos in the build flow.</p>
       ) : (
         <>
           <ul className="build-cards">
@@ -69,9 +69,9 @@ function BuildCard({ repo: r }: { repo: RepoBuild }) {
         </a>
       )}
       <span className="chips">
-        <Chip count={r.toVerify} href={links.toVerify} label={`${r.toVerify} to verify`} icon={<PullRequestIcon />} strong />
-        <Chip count={r.specs} href={links.specs} label={plural(r.specs, "spec ready", "specs ready")} icon={<SpecIcon />} />
         <Chip count={r.ideas} href={links.ideas} label={plural(r.ideas, "idea", "ideas")} icon={<LampIcon />} />
+        <Chip count={r.specs} href={links.specs} label={plural(r.specs, "spec ready", "specs ready")} icon={<SpecIcon />} />
+        <Chip count={r.toVerify} href={links.toVerify} label={`${r.toVerify} to verify`} icon={<PullRequestIcon />} strong />
       </span>
     </li>
   );

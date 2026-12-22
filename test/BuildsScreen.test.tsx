@@ -30,6 +30,7 @@ class FakeStore {
 
 const REPOS: FakeRepo[] = [
   { name: "quiet", conclusion: "success" },
+  { name: "notes", issues: [{}], conclusion: "failure", outsideFlow: true },
   { name: "silent", conclusion: null },
   { name: "vault", issues: [{}, {}, {}], conclusion: "success" },
   { name: "stoa", issues: [{ pr: true }, { pr: true, draft: true }, { ready: true }, { ready: true }, {}], conclusion: "success" },
@@ -81,7 +82,8 @@ describe("Builds", () => {
     vi.stubGlobal("fetch", fakeGitHub(REPOS).fetcher);
     await render(new FakeStore("tok"));
     expect(names()).toEqual(["broken", "stoa", "katz", "vault"]);
-    expect(chips("stoa")).toEqual(["1 to verify", "2 specs ready", "1 idea"]);
+    expect(chips("stoa")).toEqual(["1 idea", "2 specs ready", "1 to verify"]);
+    expect(container.textContent).not.toContain("notes");
     expect(chips("katz")).toEqual(["1 spec ready"]);
     expect(chips("vault")).toEqual(["3 ideas"]);
     expect(chips("broken")).toEqual([]);
