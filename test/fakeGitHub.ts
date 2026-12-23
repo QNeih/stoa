@@ -1,6 +1,6 @@
 export interface FakeRepo {
   name: string;
-  issues?: { pr?: boolean; draft?: boolean; ready?: boolean }[];
+  issues?: { pr?: boolean; draft?: boolean; ready?: boolean; pcOnly?: boolean }[];
   conclusion?: string | null;
   otherWorkflows?: { conclusions: string[]; state?: string }[];
   archived?: boolean;
@@ -27,7 +27,7 @@ export function fakeGitHub(projects: FakeRepo[], owner = "qneih", listReadable =
       return json(
         (repo.issues ?? []).map((i, n) => ({
           number: n + 1,
-          labels: i.ready ? [{ name: "ready-for-agent" }] : [{ name: "idea" }],
+          labels: [{ name: i.ready ? "ready-for-agent" : "idea" }, ...(i.pcOnly ? [{ name: "pc-only" }] : [])],
           ...(i.pr ? { pull_request: {}, draft: !!i.draft } : {}),
         })),
       );

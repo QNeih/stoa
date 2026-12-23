@@ -38,7 +38,7 @@ const REPOS: FakeRepo[] = [
   { name: "vault", issues: [{}, {}, {}], conclusion: "success" },
   { name: "stoa", issues: [{ pr: true }, { pr: true, draft: true }, { ready: true }, { ready: true }, {}], conclusion: "success" },
   { name: "broken", conclusion: "failure" },
-  { name: "katz", issues: [{ ready: true }], conclusion: null },
+  { name: "katz", issues: [{ ready: true }, { ready: true, pcOnly: true }], conclusion: null },
 ];
 
 describe("Builds", () => {
@@ -87,7 +87,7 @@ describe("Builds", () => {
     expect(names()).toEqual(["broken", "stoa", "katz", "vault"]);
     expect(chips("stoa")).toEqual(["1 idea", "2 specs ready", "1 to verify"]);
     expect(container.textContent).not.toContain("notes");
-    expect(chips("katz")).toEqual(["1 spec ready"]);
+    expect(chips("katz")).toEqual(["1 spec ready", "1 spec for the PC"]);
     expect(chips("vault")).toEqual(["3 ideas"]);
     expect(chips("broken")).toEqual([]);
     expect(container.querySelector(".quiet-builds")!.textContent).toBe("Nothing waiting: quiet, silent");

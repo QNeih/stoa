@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 import { buildLinks, countIssues, deployOf, fetchBuilds, movedOrder, quietBuilds, shownBuilds, type RepoBuild } from "../src/github";
 import { fakeGitHub } from "./fakeGitHub";
 
-const repo = (name: string, o: Partial<RepoBuild> = {}): RepoBuild => ({ owner: "qneih", name, deploy: "success", runUrl: "", toVerify: 0, specs: 0, ideas: 0, ...o });
+const repo = (name: string, o: Partial<RepoBuild> = {}): RepoBuild => ({ owner: "qneih", name, deploy: "success", runUrl: "", toVerify: 0, specs: 0, pcSpecs: 0, ideas: 0, ...o });
 
 describe("GitHub builds", () => {
-  it("counts ideas, ready specs and PRs to verify, leaving drafts out", () => {
+  it("counts ideas, ready specs, ready specs only the PC can build and PRs to verify, leaving drafts out", () => {
     const pr = (draft: boolean) => ({ pull_request: {}, draft, labels: [] });
-    expect(countIssues([pr(false), pr(true), { labels: [{ name: "ready-for-agent" }] }, { labels: ["ready-for-agent"] }, { labels: [{ name: "bug" }] }, { labels: [] }])).toEqual({
+    expect(countIssues([pr(false), pr(true), { labels: [{ name: "ready-for-agent" }] }, { labels: ["ready-for-agent"] }, { labels: [{ name: "ready-for-agent" }, { name: "pc-only" }] }, { labels: [{ name: "pc-only" }] }, { labels: [{ name: "bug" }] }, { labels: [] }])).toEqual({
       toVerify: 1,
       specs: 2,
-      ideas: 2,
+      pcSpecs: 1,
+      ideas: 3,
     });
   });
 
@@ -45,6 +46,11 @@ describe("GitHub builds", () => {
     expect(movedOrder([b, c], moved, "qneih/b", 1)).toEqual(["qneih/c", "qneih/b", "qneih/a"]);
   });
 
+  it("still shows a waiting repo from a result kept before PC-only specs were counted", () => {
+    const { pcSpecs: _, ...kept } = repo("stoa", { ideas: 1 });
+    expect(shownBuilds([kept as RepoBuild]).map((r) => r.name)).toEqual(["stoa"]);
+  });
+
   it("names the repos it hides, by name", () => {
     expect(quietBuilds([repo("stoa"), repo("red", { deploy: "failure" }), repo("guardian", { deploy: null }), repo("ideas", { ideas: 1 })])).toEqual(["guardian", "stoa"]);
   });
@@ -62,7 +68,8 @@ describe("GitHub builds", () => {
   it("links each chip to the filtered GitHub page and the deploy to its run", () => {
     const links = buildLinks(repo("stoa", { runUrl: "https://github.com/qneih/stoa/actions/runs/7" }));
     expect(links.toVerify).toBe("https://github.com/qneih/stoa/pulls?q=is%3Apr%20is%3Aopen%20draft%3Afalse");
-    expect(links.specs).toBe("https://github.com/qneih/stoa/issues?q=is%3Aissue%20is%3Aopen%20label%3Aready-for-agent");
+    expect(links.specs).toBe("https://github.com/qneih/stoa/issues?q=is%3Aissue%20is%3Aopen%20label%3Aready-for-agent%20-label%3Apc-only");
+    expect(links.pcSpecs).toBe("https://github.com/qneih/stoa/issues?q=is%3Aissue%20is%3Aopen%20label%3Aready-for-agent%20label%3Apc-only");
     expect(links.ideas).toBe("https://github.com/qneih/stoa/issues?q=is%3Aissue%20is%3Aopen%20-label%3Aready-for-agent");
     expect(links.deploy).toBe("https://github.com/qneih/stoa/actions/runs/7");
   });
@@ -75,8 +82,8 @@ describe("GitHub builds", () => {
     ]);
     const out = await fetchBuilds("tok", gh.fetcher);
     expect(out).toEqual([
-      { owner: "qneih", name: "stoa", deploy: "failure", runUrl: "https://github.com/qneih/stoa/actions/runs/1", toVerify: 1, specs: 1, ideas: 1 },
-      { owner: "qneih", name: "quiet", deploy: null, runUrl: "", toVerify: 0, specs: 0, ideas: 0 },
+      { owner: "qneih", name: "stoa", deploy: "failure", runUrl: "https://github.com/qneih/stoa/actions/runs/1", toVerify: 1, specs: 1, pcSpecs: 0, ideas: 1 },
+      { owner: "qneih", name: "quiet", deploy: null, runUrl: "", toVerify: 0, specs: 0, pcSpecs: 0, ideas: 0 },
     ]);
     expect(gh.calls.every((c) => c.auth === "Bearer tok")).toBe(true);
     expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/actions/workflows/1/runs?branch=main&per_page=5&status=completed");
