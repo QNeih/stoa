@@ -81,16 +81,16 @@ describe("Builds", () => {
     expect(gh.calls).toEqual([]);
   });
 
-  it("reads GitHub on open: one card per waiting repo, sorted, without the owner, chips for non-zero counts only", async () => {
+  it("reads GitHub on open: one card per repo, sorted, without the owner, chips for non-zero counts only", async () => {
     vi.stubGlobal("fetch", fakeGitHub(REPOS).fetcher);
     await render(new FakeStore("tok"));
-    expect(names()).toEqual(["broken", "stoa", "katz", "vault"]);
+    expect(names()).toEqual(["broken", "stoa", "katz", "vault", "quiet", "silent"]);
     expect(chips("stoa")).toEqual(["1 idea", "2 specs ready", "1 to verify"]);
     expect(container.textContent).not.toContain("notes");
     expect(chips("katz")).toEqual(["1 spec ready", "1 spec for the PC"]);
     expect(chips("vault")).toEqual(["3 ideas"]);
     expect(chips("broken")).toEqual([]);
-    expect(container.querySelector(".quiet-builds")!.textContent).toBe("Nothing waiting: quiet, silent");
+    expect(cards().map((c) => c.querySelector(".caught-up")?.textContent ?? null)).toEqual([null, null, null, null, "All caught up", "All caught up"]);
     expect(container.querySelector(".chip.strong")!.getAttribute("aria-label")).toBe("1 to verify");
     expect([...container.querySelectorAll(".chip")].every((c) => c.querySelector("svg") && /^\d+$/.test(c.textContent!))).toBe(true);
     expect(container.textContent).not.toContain("qneih");
@@ -120,7 +120,7 @@ describe("Builds", () => {
 
     vi.stubGlobal("fetch", async () => Promise.reject(new TypeError("Failed to fetch")));
     await render(new FakeStore("tok", { ...kept, at: "2026-12-19T09:00:00+01:00" }));
-    expect(names()).toEqual(["broken", "stoa", "katz", "vault"]);
+    expect(names()).toEqual(["broken", "stoa", "katz", "vault", "quiet", "silent"]);
     expect(container.textContent).not.toContain("as of");
     act(() => root.unmount());
     root = createRoot(container);
@@ -135,21 +135,21 @@ describe("Builds", () => {
       return [...(this.parentElement?.children ?? [])].indexOf(this) * 100;
     });
     await render(new FakeStore("tok"));
-    expect(names()).toEqual(["broken", "stoa", "katz", "vault"]);
+    expect(names()).toEqual(["broken", "stoa", "katz", "vault", "quiet", "silent"]);
     const pointer = (type: string, y: number) =>
       act(async () => void container.querySelector('[aria-label="Move vault"]')!.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientY: y })));
     await pointer("pointerdown", 350);
     await pointer("pointermove", 140);
-    expect(cards().map((c) => (c as HTMLElement).style.transform)).toEqual(["", "translateY(100px)", "translateY(100px)", "translateY(-210px)"]);
+    expect(cards().map((c) => (c as HTMLElement).style.transform)).toEqual(["", "translateY(100px)", "translateY(100px)", "translateY(-210px)", "", ""]);
     await pointer("pointerup", 140);
-    expect(names()).toEqual(["broken", "vault", "stoa", "katz"]);
+    expect(names()).toEqual(["broken", "vault", "stoa", "katz", "quiet", "silent"]);
     const kept = store.order;
     act(() => root.unmount());
     root = createRoot(container);
     const again = new FakeStore("tok");
     again.order = kept;
     await render(again);
-    expect(names()).toEqual(["broken", "vault", "stoa", "katz"]);
+    expect(names()).toEqual(["broken", "vault", "stoa", "katz", "quiet", "silent"]);
     offset.mockRestore();
   });
 
@@ -157,6 +157,6 @@ describe("Builds", () => {
     vi.stubGlobal("fetch", fakeGitHub(REPOS).fetcher);
     await render(new FakeStore("tok"));
     await act(async () => void container.querySelector('[aria-label="Move broken"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true })));
-    expect(names()).toEqual(["stoa", "broken", "katz", "vault"]);
+    expect(names()).toEqual(["stoa", "broken", "katz", "vault", "quiet", "silent"]);
   });
 });

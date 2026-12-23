@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { Header } from "../components/Header";
 import { CheckIcon, CrossIcon, GripIcon, LampIcon, PcIcon, PullRequestIcon, SpecIcon } from "../components/Icons";
-import { buildLinks, quietBuilds, repoKey, shownBuilds, type RepoBuild } from "../github";
+import { buildLinks, isCaughtUp, repoKey, sortedBuilds, type RepoBuild } from "../github";
 import { useStoa } from "../state";
 import { daysBetween, localDate } from "../time";
 
@@ -32,8 +32,7 @@ export function BuildsScreen() {
 
   const today = localDate(new Date());
   const asOf = builds ? localDate(new Date(builds.at)) : "";
-  const repos = builds ? shownBuilds(builds.repos, buildOrder) : [];
-  const quiet = builds ? quietBuilds(builds.repos) : [];
+  const repos = builds ? sortedBuilds(builds.repos, buildOrder) : [];
 
   return (
     <div>
@@ -45,10 +44,7 @@ export function BuildsScreen() {
       ) : builds.repos.length === 0 ? (
         <p className="muted">No projects in the nightly build list.</p>
       ) : (
-        <>
-          <BuildList repos={repos} />
-          {quiet.length > 0 && <p className="muted small quiet-builds">Nothing waiting: {quiet.join(", ")}</p>}
-        </>
+        <BuildList repos={repos} />
       )}
     </div>
   );
@@ -129,13 +125,20 @@ function BuildCard({ repo: r, grip, shift, held }: { repo: RepoBuild; grip: Reac
           {r.deploy === "success" ? <CheckIcon /> : <CrossIcon />}
         </a>
       )}
-      <span className="chips">
-        <Chip count={r.ideas} href={links.ideas} label={plural(r.ideas, "idea", "ideas")} icon={<LampIcon />} />
-        <Chip count={r.specs} href={links.specs} label={plural(r.specs, "spec ready", "specs ready")} icon={<SpecIcon />} />
-        <Chip count={r.pcSpecs} href={links.pcSpecs} label={`${plural(r.pcSpecs, "spec", "specs")} for the PC`} icon={<PcIcon />} />
-        <Chip count={r.toVerify} href={links.toVerify} label={`${r.toVerify} to verify`} icon={<PullRequestIcon />} strong />
-      </span>
+      {isCaughtUp(r) ? <span className="caught-up">All caught up</span> : <BuildChips repo={r} />}
     </li>
+  );
+}
+
+function BuildChips({ repo: r }: { repo: RepoBuild }) {
+  const links = buildLinks(r);
+  return (
+    <span className="chips">
+      <Chip count={r.ideas} href={links.ideas} label={plural(r.ideas, "idea", "ideas")} icon={<LampIcon />} />
+      <Chip count={r.specs} href={links.specs} label={plural(r.specs, "spec ready", "specs ready")} icon={<SpecIcon />} />
+      <Chip count={r.pcSpecs} href={links.pcSpecs} label={`${plural(r.pcSpecs, "spec", "specs")} for the PC`} icon={<PcIcon />} />
+      <Chip count={r.toVerify} href={links.toVerify} label={`${r.toVerify} to verify`} icon={<PullRequestIcon />} strong />
+    </span>
   );
 }
 

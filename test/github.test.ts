@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLinks, countIssues, deployOf, fetchBuilds, movedOrder, quietBuilds, shownBuilds, type RepoBuild } from "../src/github";
+import { buildLinks, countIssues, deployOf, fetchBuilds, isCaughtUp, movedOrder, sortedBuilds, type RepoBuild } from "../src/github";
 import { fakeGitHub } from "./fakeGitHub";
 
 const repo = (name: string, o: Partial<RepoBuild> = {}): RepoBuild => ({ owner: "qneih", name, deploy: "success", runUrl: "", toVerify: 0, specs: 0, pcSpecs: 0, ideas: 0, ...o });
@@ -23,8 +23,8 @@ describe("GitHub builds", () => {
     expect(deployOf(undefined)).toBeNull();
   });
 
-  it("hides repos with nothing waiting unless their deploy failed, and sorts by red deploy, then to verify, specs and ideas", () => {
-    const out = shownBuilds([
+  it("sorts by red deploy, then to verify, specs and ideas, with the caught-up repos last by name", () => {
+    const out = sortedBuilds([
       repo("quiet"),
       repo("no-runs", { deploy: null }),
       repo("ideas", { ideas: 5 }),
@@ -33,26 +33,27 @@ describe("GitHub builds", () => {
       repo("red", { deploy: "failure" }),
       repo("verify2", { toVerify: 2 }),
     ]);
-    expect(out.map((r) => r.name)).toEqual(["red", "verify2", "verify", "specs", "ideas"]);
+    expect(out.map((r) => r.name)).toEqual(["red", "verify2", "verify", "specs", "ideas", "no-runs", "quiet"]);
   });
 
-  it("keeps the order set by hand, with a repo that went quiet back in its place and a new one last", () => {
+  it("keeps the order set by hand, with a caught-up repo in its place and a new one last", () => {
     const [a, b, c] = ["a", "b", "c"].map((n) => repo(n, { ideas: 1 }));
     const order = movedOrder([a, b, c], [], "qneih/c", 0);
     expect(order).toEqual(["qneih/c", "qneih/a", "qneih/b"]);
     const moved = movedOrder([repo("a"), b, c], order, "qneih/b", 0);
     expect(moved).toEqual(["qneih/b", "qneih/c", "qneih/a"]);
-    expect(shownBuilds([a, b, c, repo("new", { deploy: "failure" })], moved).map((r) => r.name)).toEqual(["b", "c", "a", "new"]);
+    expect(sortedBuilds([a, b, c, repo("new", { deploy: "failure" })], moved).map((r) => r.name)).toEqual(["b", "c", "a", "new"]);
     expect(movedOrder([b, c], moved, "qneih/b", 1)).toEqual(["qneih/c", "qneih/b", "qneih/a"]);
   });
 
-  it("still shows a waiting repo from a result kept before PC-only specs were counted", () => {
+  it("reads a waiting repo from a result kept before PC-only specs were counted", () => {
     const { pcSpecs: _, ...kept } = repo("stoa", { ideas: 1 });
-    expect(shownBuilds([kept as RepoBuild]).map((r) => r.name)).toEqual(["stoa"]);
+    expect(isCaughtUp(kept as RepoBuild)).toBe(false);
+    expect(isCaughtUp({ ...kept, ideas: 0 } as RepoBuild)).toBe(true);
   });
 
-  it("names the repos it hides, by name", () => {
-    expect(quietBuilds([repo("stoa"), repo("red", { deploy: "failure" }), repo("guardian", { deploy: null }), repo("ideas", { ideas: 1 })])).toEqual(["guardian", "stoa"]);
+  it("calls a repo caught up when nothing waits and its deploy has not failed", () => {
+    expect([repo("stoa"), repo("red", { deploy: "failure" }), repo("guardian", { deploy: null }), repo("ideas", { ideas: 1 })].filter(isCaughtUp).map((r) => r.name)).toEqual(["stoa", "guardian"]);
   });
 
   it("keeps a failed deploy red when another workflow ran green after it, and links to the failed run", async () => {

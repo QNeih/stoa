@@ -199,6 +199,7 @@ button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 .deploy.success { color: var(--text); }
 .deploy.failure { color: var(--danger); }
 .chips { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 4rem)); gap: 8px; min-height: 32px; }
+.caught-up { grid-column: 2 / -1; min-height: 32px; line-height: 32px; font-size: 0.85rem; color: var(--muted); }
 .chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 8px; border-radius: 16px; background: color-mix(in srgb, var(--text) 10%, var(--card));
   color: var(--text); text-decoration: none; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .chip.strong { background: none; box-shadow: inset 0 0 0 1.5px var(--text); font-weight: 700; }
@@ -217,4 +218,3 @@ button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 .plan-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .key { display: inline-block; width: 18px; border-top: 2.5px solid var(--text); }
 .key.planned { border-top: 2px dashed var(--muted); }
-.quiet-builds { margin: 14px 2px 0; overflow-wrap: anywhere; }
