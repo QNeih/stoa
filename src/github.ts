@@ -1,4 +1,5 @@
 export const READY_LABEL = "ready-for-agent";
+export const PC_LABEL = "pc-only";
 export const CONFIG_REPO = "claude-config";
 export const PROJECTS_FILE = "machines/cloud/nightly-build.json";
 const API = "https://api.github.com";
@@ -15,6 +16,7 @@ export interface RepoBuild {
   runUrl: string;
   toVerify: number;
   specs: number;
+  pcSpecs: number;
   ideas: number;
 }
 
@@ -74,18 +76,21 @@ export function repoDeploy(runsByWorkflow: ApiRun[][]): Pick<RepoBuild, "deploy"
   return { deploy: deployOf(run?.conclusion), runUrl: run?.html_url ?? "" };
 }
 
-export function countIssues(issues: ApiIssue[]): Pick<RepoBuild, "toVerify" | "specs" | "ideas"> {
-  const ready = (i: ApiIssue) => i.labels.some((l) => (typeof l === "string" ? l : l.name) === READY_LABEL);
+export function countIssues(issues: ApiIssue[]): Pick<RepoBuild, "toVerify" | "specs" | "pcSpecs" | "ideas"> {
+  const has = (i: ApiIssue, label: string) => i.labels.some((l) => (typeof l === "string" ? l : l.name) === label);
+  const ready = (i: ApiIssue) => has(i, READY_LABEL);
+  const pcOnly = (i: ApiIssue) => has(i, PC_LABEL);
   const prs = issues.filter((i) => i.pull_request);
   const open = issues.filter((i) => !i.pull_request);
   return {
     toVerify: prs.filter((p) => !p.draft).length,
-    specs: open.filter(ready).length,
+    specs: open.filter((i) => ready(i) && !pcOnly(i)).length,
+    pcSpecs: open.filter((i) => ready(i) && pcOnly(i)).length,
     ideas: open.filter((i) => !ready(i)).length,
   };
 }
 
-export const isWaiting = (r: RepoBuild) => r.deploy === "failure" || r.toVerify + r.specs + r.ideas > 0;
+export const isWaiting = (r: RepoBuild) => r.deploy === "failure" || [r.toVerify, r.specs, r.pcSpecs, r.ideas].some((n) => n > 0);
 
 export const repoKey = (r: Pick<RepoBuild, "owner" | "name">) => `${r.owner}/${r.name}`;
 
@@ -98,6 +103,7 @@ function sortedBuilds(repos: RepoBuild[], order: string[]): RepoBuild[] {
       Number(b.deploy === "failure") - Number(a.deploy === "failure") ||
       b.toVerify - a.toVerify ||
       b.specs - a.specs ||
+      b.pcSpecs - a.pcSpecs ||
       b.ideas - a.ideas ||
       a.name.localeCompare(b.name),
   );
@@ -124,7 +130,8 @@ export function buildLinks(r: RepoBuild) {
   const base = `https://github.com/${encodeURIComponent(r.owner)}/${encodeURIComponent(r.name)}`;
   return {
     toVerify: `${base}/pulls?q=${encodeURIComponent("is:pr is:open draft:false")}`,
-    specs: `${base}/issues?q=${encodeURIComponent(`is:issue is:open label:${READY_LABEL}`)}`,
+    specs: `${base}/issues?q=${encodeURIComponent(`is:issue is:open label:${READY_LABEL} -label:${PC_LABEL}`)}`,
+    pcSpecs: `${base}/issues?q=${encodeURIComponent(`is:issue is:open label:${READY_LABEL} label:${PC_LABEL}`)}`,
     ideas: `${base}/issues?q=${encodeURIComponent(`is:issue is:open -label:${READY_LABEL}`)}`,
     deploy: r.runUrl || `${base}/actions`,
   };

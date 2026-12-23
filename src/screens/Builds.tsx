@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { Header } from "../components/Header";
-import { CheckIcon, CrossIcon, GripIcon, LampIcon, PullRequestIcon, SpecIcon } from "../components/Icons";
+import { CheckIcon, CrossIcon, GripIcon, LampIcon, PcIcon, PullRequestIcon, SpecIcon } from "../components/Icons";
 import { buildLinks, quietBuilds, repoKey, shownBuilds, type RepoBuild } from "../github";
 import { useStoa } from "../state";
 import { daysBetween, localDate } from "../time";
@@ -132,6 +132,7 @@ function BuildCard({ repo: r, grip, shift, held }: { repo: RepoBuild; grip: Reac
       <span className="chips">
         <Chip count={r.ideas} href={links.ideas} label={plural(r.ideas, "idea", "ideas")} icon={<LampIcon />} />
         <Chip count={r.specs} href={links.specs} label={plural(r.specs, "spec ready", "specs ready")} icon={<SpecIcon />} />
+        <Chip count={r.pcSpecs} href={links.pcSpecs} label={`${plural(r.pcSpecs, "spec", "specs")} for the PC`} icon={<PcIcon />} />
         <Chip count={r.toVerify} href={links.toVerify} label={`${r.toVerify} to verify`} icon={<PullRequestIcon />} strong />
       </span>
     </li>

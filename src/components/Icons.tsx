@@ -109,6 +109,13 @@ export const SpecIcon = () => (
   </Icon>
 );
 
+export const PcIcon = () => (
+  <Icon size={18}>
+    <rect x="3" y="4" width="18" height="12.5" rx="2" />
+    <path d="M12 16.5V20M8 20.5h8" />
+  </Icon>
+);
+
 export const PullRequestIcon = () => (
   <Icon size={18}>
     <circle cx="6" cy="5.5" r="2.5" />
