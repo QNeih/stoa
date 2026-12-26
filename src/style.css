@@ -208,7 +208,7 @@ button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 .build-items { grid-column: 2 / -1; min-width: 0; list-style: none; margin: 0; padding: 0; }
 .build-items li + li { border-top: 1px solid var(--line); }
 .build-items a { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); text-decoration: none; font-size: 0.9rem; }
-.build-items .glyph { flex: none; color: var(--muted); }
+.build-items .glyph { color: var(--muted); }
 .build-items span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .plan-card { padding: 12px 12px 10px; margin: 4px 0 12px; }

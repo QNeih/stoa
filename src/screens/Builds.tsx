@@ -84,6 +84,13 @@ function BuildList({ repos }: { repos: RepoBuild[] }) {
 
   const toggle = (key: string, type: BuildType) => setOpen(open?.key === key && open.type === type ? null : { key, type });
 
+  const closeListUnder = (held: HTMLElement) => {
+    const before = held.getBoundingClientRect().top;
+    flushSync(() => setOpen(null));
+    const moved = held.getBoundingClientRect().top - before;
+    if (moved) window.scrollBy(0, moved);
+  };
+
   const grip = (r: RepoBuild, i: number) => (
     <button
       type="button"
@@ -91,7 +98,7 @@ function BuildList({ repos }: { repos: RepoBuild[] }) {
       aria-label={`Move ${r.name}`}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture?.(e.pointerId);
-        flushSync(() => setOpen(null));
+        closeListUnder(e.currentTarget);
         const [first, second] = [...listRef.current!.children] as HTMLElement[];
         setDrag({ key: repoKey(r), from: i, startY: e.clientY, dy: 0, pitch: second.offsetTop - first.offsetTop });
       }}

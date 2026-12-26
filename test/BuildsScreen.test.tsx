@@ -217,6 +217,8 @@ describe("Builds", () => {
     await render(new FakeStore("tok", { ...kept, at: "2026-12-19T09:00:00+01:00" }));
     expect(names()).toEqual(["broken", "stoa", "katz", "vault", "quiet", "silent"]);
     expect(container.textContent).not.toContain("as of");
+    await click(chip("stoa", "2 specs ready"));
+    expect([...container.querySelectorAll(".build-items a")].map((a) => a.textContent)).toEqual(["Item 4", "Item 3"]);
     act(() => root.unmount());
     root = createRoot(container);
 
@@ -230,6 +232,8 @@ describe("Builds", () => {
       const pitch = container.querySelector(".build-items") ? 250 : 100;
       return [...(this.parentElement?.children ?? [])].indexOf(this) * pitch;
     });
+    const top = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => new DOMRect(0, container.querySelector(".build-items") ? 400 : 310, 0, 0));
+    const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
     await render(new FakeStore("tok"));
     expect(names()).toEqual(["broken", "stoa", "katz", "vault", "quiet", "silent"]);
     const pointer = (type: string, y: number) =>
@@ -237,6 +241,7 @@ describe("Builds", () => {
     await click(chip("stoa", "1 idea"));
     await pointer("pointerdown", 350);
     expect(lists()).toEqual([]);
+    expect(scrollBy.mock.calls).toEqual([[0, -90]]);
     await pointer("pointermove", 140);
     expect(cards().map((c) => (c as HTMLElement).style.transform)).toEqual(["", "translateY(100px)", "translateY(100px)", "translateY(-210px)", "", ""]);
     await pointer("pointerup", 140);
@@ -249,6 +254,8 @@ describe("Builds", () => {
     await render(again);
     expect(names()).toEqual(["broken", "vault", "stoa", "katz", "quiet", "silent"]);
     offset.mockRestore();
+    top.mockRestore();
+    scrollBy.mockRestore();
   });
 
   it("moves a card with the arrow keys on its grip", async () => {

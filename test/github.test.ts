@@ -104,11 +104,12 @@ describe("GitHub builds", () => {
       { name: "attic", archived: true, issues: [{}] },
     ]);
     const out = await fetchBuilds("tok", gh.fetcher);
-    expect(out).toMatchObject([
-      { owner: "qneih", name: "stoa", deploy: "failure", runUrl: "https://github.com/qneih/stoa/actions/runs/1", toVerify: 1, specs: 1, pcSpecs: 0, ideas: 1 },
-      { owner: "qneih", name: "quiet", deploy: null, runUrl: "", toVerify: 0, specs: 0, pcSpecs: 0, ideas: 0 },
+    const none = { toVerify: [], specs: [], pcSpecs: [], ideas: [] };
+    const item = (n: number, kind = "issues") => ({ title: `Item ${n}`, url: `https://github.com/qneih/stoa/${kind}/${n}` });
+    expect(out).toEqual([
+      { owner: "qneih", name: "stoa", deploy: "failure", runUrl: "https://github.com/qneih/stoa/actions/runs/1", toVerify: 1, specs: 1, pcSpecs: 0, ideas: 1, items: { ...none, toVerify: [item(1, "pull")], specs: [item(2)], ideas: [item(3)] } },
+      { owner: "qneih", name: "quiet", deploy: null, runUrl: "", toVerify: 0, specs: 0, pcSpecs: 0, ideas: 0, items: none },
     ]);
-    expect(out[0].items!.specs).toEqual([{ title: "Item 2", url: "https://github.com/qneih/stoa/issues/2" }]);
     expect(gh.calls.every((c) => c.auth === "Bearer tok")).toBe(true);
     expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/actions/workflows/1/runs?branch=main&per_page=5&status=completed");
     expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/issues?state=open&per_page=100");
