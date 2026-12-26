@@ -200,9 +200,16 @@ button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 .deploy.failure { color: var(--danger); }
 .chips { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 4rem)); gap: 8px; min-height: 32px; }
 .caught-up { grid-column: 2 / -1; min-height: 32px; line-height: 32px; font-size: 0.85rem; color: var(--muted); }
-.chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 32px; padding: 4px 8px; border-radius: 16px; background: color-mix(in srgb, var(--text) 10%, var(--card));
-  color: var(--text); text-decoration: none; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.chip { gap: 6px; min-height: 32px; padding: 4px 8px; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--text) 10%, var(--card));
+  font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .chip.strong { background: none; box-shadow: inset 0 0 0 1.5px var(--text); font-weight: 700; }
+.chip[aria-expanded="true"] { background: var(--text); color: var(--bg); }
+.chip:focus-visible, .build-items a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.build-items { grid-column: 2 / -1; min-width: 0; list-style: none; margin: 0; padding: 0; }
+.build-items li + li { border-top: 1px solid var(--line); }
+.build-items a { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); text-decoration: none; font-size: 0.9rem; }
+.build-items .glyph { color: var(--muted); }
+.build-items span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .plan-card { padding: 12px 12px 10px; margin: 4px 0 12px; }
 .plan-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLinks, countIssues, deployOf, fetchBuilds, isCaughtUp, movedOrder, sortedBuilds, type RepoBuild } from "../src/github";
+import { buildLinks, readIssues, deployOf, fetchBuilds, isCaughtUp, movedOrder, sortedBuilds, type RepoBuild } from "../src/github";
 import { fakeGitHub } from "./fakeGitHub";
 
 const repo = (name: string, o: Partial<RepoBuild> = {}): RepoBuild => ({ owner: "qneih", name, deploy: "success", runUrl: "", toVerify: 0, specs: 0, pcSpecs: 0, ideas: 0, ...o });
@@ -7,12 +7,34 @@ const repo = (name: string, o: Partial<RepoBuild> = {}): RepoBuild => ({ owner: 
 describe("GitHub builds", () => {
   it("counts ideas, ready specs, ready specs only the PC can build and PRs to verify, leaving drafts out", () => {
     const pr = (draft: boolean) => ({ pull_request: {}, draft, labels: [] });
-    expect(countIssues([pr(false), pr(true), { labels: [{ name: "ready-for-agent" }] }, { labels: ["ready-for-agent"] }, { labels: [{ name: "ready-for-agent" }, { name: "pc-only" }] }, { labels: [{ name: "pc-only" }] }, { labels: [{ name: "bug" }] }, { labels: [] }])).toEqual({
+    const issue = (i: object) => ({ title: "Item", html_url: "", created_at: "2026-12-01T00:00:00Z", ...i });
+    expect(readIssues([pr(false), pr(true), { labels: [{ name: "ready-for-agent" }] }, { labels: ["ready-for-agent"] }, { labels: [{ name: "ready-for-agent" }, { name: "pc-only" }] }, { labels: [{ name: "pc-only" }] }, { labels: [{ name: "bug" }] }, { labels: [] }].map(issue))).toMatchObject({
       toVerify: 1,
       specs: 2,
       pcSpecs: 1,
       ideas: 3,
     });
+  });
+
+  it("keeps the items under their type, newest first, five at most, while the count stays full", () => {
+    const issue = (title: string, day: number, o: { labels?: string[]; pull_request?: object; draft?: boolean } = {}) => ({
+      title,
+      html_url: `https://github.com/qneih/stoa/issues/${day}`,
+      created_at: `2026-12-${String(day).padStart(2, "0")}T00:00:00Z`,
+      labels: [],
+      ...o,
+    });
+    const out = readIssues([
+      ...[3, 7, 1, 6, 2, 5, 4].map((day) => issue(`Idea ${day}`, day)),
+      issue("Spec", 8, { labels: ["ready-for-agent"] }),
+      issue("PC spec", 9, { labels: ["ready-for-agent", "pc-only"] }),
+      issue("Change", 10, { pull_request: {}, draft: false }),
+      issue("Draft", 11, { pull_request: {}, draft: true }),
+    ]);
+    expect(out.ideas).toBe(7);
+    expect(out.items.ideas.map((i) => i.title)).toEqual(["Idea 7", "Idea 6", "Idea 5", "Idea 4", "Idea 3"]);
+    expect(out.items.ideas[0].url).toBe("https://github.com/qneih/stoa/issues/7");
+    expect([out.items.specs, out.items.pcSpecs, out.items.toVerify].map((list) => list.map((i) => i.title))).toEqual([["Spec"], ["PC spec"], ["Change"]]);
   });
 
   it("reads a green check for success, a red cross for a failure and nothing otherwise", () => {
@@ -82,9 +104,11 @@ describe("GitHub builds", () => {
       { name: "attic", archived: true, issues: [{}] },
     ]);
     const out = await fetchBuilds("tok", gh.fetcher);
+    const none = { toVerify: [], specs: [], pcSpecs: [], ideas: [] };
+    const item = (n: number, kind = "issues") => ({ title: `Item ${n}`, url: `https://github.com/qneih/stoa/${kind}/${n}` });
     expect(out).toEqual([
-      { owner: "qneih", name: "stoa", deploy: "failure", runUrl: "https://github.com/qneih/stoa/actions/runs/1", toVerify: 1, specs: 1, pcSpecs: 0, ideas: 1 },
-      { owner: "qneih", name: "quiet", deploy: null, runUrl: "", toVerify: 0, specs: 0, pcSpecs: 0, ideas: 0 },
+      { owner: "qneih", name: "stoa", deploy: "failure", runUrl: "https://github.com/qneih/stoa/actions/runs/1", toVerify: 1, specs: 1, pcSpecs: 0, ideas: 1, items: { ...none, toVerify: [item(1, "pull")], specs: [item(2)], ideas: [item(3)] } },
+      { owner: "qneih", name: "quiet", deploy: null, runUrl: "", toVerify: 0, specs: 0, pcSpecs: 0, ideas: 0, items: none },
     ]);
     expect(gh.calls.every((c) => c.auth === "Bearer tok")).toBe(true);
     expect(gh.calls.map((c) => c.url)).toContain("https://api.github.com/repos/qneih/stoa/actions/workflows/1/runs?branch=main&per_page=5&status=completed");
