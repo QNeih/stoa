@@ -6,8 +6,16 @@ const API = "https://api.github.com";
 const REPOS_PER_PAGE = 100;
 const MAX_REPO_PAGES = 10;
 const RUNS_PER_WORKFLOW = 5;
+export const ITEMS_PER_TYPE = 5;
 
 export type Deploy = "success" | "failure" | null;
+
+export type BuildType = "ideas" | "specs" | "pcSpecs" | "toVerify";
+
+export interface BuildItem {
+  title: string;
+  url: string;
+}
 
 export interface RepoBuild {
   owner: string;
@@ -18,6 +26,7 @@ export interface RepoBuild {
   specs: number;
   pcSpecs: number;
   ideas: number;
+  items?: Record<BuildType, BuildItem[]>;
 }
 
 export interface BuildsSnapshot {
@@ -43,6 +52,9 @@ interface ProjectsFile {
 }
 
 interface ApiIssue {
+  title: string;
+  html_url: string;
+  created_at: string;
   pull_request?: unknown;
   draft?: boolean;
   labels: (string | { name?: string })[];
@@ -76,17 +88,24 @@ export function repoDeploy(runsByWorkflow: ApiRun[][]): Pick<RepoBuild, "deploy"
   return { deploy: deployOf(run?.conclusion), runUrl: run?.html_url ?? "" };
 }
 
-export function countIssues(issues: ApiIssue[]): Pick<RepoBuild, "toVerify" | "specs" | "pcSpecs" | "ideas"> {
-  const has = (i: ApiIssue, label: string) => i.labels.some((l) => (typeof l === "string" ? l : l.name) === label);
-  const ready = (i: ApiIssue) => has(i, READY_LABEL);
-  const pcOnly = (i: ApiIssue) => has(i, PC_LABEL);
-  const prs = issues.filter((i) => i.pull_request);
-  const open = issues.filter((i) => !i.pull_request);
+function typeOf(issue: ApiIssue): BuildType | null {
+  if (issue.pull_request) return issue.draft ? null : "toVerify";
+  const has = (label: string) => issue.labels.some((l) => (typeof l === "string" ? l : l.name) === label);
+  if (!has(READY_LABEL)) return "ideas";
+  return has(PC_LABEL) ? "pcSpecs" : "specs";
+}
+
+export function readIssues(issues: ApiIssue[]): Record<BuildType, number> & Pick<Required<RepoBuild>, "items"> {
+  const newestFirst = [...issues].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const ofType = (type: BuildType) => newestFirst.filter((i) => typeOf(i) === type);
+  const all = { toVerify: ofType("toVerify"), specs: ofType("specs"), pcSpecs: ofType("pcSpecs"), ideas: ofType("ideas") };
+  const shown = (list: ApiIssue[]) => list.slice(0, ITEMS_PER_TYPE).map((i) => ({ title: i.title, url: i.html_url }));
   return {
-    toVerify: prs.filter((p) => !p.draft).length,
-    specs: open.filter((i) => ready(i) && !pcOnly(i)).length,
-    pcSpecs: open.filter((i) => ready(i) && pcOnly(i)).length,
-    ideas: open.filter((i) => !ready(i)).length,
+    toVerify: all.toVerify.length,
+    specs: all.specs.length,
+    pcSpecs: all.pcSpecs.length,
+    ideas: all.ideas.length,
+    items: { toVerify: shown(all.toVerify), specs: shown(all.specs), pcSpecs: shown(all.pcSpecs), ideas: shown(all.ideas) },
   };
 }
 
@@ -162,7 +181,7 @@ export async function fetchBuilds(token: string, fetcher: typeof fetch = fetch.b
       return Promise.all(active.map(async (w) => (await get<ApiRuns>(`${path}/actions/workflows/${w.id}/runs?${query}`, { workflow_runs: [] })).workflow_runs));
     };
     const [issues, runs] = await Promise.all([get<ApiIssue[]>(`${path}/issues?state=open&per_page=100`, []), latestRuns()]);
-    return { owner: r.owner.login, name: r.name, ...repoDeploy(runs), ...countIssues(issues) };
+    return { owner: r.owner.login, name: r.name, ...repoDeploy(runs), ...readIssues(issues) };
   };
 
   return Promise.all(repos.filter(isProject).map(readRepo));

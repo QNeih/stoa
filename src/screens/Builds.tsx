@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { Header } from "../components/Header";
 import { CheckIcon, CrossIcon, GripIcon, LampIcon, PcIcon, PullRequestIcon, SpecIcon } from "../components/Icons";
-import { buildLinks, isCaughtUp, repoKey, sortedBuilds, type RepoBuild } from "../github";
+import { buildLinks, isCaughtUp, repoKey, sortedBuilds, type BuildType, type RepoBuild } from "../github";
 import { useStoa } from "../state";
 import { daysBetween, localDate } from "../time";
 
@@ -58,6 +59,11 @@ interface Drag {
   pitch: number;
 }
 
+interface OpenList {
+  key: string;
+  type: BuildType;
+}
+
 const targetOf = (d: Drag, count: number) => (d.pitch ? Math.min(count - 1, Math.max(0, d.from + Math.round(d.dy / d.pitch))) : d.from);
 
 function shiftOf(d: Drag | null, i: number, count: number): number {
@@ -71,7 +77,12 @@ function shiftOf(d: Drag | null, i: number, count: number): number {
 function BuildList({ repos }: { repos: RepoBuild[] }) {
   const { moveBuild } = useStoa();
   const [drag, setDrag] = useState<Drag | null>(null);
+  const [open, setOpen] = useState<OpenList | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
+
+  if (open && !repos.some((r) => repoKey(r) === open.key && r[open.type] > 0)) setOpen(null);
+
+  const toggle = (key: string, type: BuildType) => setOpen(open?.key === key && open.type === type ? null : { key, type });
 
   const grip = (r: RepoBuild, i: number) => (
     <button
@@ -80,6 +91,7 @@ function BuildList({ repos }: { repos: RepoBuild[] }) {
       aria-label={`Move ${r.name}`}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture?.(e.pointerId);
+        flushSync(() => setOpen(null));
         const [first, second] = [...listRef.current!.children] as HTMLElement[];
         setDrag({ key: repoKey(r), from: i, startY: e.clientY, dy: 0, pitch: second.offsetTop - first.offsetTop });
       }}
@@ -98,6 +110,7 @@ function BuildList({ repos }: { repos: RepoBuild[] }) {
         const to = i + (e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0);
         if (to === i || to < 0 || to >= repos.length) return;
         e.preventDefault();
+        setOpen(null);
         void moveBuild(repoKey(r), to);
       }}
     >
@@ -108,14 +121,42 @@ function BuildList({ repos }: { repos: RepoBuild[] }) {
   return (
     <ul ref={listRef} className={drag ? "build-cards sorting" : "build-cards"}>
       {repos.map((r, i) => (
-        <BuildCard key={repoKey(r)} repo={r} grip={repos.length > 1 ? grip(r, i) : null} shift={shiftOf(drag, i, repos.length)} held={drag?.key === repoKey(r)} />
+        <BuildCard
+          key={repoKey(r)}
+          repo={r}
+          grip={repos.length > 1 ? grip(r, i) : null}
+          shift={shiftOf(drag, i, repos.length)}
+          held={drag?.key === repoKey(r)}
+          openType={open?.key === repoKey(r) ? open.type : null}
+          onToggle={(type) => toggle(repoKey(r), type)}
+        />
       ))}
     </ul>
   );
 }
 
-function BuildCard({ repo: r, grip, shift, held }: { repo: RepoBuild; grip: ReactNode; shift: number; held: boolean }) {
+interface CardProps {
+  repo: RepoBuild;
+  grip: ReactNode;
+  shift: number;
+  held: boolean;
+  openType: BuildType | null;
+  onToggle: (type: BuildType) => void;
+}
+
+function chipsOf(r: RepoBuild): { type: BuildType; label: string; icon: ReactNode; strong?: boolean }[] {
+  return [
+    { type: "ideas", label: plural(r.ideas, "idea", "ideas"), icon: <LampIcon /> },
+    { type: "specs", label: plural(r.specs, "spec ready", "specs ready"), icon: <SpecIcon /> },
+    { type: "pcSpecs", label: `${plural(r.pcSpecs, "spec", "specs")} for the PC`, icon: <PcIcon /> },
+    { type: "toVerify", label: `${r.toVerify} to verify`, icon: <PullRequestIcon />, strong: true },
+  ];
+}
+
+function BuildCard({ repo: r, grip, shift, held, openType, onToggle }: CardProps) {
   const links = buildLinks(r);
+  const chips = chipsOf(r);
+  const open = chips.find((c) => c.type === openType);
   return (
     <li className={held ? "build-card held" : "build-card"} style={shift ? { transform: `translateY(${shift}px)` } : undefined}>
       {grip}
@@ -125,29 +166,58 @@ function BuildCard({ repo: r, grip, shift, held }: { repo: RepoBuild; grip: Reac
           {r.deploy === "success" ? <CheckIcon /> : <CrossIcon />}
         </a>
       )}
-      {isCaughtUp(r) ? <span className="caught-up">All caught up</span> : <BuildChips repo={r} />}
+      {isCaughtUp(r) ? (
+        <span className="caught-up">All caught up</span>
+      ) : (
+        <span className="chips">
+          {chips.map(({ type, label, icon, strong }) => (
+            <Chip key={type} count={r[type]} label={label} icon={icon} strong={strong} expanded={type === openType} onClick={() => onToggle(type)} />
+          ))}
+        </span>
+      )}
+      {open && <ItemList repo={r} type={open.type} icon={open.icon} />}
     </li>
   );
 }
 
-function BuildChips({ repo: r }: { repo: RepoBuild }) {
-  const links = buildLinks(r);
+interface ChipProps {
+  count: number;
+  label: string;
+  icon: ReactNode;
+  strong?: boolean;
+  expanded: boolean;
+  onClick: () => void;
+}
+
+function Chip({ count, label, icon, strong, expanded, onClick }: ChipProps) {
+  if (!count) return <span aria-hidden="true" />;
   return (
-    <span className="chips">
-      <Chip count={r.ideas} href={links.ideas} label={plural(r.ideas, "idea", "ideas")} icon={<LampIcon />} />
-      <Chip count={r.specs} href={links.specs} label={plural(r.specs, "spec ready", "specs ready")} icon={<SpecIcon />} />
-      <Chip count={r.pcSpecs} href={links.pcSpecs} label={`${plural(r.pcSpecs, "spec", "specs")} for the PC`} icon={<PcIcon />} />
-      <Chip count={r.toVerify} href={links.toVerify} label={`${r.toVerify} to verify`} icon={<PullRequestIcon />} strong />
-    </span>
+    <button type="button" className={strong ? "chip strong" : "chip"} aria-label={label} title={label} aria-expanded={expanded} onClick={onClick}>
+      {icon}
+      {count}
+    </button>
   );
 }
 
-function Chip({ count, href, label, icon, strong }: { count: number; href: string; label: string; icon: ReactNode; strong?: boolean }) {
-  if (!count) return <span aria-hidden="true" />;
+function ItemList({ repo: r, type, icon }: { repo: RepoBuild; type: BuildType; icon: ReactNode }) {
+  const items = r.items?.[type] ?? [];
   return (
-    <a {...OUT} href={href} className={strong ? "chip strong" : "chip"} aria-label={label} title={label}>
-      {icon}
-      {count}
-    </a>
+    <ul className="build-items">
+      {items.map((item) => (
+        <li key={item.url}>
+          <a {...OUT} href={item.url}>
+            {icon}
+            <span>{item.title}</span>
+          </a>
+        </li>
+      ))}
+      {items.length < r[type] && (
+        <li>
+          <a {...OUT} href={buildLinks(r)[type]}>
+            <span>All {r[type]} on GitHub</span>
+          </a>
+        </li>
+      )}
+    </ul>
   );
 }
