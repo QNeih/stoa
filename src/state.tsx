@@ -5,9 +5,9 @@ import type { PaletteKey } from "./palette";
 import { AuthError, forgetToken, getAccessToken, loadGis, renewOnTap } from "./googleAuth";
 import { fetchBuilds, movedOrder, type BuildsSnapshot } from "./github";
 import { ApiError, SheetsApi, newUid } from "./sheets";
-import { standingCheckByUid } from "./results";
+import { standingChecksOn } from "./results";
 import { restore, rollUp } from "./sync";
-import { isoLocal, localDate } from "./time";
+import { isoLocal, localDate, msUntilTomorrow } from "./time";
 import type { Config, StoredCheck } from "./types";
 
 const TOAST_MS = 4000;
@@ -142,22 +142,22 @@ export function useStoaState(store: Store, initial: StoaData) {
 
   // --- results ---
 
-  /** Records a check of a routine or key result now, with an optional note. Each call adds its own check. */
-  async function checkResult(resultId: string, note = ""): Promise<void> {
+  /** Records a check of a routine on `day`, stamped with the time of the tap. Each call adds its own check. */
+  async function checkResult(resultId: string, day: string): Promise<void> {
     renewForTap();
     if (!dataRef.current.config.results.some((r) => r.id === resultId)) return;
-    const now = new Date();
-    await store.addCheck({ result: resultId, day: localDate(now), checked_at: isoLocal(now), note: note.trim(), removed_at: "" });
+    await store.addCheck({ result: resultId, day, checked_at: isoLocal(new Date()), note: "", removed_at: "" });
     await reload();
     void sync();
   }
 
-  /** Undoes the check with row id `uid`: the check stays, with the time it was undone. */
-  async function uncheckResult(uid: string): Promise<void> {
+  /** Undoes every standing check of a routine on `day`: the checks stay, with the time they were undone. */
+  async function uncheckResult(resultId: string, day: string): Promise<void> {
     renewForTap();
-    const check = standingCheckByUid(dataRef.current.checks, uid);
-    if (check?.id === undefined) return;
-    await store.removeCheck(check.id, isoLocal(new Date()));
+    const undoneAt = isoLocal(new Date());
+    for (const check of standingChecksOn(dataRef.current.checks, resultId, day)) {
+      if (check.id !== undefined) await store.removeCheck(check.id, undoneAt);
+    }
     await reload();
     void sync();
   }
@@ -297,6 +297,18 @@ export function useStoaState(store: Store, initial: StoaData) {
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
+    let timeout: ReturnType<typeof setTimeout>;
+    const refreshAtMidnight = () => {
+      timeout = setTimeout(() => {
+        refresh();
+        refreshAtMidnight();
+      }, msUntilTomorrow(new Date()));
+    };
+    refreshAtMidnight();
+    return () => clearTimeout(timeout);
   }, []);
 
   useEffect(() => {

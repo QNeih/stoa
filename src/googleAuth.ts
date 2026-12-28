@@ -76,6 +76,8 @@ export function loadGis(): Promise<Gis> {
 /** An access token request is in flight (its popup may be open); callers wait for it instead of opening another. */
 let pending: Promise<string> | null = null;
 
+export const isRequestingToken = (): boolean => pending !== null;
+
 function requestToken(gis: Gis, { interactive, hint }: { interactive: boolean; hint?: string }): Promise<string> {
   if (pending) return pending;
   client ??= gis.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => undefined });

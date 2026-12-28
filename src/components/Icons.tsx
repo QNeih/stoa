@@ -89,8 +89,8 @@ export const CrossIcon = () => (
   </Icon>
 );
 
-export const CheckIcon = () => (
-  <Icon size={18}>
+export const CheckIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size}>
     <path d="M5 12.5l4.5 4.5L19 7.5" />
   </Icon>
 );
@@ -150,8 +150,39 @@ export const ClockIcon = () => (
   </Icon>
 );
 
-export const LoopIcon = () => (
-  <Icon size={15}>
+export const NextIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M4 12h16M13 5l7 7-7 7" />
+  </Icon>
+);
+
+export const ForkIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size}>
+    <path d="M12 2v8M12 10l-7 5v7M12 10l7 5v7" />
+  </Icon>
+);
+
+export const CalendarIcon = () => (
+  <Icon size={18}>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 2.5v4M16 2.5v4" />
+  </Icon>
+);
+
+export const PreviousIcon = () => (
+  <Icon>
+    <path d="M15 5l-7 7 7 7" />
+  </Icon>
+);
+
+export const FollowingIcon = () => (
+  <Icon>
+    <path d="M9 5l7 7-7 7" />
+  </Icon>
+);
+
+export const LoopIcon = ({ size = 15 }: { size?: number }) => (
+  <Icon size={size}>
     <path d="M17 2l3 3-3 3" />
     <path d="M4 11V9a4 4 0 0 1 4-4h12" />
     <path d="M7 22l-3-3 3-3" />

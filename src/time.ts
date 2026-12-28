@@ -29,6 +29,8 @@ export function addDays(day: string, n: number): string {
   return localDate(d);
 }
 
+export const msUntilTomorrow = (now: Date): number => parseLocalDate(addDays(localDate(now), 1)).getTime() - now.getTime();
+
 /** Whole calendar days from day `a` to day `b` (both YYYY-MM-DD). */
 export function daysBetween(a: string, b: string): number {
   const ms = parseLocalDate(b).getTime() - parseLocalDate(a).getTime();

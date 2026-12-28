@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdown, daysLeft, diagramModel, delayText, nowText } from "../src/goalDiagram";
+import { countdown, daysLeft, diagramModel, delayText, nowText, timeBarShare } from "../src/goalDiagram";
 import type { Config, Step } from "../src/types";
 
 const step = (o: Partial<Step>): Step => ({
@@ -81,5 +81,18 @@ describe("card texts", () => {
     const node = { step: step({ kind: "repeat", label: "Applications" }), count: 12, target: 24, when: "" };
     expect(nowText(node)).toBe("Applications 12/24");
     expect(nowText({ ...node, step: step({ kind: "next", label: "Call" }) })).toBe("Call");
+  });
+});
+
+describe("time bar", () => {
+  it.each([
+    ["2026-12-15", 0],
+    ["2026-12-24", 0.3],
+    ["2027-01-14", 1],
+    ["2027-01-15", null],
+    ["2026-12-14", null],
+    ["", null],
+  ])("for %s, seen on 15 December, is %s of 30 days", (date, share) => {
+    expect(timeBarShare(date, "2026-12-15")).toBe(share);
   });
 });

@@ -10,11 +10,20 @@ export function countdown(date: string, today: string): string {
   return n === 1 ? "tomorrow" : `in ${n} days`;
 }
 
+export const TIME_BAR_DAYS = 30;
+
+export function timeBarShare(date: string, today: string): number | null {
+  if (!date) return null;
+  const left = daysBetween(today, date);
+  return left >= 0 && left <= TIME_BAR_DAYS ? left / TIME_BAR_DAYS : null;
+}
+
 export interface DiagramNode {
   step: Step;
   count: number;
   target: number | null;
   when: string;
+  timeLeft: number | null;
 }
 
 export interface DiagramGroup {
@@ -35,7 +44,13 @@ export function diagramModel(config: Config, checks: ResultCheck[], subGoal: str
   const steps = config.steps.filter((s) => s.subGoal === subGoal).sort((a, b) => a.order - b.order);
   const nodes = steps.map<DiagramNode>((step) => {
     const progress = step.kind === "repeat" ? repeatProgress(step, config.results, checks, config.stepItems) : null;
-    return { step, count: progress?.count ?? 0, target: progress?.target ?? null, when: isOpen(step) ? countdown(step.date, today) : "" };
+    return {
+      step,
+      count: progress?.count ?? 0,
+      target: progress?.target ?? null,
+      when: isOpen(step) ? countdown(step.date, today) : "",
+      timeLeft: isOpen(step) ? timeBarShare(step.date, today) : null,
+    };
   });
   const milestones = config.milestones.filter((m) => m.subGoal === subGoal).sort((a, b) => a.planned.localeCompare(b.planned));
   const groups: DiagramGroup[] = milestones.map((milestone) => ({ milestone, steps: nodes.filter((n) => n.step.milestone === milestone.id) }));
