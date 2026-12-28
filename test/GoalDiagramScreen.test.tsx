@@ -40,6 +40,9 @@ const config: Config = {
     step({ id: "s3", order: 3, kind: "next", label: "Call recruiter", detail: "Ask about the Zurich role", date: "2026-12-21" }),
     step({ id: "s4", order: 4, kind: "decision", label: "Take offer", detail: "An offer arrives", branches: ["Accept", "Negotiate"] }),
     step({ id: "s5", order: 5, kind: "fog", label: "Onboarding", branches: ["Remote start"] }),
+    step({ id: "s6", order: 6, label: "Ask around" }),
+    step({ id: "s7", order: 7, label: "Far away", date: "2027-03-01" }),
+    step({ id: "s8", order: 8, label: "Passed", date: "2026-12-10" }),
   ],
   stepItems: [
     { id: "i1", step: "s2", day: "2026-12-02", label: "Acme", outcome: "Waiting" },
@@ -89,18 +92,18 @@ describe("Goal diagram", () => {
   const settle = async () => {
     await act(() => new Promise<void>((r) => setTimeout(r, 20)));
   };
-  const touch = (type: string, y: number) =>
+  const touch = (type: string, y: number, target: Element = sheet()!) =>
     act(() => {
       const e = new Event(type, { bubbles: true });
       Object.defineProperty(e, "touches", { value: type === "touchend" ? [] : [{ clientY: y }] });
-      sheet()!.dispatchEvent(e);
+      target.dispatchEvent(e);
     });
 
-  it("has no Next card, no next-date line and no chart, and a node per step with state and counter", () => {
+  it("has no Next card, no next-date line and no chart, and a node per step with its counter", () => {
     expect(container.querySelector(".next-card")).toBeNull();
     expect(container.querySelector(".upcoming")).toBeNull();
     expect(container.querySelector("svg.time-chart")).toBeNull();
-    expect(container.querySelectorAll(".node")).toHaveLength(5);
+    expect(container.querySelectorAll(".node")).toHaveLength(8);
     expect(node("Apply")!.textContent).toContain("2 / 24");
     expect(node("Apply")!.querySelector(".bar")).not.toBeNull();
     expect(node("Write CV")!.textContent).not.toContain("Rewrote");
@@ -111,8 +114,7 @@ describe("Goal diagram", () => {
     const now = container.querySelectorAll(".node.now");
     expect(now).toHaveLength(1);
     expect(now[0].textContent).toContain("Apply");
-    expect(now[0].querySelector(".node-state")!.textContent).toBe("Now");
-    expect(node("Call recruiter")!.querySelector(".node-state")!.textContent).toBe("Next");
+    expect(now[0].getAttribute("aria-label")).toBe("Apply, Now, Repeat, 2 / 24");
     expect(scrolled).toEqual([now[0]]);
   });
 
@@ -185,5 +187,62 @@ describe("Goal diagram", () => {
     await settle();
     expect(sheet()).toBeNull();
     expect(history.state).toEqual(before);
+  });
+
+  it("names each step's state for a screen reader and shows it as an icon in the dot, empty for Open and Fog", () => {
+    const drawn = (label: string) => node(label)!.parentElement!.querySelector(".step-dot svg")?.innerHTML;
+    const states = { "Write CV": "Done", Apply: "Repeat", "Call recruiter": "Next", "Take offer": "Decision", "Ask around": "Open", Onboarding: "Fog" };
+    for (const [label, state] of Object.entries(states)) expect(node(label)!.getAttribute("aria-label")!.split(", ")).toContain(state);
+    const icons = ["Write CV", "Apply", "Call recruiter", "Take offer"].map(drawn);
+    expect(icons.every(Boolean)).toBe(true);
+    expect(new Set(icons).size).toBe(4);
+    expect(drawn("Ask around")).toBeUndefined();
+    expect(drawn("Onboarding")).toBeUndefined();
+  });
+
+  it("shows the calendar page on open dated steps only, and the time bar from 30 days before the date to the day itself", () => {
+    const page = (label: string) => node(label)!.querySelector(".calendar-page")?.textContent;
+    const bar = (label: string) => node(label)!.querySelector<HTMLElement>(".time-bar span")?.style.width;
+    expect(page("Call recruiter")).toBe("Dec21");
+    expect(bar("Call recruiter")).toBe("20%");
+    expect(page("Far away")).toBe("Mar1");
+    expect(bar("Far away")).toBeUndefined();
+    expect(page("Passed")).toBe("Dec10");
+    expect(bar("Passed")).toBeUndefined();
+    expect(node("Passed")!.querySelector(".node-line")).toBeNull();
+    expect(page("Take offer")).toBeUndefined();
+    expect(page("Write CV")).toBeUndefined();
+    expect(bar("Write CV")).toBeUndefined();
+    expect(node("Write CV")!.querySelector(".node-line")!.textContent).toBe("1 Dec");
+  });
+
+  it("closes the sheet on a swipe or wheel scroll outside it and gives back its history entry once", async () => {
+    const before = history.state;
+    const back = vi.spyOn(history, "back");
+    const backdrop = () => container.querySelector(".sheet-backdrop")!;
+    await click(node("Take offer"));
+    touch("touchstart", 300, backdrop());
+    touch("touchmove", 280, backdrop());
+    touch("touchmove", 240, backdrop());
+    await settle();
+    expect(sheet()).toBeNull();
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(history.state).toEqual(before);
+    await click(node("Take offer"));
+    act(() => void backdrop().dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 40 })));
+    await settle();
+    expect(sheet()).toBeNull();
+    expect(history.state).toEqual(before);
+    back.mockRestore();
+  });
+
+  it("keeps the sheet open on a scroll inside it", async () => {
+    await click(node("Take offer"));
+    touch("touchstart", 300);
+    touch("touchmove", 200);
+    touch("touchend", 0);
+    act(() => void sheet()!.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 40 })));
+    await settle();
+    expect(sheet()).not.toBeNull();
   });
 });

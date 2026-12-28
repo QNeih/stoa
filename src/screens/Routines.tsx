@@ -1,8 +1,9 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Header } from "../components/Header";
-import { ArchiveIcon, CheckIcon, ClockIcon, FlameIcon, LoopIcon, OpenIcon, PenIcon } from "../components/Icons";
-import { activeGoals, goalStyle } from "../format";
-import { routineDue, standingChecks } from "../results";
+import { ArchiveIcon, CalendarIcon, CheckIcon, ClockIcon, FlameIcon, LoopIcon, OpenIcon, PenIcon } from "../components/Icons";
+import { MonthSheet } from "../components/MonthSheet";
+import { activeGoals, goalStyle, weekdayDate } from "../format";
+import { routineDue, standingChecksOn } from "../results";
 import { routineStats, type RoutineStats, type Trend } from "../routines";
 import { useStoa, type RoutineEdit } from "../state";
 import { localDate } from "../time";
@@ -62,15 +63,41 @@ function Sparkline({ values }: { values: number[] }) {
   );
 }
 
+function useDayUntilReturn(): [string | null, (day: string | null) => void] {
+  const [day, setDay] = useState<string | null>(null);
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") setDay(null);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+  return [day, setDay];
+}
+
+function DayButton({ pastDay, onOpen }: { pastDay: string | null; onOpen: () => void }) {
+  const text = pastDay ? weekdayDate(pastDay) : "Today";
+  return (
+    <button type="button" className={pastDay ? "day-button past" : "day-button"} aria-label={`${text}, pick a day`} onClick={onOpen}>
+      <CalendarIcon />
+      {text}
+    </button>
+  );
+}
+
 /**
  * Every active routine, in two clusters, Open (due) and Done (checked within its interval), each grouped by area in rank order: a checkbox that checks and undoes in one tap, its streak, the
  * on-time share over 90 days with a trend arrow, the real rhythm against the aim and a sparkline of
- * intervals. Routines are added, edited and archived here.
+ * intervals. The header's calendar button shows the list as it stood on a past day, to correct its checks;
+ * the stats stay as of today. Routines are added, edited and archived here.
  */
 export function RoutinesScreen() {
   const { config, checks, checkResult, uncheckResult, addRoutine, updateRoutine, setRoutineArchived } = useStoa();
   const [editing, setEditing] = useState<string | "new" | null>(null);
+  const [pastDay, setPastDay] = useDayUntilReturn();
+  const [picking, setPicking] = useState(false);
   const today = localDate(new Date());
+  const day = pastDay ?? today;
   const areas = activeGoals(config);
   const areaOf = (r: Result): Goal | undefined => config.goals.find((g) => g.id === r.goal);
   const rank = (r: Result) => areaOf(r)?.rank ?? Infinity;
@@ -87,8 +114,8 @@ export function RoutinesScreen() {
     return groups;
   };
   const clusters = [
-    { name: "Open", icon: <OpenIcon />, groups: byArea(routines.filter((r) => routineDue(r, checks, today))) },
-    { name: "Done", icon: <CheckIcon />, groups: byArea(routines.filter((r) => !routineDue(r, checks, today))) },
+    { name: "Open", icon: <OpenIcon />, groups: byArea(routines.filter((r) => routineDue(r, checks, day))) },
+    { name: "Done", icon: <CheckIcon />, groups: byArea(routines.filter((r) => !routineDue(r, checks, day))) },
   ].filter((c) => c.groups.length);
 
   const form = (r?: Result) => (
@@ -107,7 +134,9 @@ export function RoutinesScreen() {
 
   return (
     <div>
-      <Header title="Routines" />
+      <Header title="Routines">
+        <DayButton pastDay={pastDay} onOpen={() => setPicking(true)} />
+      </Header>
       {clusters.map(({ name, icon, groups }) => (
         <section key={name} className={`routine-cluster ${name.toLowerCase()}`} aria-label={name}>
           <h2 className="cluster-head">
@@ -120,16 +149,16 @@ export function RoutinesScreen() {
               <ul className="result-list">
                 {items.map((r) => {
                   const stats = routineStats(r, checks, today);
-                  const todays = standingChecks(checks, r.id).filter((c) => c.day === today);
+                  const checked = standingChecksOn(checks, r.id, day).length > 0;
                   return (
                     <li key={r.id} className="result routine-card">
                       <div className="routine-head">
                         <label className="check">
                           <input
                             type="checkbox"
-                            checked={todays.length > 0}
-                            aria-label={todays.length ? `Undo ${r.name}` : `Check ${r.name}`}
-                            onChange={() => void (todays.length ? uncheckResult(todays[todays.length - 1].uid) : checkResult(r.id))}
+                            checked={checked}
+                            aria-label={checked ? `Undo ${r.name}` : `Check ${r.name}`}
+                            onChange={() => void (checked ? uncheckResult(r.id, day) : checkResult(r.id, pastDay ?? localDate(new Date())))}
                           />
                           <div className="result-body">
                             <span className="result-name">{r.name}</span>
@@ -154,6 +183,9 @@ export function RoutinesScreen() {
         <button type="button" className="add-routine" onClick={() => setEditing("new")}>
           Add routine
         </button>
+      )}
+      {picking && (
+        <MonthSheet day={day} today={today} onPick={(picked) => setPastDay(picked === today ? null : picked)} onClose={() => setPicking(false)} />
       )}
     </div>
   );

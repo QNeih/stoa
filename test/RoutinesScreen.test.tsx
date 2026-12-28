@@ -174,4 +174,98 @@ describe("Routines", () => {
     expect(names()).toEqual(["Water plants"]);
     expect(store.config.results.find((r) => r.id === "run")!.archived).toBe(true);
   });
+
+  const dayButton = () => container.querySelector<HTMLButtonElement>(".day-button")!;
+  const sheet = () => container.querySelector("[role=dialog]");
+  const monthDay = (label: string) => sheet()!.querySelector<HTMLButtonElement>(`.month-day[aria-label="${label}"]`)!;
+  const settleHistory = () => act(() => new Promise<void>((r) => setTimeout(r, 20)));
+  const pickDay = async (label: string) => {
+    await tap(dayButton());
+    await tap(monthDay(label));
+    await settleHistory();
+  };
+  const cluster = (name: string) => [...container.querySelectorAll(`[aria-label="${name}"] .result-name`)].map((n) => n.textContent);
+
+  it("shows the list as it stood on a picked past day", async () => {
+    await render();
+    expect(dayButton().textContent).toBe("Today");
+    await pickDay("18 Nov");
+    expect(sheet()).toBeNull();
+    expect(dayButton().textContent).toBe("Wed 18.11.");
+    expect(cluster("Open")).toEqual([]);
+    expect(cluster("Done")).toEqual(["Run", "Water plants"]);
+    expect(byLabel("Undo Water plants")).not.toBeNull();
+    expect(byLabel("Check Run")).not.toBeNull();
+    await pickDay("15 Nov");
+    expect(cluster("Open")).toEqual(["Water plants"]);
+  });
+
+  it("ticks a past day with the real time of the tap, and the streak follows as of today", async () => {
+    await render();
+    const streakOf = (name: string) => card(name).querySelector(".streak")!.getAttribute("aria-label");
+    expect(streakOf("Water plants")).toBe("Streak 0");
+    await pickDay("21 Nov");
+    await tap(byLabel("Check Water plants"));
+    expect(store.checks.at(-1)).toMatchObject({ result: "water", day: "2026-11-21", checked_at: "2026-11-23T10:00:00+01:00", removed_at: "" });
+    expect([...store.dirty]).toEqual(["2026-11-21"]);
+    expect(streakOf("Water plants")).toBe("Streak 2");
+    await tap(byLabel("Undo Water plants"));
+    expect(store.checks.at(-1)!.removed_at).toBe("2026-11-23T10:00:00+01:00");
+    expect(streakOf("Water plants")).toBe("Streak 0");
+  });
+
+  it.each(["23 Nov", "20 Nov"])("undoes every standing check of the day at once (%s)", async (label) => {
+    await render();
+    const day = `2026-11-${label.slice(0, 2)}`;
+    store.checks.push(check(4, "run", day), check(5, "run", day));
+    act(() => root.unmount());
+    root = createRoot(container);
+    const initial = await loadData(store as unknown as Store);
+    act(() => root.render(<StoaProvider store={store as unknown as Store} initial={initial}><RoutinesScreen /></StoaProvider>));
+    await pickDay(label);
+    await tap(byLabel("Undo Run"));
+    expect(byLabel("Check Run")).not.toBeNull();
+    expect(store.checks.filter((c) => c.day === day && !c.removed_at)).toEqual([]);
+  });
+
+  it("marks today and the selected day in the month, moves between months and never offers a day after today", async () => {
+    await render();
+    await pickDay("18 Nov");
+    await tap(dayButton());
+    expect(sheet()!.querySelector("h2")!.textContent).toBe("Nov 2026");
+    expect(monthDay("23 Nov").getAttribute("aria-current")).toBe("date");
+    expect(monthDay("18 Nov").getAttribute("aria-pressed")).toBe("true");
+    expect(monthDay("23 Nov").disabled).toBe(false);
+    expect(monthDay("24 Nov").disabled).toBe(true);
+    await tap(monthDay("24 Nov"));
+    expect(dayButton().textContent).toBe("Wed 18.11.");
+    await tap(byLabel("Previous month"));
+    expect(sheet()!.querySelector("h2")!.textContent).toBe("Oct 2026");
+    expect(monthDay("31 Oct").disabled).toBe(false);
+    await tap(byLabel("Next month"));
+    await tap([...sheet()!.querySelectorAll("button")].find((b) => b.textContent === "Today")!);
+    await settleHistory();
+    expect(sheet()).toBeNull();
+    expect(dayButton().textContent).toBe("Today");
+  });
+
+  it("returns to today when the app comes back to the foreground", async () => {
+    await render();
+    await pickDay("18 Nov");
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(dayButton().textContent).toBe("Today");
+  });
+
+  it("keeps the inline form and its text on a scroll", async () => {
+    await render();
+    await tap(byLabel("Edit Run"));
+    const input = () => container.querySelector<HTMLInputElement>(".routine-form input:not([type])")!;
+    type(input(), "Run fa");
+    act(() => {
+      container.querySelector(".routine-cluster")!.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 80 }));
+      window.dispatchEvent(new Event("scroll"));
+    });
+    await settle();
+    expect(input().value).toBe("Run fa");
+  });
 });

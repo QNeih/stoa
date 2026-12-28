@@ -1,15 +1,26 @@
-import { useLayoutEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { Header } from "../components/Header";
-import { OutcomeIcon } from "../components/Icons";
+import { CheckIcon, ForkIcon, LoopIcon, NextIcon, OutcomeIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
-import { goalStyle, shortDate } from "../format";
-import { delay, diagramModel, type DiagramNode } from "../goalDiagram";
+import { calendarPage, goalStyle, shortDate } from "../format";
+import { delay, diagramModel, isOpen, type DiagramNode } from "../goalDiagram";
 import { repeatProgress, withReachedMilestones } from "../goalModel";
 import { useStoa } from "../state";
 import { localDate } from "../time";
 import type { Milestone, Step } from "../types";
 
-const STATE: Record<Step["kind"], string> = { done: "Done", current: "Open", repeat: "Repeat", next: "Next", decision: "Decision", fog: "Fog" };
+type StepLook = Step["kind"];
+
+const STATE: Record<StepLook, string> = { done: "Done", current: "Open", repeat: "Repeat", next: "Next", decision: "Decision", fog: "Fog" };
+const DOT_ICON_PX = 14;
+const DOT_ICON: Record<StepLook, ReactNode> = {
+  done: <CheckIcon size={DOT_ICON_PX} />,
+  next: <NextIcon size={DOT_ICON_PX} />,
+  repeat: <LoopIcon size={DOT_ICON_PX} />,
+  decision: <ForkIcon size={DOT_ICON_PX} />,
+  current: null,
+  fog: null,
+};
 export const PEEK_PX = 36;
 
 export function GoalDiagram({ goalId }: { goalId: string }) {
@@ -78,21 +89,60 @@ function MilestoneHead({ milestone }: { milestone: Milestone }) {
   );
 }
 
-function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: () => void }) {
-  const { step, count, target, when } = node;
-  const tally = target ? `${count} / ${target}` : String(count);
-  const counter = step.kind === "repeat" ? (when ? `${tally} · ${when}` : tally) : step.kind === "done" ? step.done : when;
+function StepDot({ look }: { look: StepLook }) {
   return (
-    <li>
-      <button className={now ? `node ${step.kind} now` : `node ${step.kind}`} onClick={onOpen} aria-current={now ? "step" : undefined}>
-        <span className="node-label">{step.label}</span>
-        <span className="node-state">{now ? "Now" : STATE[step.kind]}</span>
-        {counter && <span className="node-count">{counter}</span>}
-        {step.kind === "repeat" && target ? (
-          <span className="bar" role="presentation">
-            <span style={{ width: `${Math.min(100, (count / target) * 100)}%` }} />
+    <span className="step-dot" aria-hidden="true">
+      {DOT_ICON[look]}
+    </span>
+  );
+}
+
+function CalendarPage({ date }: { date: string }) {
+  const page = calendarPage(date);
+  return page ? (
+    <span className="calendar-page">
+      <span className="calendar-month">{page.month}</span>
+      <span className="calendar-day">{page.day}</span>
+    </span>
+  ) : null;
+}
+
+function secondLine({ step, count, target, when }: DiagramNode, look: StepLook): string {
+  if (look === "done") return shortDate(step.done);
+  if (look !== "repeat") return when;
+  const tally = target ? `${count} / ${target}` : String(count);
+  return when ? `${tally} · ${when}` : tally;
+}
+
+function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: () => void }) {
+  const { step, count, target, timeLeft } = node;
+  const look = isOpen(step) ? step.kind : "done";
+  const line = secondLine(node, look);
+  const dated = look !== "done" && step.date;
+  const name = [step.label, now && "Now", STATE[look], line, dated && shortDate(step.date)].filter(Boolean).join(", ");
+  return (
+    <li className={["step", look, now && "now"].filter(Boolean).join(" ")}>
+      <StepDot look={look} />
+      <button className={now ? `node ${look} now` : `node ${look}`} onClick={onOpen} aria-label={name} aria-current={now ? "step" : undefined}>
+        <span className="node-text">
+          <span className="node-label">{step.label}</span>
+          {line && (
+            <span className="node-line">
+              <span className="node-count">{line}</span>
+              {look === "repeat" && target ? (
+                <span className="bar">
+                  <span style={{ width: `${Math.min(100, (count / target) * 100)}%` }} />
+                </span>
+              ) : null}
+            </span>
+          )}
+        </span>
+        {dated && <CalendarPage date={step.date} />}
+        {timeLeft !== null && (
+          <span className="time-bar">
+            <span style={{ width: `${timeLeft * 100}%` }} />
           </span>
-        ) : null}
+        )}
       </button>
     </li>
   );

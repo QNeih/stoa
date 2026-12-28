@@ -117,6 +117,19 @@ describe("App shell", () => {
     expect(container.querySelector(".node.now")!.textContent).toContain("Call recruiter");
   });
 
+  it("returns the Routines day to today after a tab change", async () => {
+    await open("#/routines");
+    const dayButton = () => container.querySelector<HTMLButtonElement>(".day-button")!;
+    await act(async () => dayButton().click());
+    await act(async () => container.querySelector<HTMLButtonElement>("[aria-label='Previous month']")!.click());
+    await act(async () => container.querySelector<HTMLButtonElement>(".month-day")!.click());
+    await act(() => new Promise<void>((r) => setTimeout(r, 20)));
+    expect(dayButton().textContent).not.toBe("Today");
+    await open("#/goals");
+    await open("#/routines");
+    expect(dayButton().textContent).toBe("Today");
+  });
+
   it("lists area colours, parked goals and archived areas and goals with Restore in Settings", async () => {
     await open("#/settings");
     const colors = [...container.querySelectorAll(".area-color")].map((b) => b.textContent);
