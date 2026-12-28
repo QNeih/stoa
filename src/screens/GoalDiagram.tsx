@@ -9,11 +9,9 @@ import { useStoa } from "../state";
 import { localDate } from "../time";
 import type { Milestone, Step } from "../types";
 
-type StepLook = Step["kind"];
-
-const STATE: Record<StepLook, string> = { done: "Done", current: "Open", repeat: "Repeat", next: "Next", decision: "Decision", fog: "Fog" };
+const STATE: Record<Step["kind"], string> = { done: "Done", current: "Open", repeat: "Repeat", next: "Next", decision: "Decision", fog: "Fog" };
 const DOT_ICON_PX = 14;
-const DOT_ICON: Record<StepLook, ReactNode> = {
+const DOT_ICON: Record<Step["kind"], ReactNode> = {
   done: <CheckIcon size={DOT_ICON_PX} />,
   next: <NextIcon size={DOT_ICON_PX} />,
   repeat: <LoopIcon size={DOT_ICON_PX} />,
@@ -89,7 +87,9 @@ function MilestoneHead({ milestone }: { milestone: Milestone }) {
   );
 }
 
-function StepDot({ look }: { look: StepLook }) {
+const lookOf = (step: Step): Step["kind"] => (isOpen(step) ? step.kind : "done");
+
+function StepDot({ look }: { look: Step["kind"] }) {
   return (
     <span className="step-dot" aria-hidden="true">
       {DOT_ICON[look]}
@@ -107,7 +107,7 @@ function CalendarPage({ date }: { date: string }) {
   ) : null;
 }
 
-function secondLine({ step, count, target, when }: DiagramNode, look: StepLook): string {
+function secondLine({ step, count, target, when }: DiagramNode, look: Step["kind"]): string {
   if (look === "done") return shortDate(step.done);
   if (look !== "repeat") return when;
   const tally = target ? `${count} / ${target}` : String(count);
@@ -116,7 +116,7 @@ function secondLine({ step, count, target, when }: DiagramNode, look: StepLook):
 
 function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: () => void }) {
   const { step, count, target, timeLeft } = node;
-  const look = isOpen(step) ? step.kind : "done";
+  const look = lookOf(step);
   const line = secondLine(node, look);
   const dated = look !== "done" && step.date;
   const name = [step.label, now && "Now", STATE[look], line, dated && shortDate(step.date)].filter(Boolean).join(", ");
@@ -150,13 +150,14 @@ function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: 
 
 function StepSheet({ step, milestone, onClose }: { step: Step; milestone: Milestone | null; onClose: () => void }) {
   const { config, checks } = useStoa();
+  const look = lookOf(step);
   const items = step.kind === "repeat" ? repeatProgress(step, config.results, checks, config.stepItems).items : [];
   return (
     <Sheet label={step.label} onClose={onClose}>
       <h2>{step.label}</h2>
-      {step.kind === "decision" && milestone?.gate && <p>{milestone.gate}</p>}
-      {step.kind === "done" && step.done && <p className="muted">Done {step.done}</p>}
-      {step.date && !step.done && <p className="muted">{step.date}</p>}
+      {look === "decision" && milestone?.gate && <p>{milestone.gate}</p>}
+      {look === "done" && step.done && <p className="muted">Done {step.done}</p>}
+      {step.date && look !== "done" && <p className="muted">{step.date}</p>}
       {step.detail && <p>{step.detail}</p>}
       {step.branches.length > 0 && (
         <ul className="branches">

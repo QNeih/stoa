@@ -3,6 +3,7 @@ import { Header } from "../components/Header";
 import { ArchiveIcon, CalendarIcon, CheckIcon, ClockIcon, FlameIcon, LoopIcon, OpenIcon, PenIcon } from "../components/Icons";
 import { MonthSheet } from "../components/MonthSheet";
 import { activeGoals, goalStyle, weekdayDate } from "../format";
+import { isRequestingToken } from "../googleAuth";
 import { routineDue, standingChecksOn } from "../results";
 import { routineStats, type RoutineStats, type Trend } from "../routines";
 import { useStoa, type RoutineEdit } from "../state";
@@ -66,8 +67,10 @@ function Sparkline({ values }: { values: number[] }) {
 function useDayUntilReturn(): [string | null, (day: string | null) => void] {
   const [day, setDay] = useState<string | null>(null);
   useEffect(() => {
+    let hiddenBySignIn = false;
     const onVisibility = () => {
-      if (document.visibilityState === "visible") setDay(null);
+      if (document.visibilityState === "hidden") hiddenBySignIn = isRequestingToken();
+      else if (!hiddenBySignIn) setDay(null);
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
@@ -88,8 +91,7 @@ function DayButton({ pastDay, onOpen }: { pastDay: string | null; onOpen: () => 
 /**
  * Every active routine, in two clusters, Open (due) and Done (checked within its interval), each grouped by area in rank order: a checkbox that checks and undoes in one tap, its streak, the
  * on-time share over 90 days with a trend arrow, the real rhythm against the aim and a sparkline of
- * intervals. The header's calendar button shows the list as it stood on a past day, to correct its checks;
- * the stats stay as of today. Routines are added, edited and archived here.
+ * intervals. Routines are added, edited and archived here.
  */
 export function RoutinesScreen() {
   const { config, checks, checkResult, uncheckResult, addRoutine, updateRoutine, setRoutineArchived } = useStoa();

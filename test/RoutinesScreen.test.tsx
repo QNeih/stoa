@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Store } from "../src/db";
+import * as googleAuth from "../src/googleAuth";
 import { RoutinesScreen } from "../src/screens/Routines";
 import { StoaProvider, loadData, type StoaData } from "../src/state";
 import type { Config, ResultCheck, StoredCheck } from "../src/types";
@@ -254,6 +255,24 @@ describe("Routines", () => {
     await pickDay("18 Nov");
     act(() => void document.dispatchEvent(new Event("visibilitychange")));
     expect(dayButton().textContent).toBe("Today");
+  });
+
+  it("keeps the picked day when Google's sign-in popup hid the app", async () => {
+    await render();
+    await pickDay("18 Nov");
+    const turn = (state: "hidden" | "visible") => {
+      vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+      act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    };
+    const requesting = vi.spyOn(googleAuth, "isRequestingToken").mockReturnValue(true);
+    turn("hidden");
+    requesting.mockReturnValue(false);
+    turn("visible");
+    expect(dayButton().textContent).toBe("Wed 18.11.");
+    turn("hidden");
+    turn("visible");
+    expect(dayButton().textContent).toBe("Today");
+    vi.restoreAllMocks();
   });
 
   it("keeps the inline form and its text on a scroll", async () => {

@@ -43,6 +43,7 @@ const config: Config = {
     step({ id: "s6", order: 6, label: "Ask around" }),
     step({ id: "s7", order: 7, label: "Far away", date: "2027-03-01" }),
     step({ id: "s8", order: 8, label: "Passed", date: "2026-12-10" }),
+    step({ id: "s9", order: 9, kind: "decision", label: "Chose city", done: "2026-12-05" }),
   ],
   stepItems: [
     { id: "i1", step: "s2", day: "2026-12-02", label: "Acme", outcome: "Waiting" },
@@ -103,7 +104,7 @@ describe("Goal diagram", () => {
     expect(container.querySelector(".next-card")).toBeNull();
     expect(container.querySelector(".upcoming")).toBeNull();
     expect(container.querySelector("svg.time-chart")).toBeNull();
-    expect(container.querySelectorAll(".node")).toHaveLength(8);
+    expect(container.querySelectorAll(".node")).toHaveLength(9);
     expect(node("Apply")!.textContent).toContain("2 / 24");
     expect(node("Apply")!.querySelector(".bar")).not.toBeNull();
     expect(node("Write CV")!.textContent).not.toContain("Rewrote");
@@ -234,6 +235,13 @@ describe("Goal diagram", () => {
     expect(sheet()).toBeNull();
     expect(history.state).toEqual(before);
     back.mockRestore();
+  });
+
+  it("shows a step with a done date as Done on its card and in its sheet, whatever its kind", async () => {
+    expect(node("Chose city")!.getAttribute("aria-label")).toBe("Chose city, Done, 5 Dec");
+    await click(node("Chose city"));
+    expect(sheet()!.textContent).toContain("Done 2026-12-05");
+    expect(sheet()!.textContent).not.toContain("Interview or not?");
   });
 
   it("keeps the sheet open on a scroll inside it", async () => {
