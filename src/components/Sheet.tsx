@@ -6,6 +6,10 @@ const SHEET_STATE = "stoaSheet";
 
 const ownsHistoryEntry = () => (history.state as Record<string, unknown> | null)?.[SHEET_STATE] === true;
 
+export function dropLeftoverSheetEntry(): void {
+  if (ownsHistoryEntry()) history.back();
+}
+
 function pushSheetEntry(): void {
   if (ownsHistoryEntry()) return;
   history.scrollRestoration = "manual";
