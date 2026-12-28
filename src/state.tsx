@@ -7,7 +7,7 @@ import { fetchBuilds, movedOrder, type BuildsSnapshot } from "./github";
 import { ApiError, SheetsApi, newUid } from "./sheets";
 import { standingChecksOn } from "./results";
 import { restore, rollUp } from "./sync";
-import { isoLocal, localDate } from "./time";
+import { isoLocal, localDate, msUntilTomorrow } from "./time";
 import type { Config, StoredCheck } from "./types";
 
 const TOAST_MS = 4000;
@@ -297,6 +297,18 @@ export function useStoaState(store: Store, initial: StoaData) {
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+
+  useEffect(() => {
+    let timeout: ReturnType<typeof setTimeout>;
+    const refreshAtMidnight = () => {
+      timeout = setTimeout(() => {
+        refresh();
+        refreshAtMidnight();
+      }, msUntilTomorrow(new Date()));
+    };
+    refreshAtMidnight();
+    return () => clearTimeout(timeout);
   }, []);
 
   useEffect(() => {

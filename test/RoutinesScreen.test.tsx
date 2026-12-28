@@ -250,6 +250,15 @@ describe("Routines", () => {
     expect(dayButton().textContent).toBe("Today");
   });
 
+  it("moves on to the new day at midnight while the app stays open", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date("2026-11-16T23:59:00+01:00"));
+    await render();
+    expect(byLabel("Undo Run")).not.toBeNull();
+    act(() => void vi.advanceTimersByTime(61_000));
+    expect(byLabel("Check Run")).not.toBeNull();
+  });
+
   it("returns to today when the app comes back to the foreground", async () => {
     await render();
     await pickDay("18 Nov");
