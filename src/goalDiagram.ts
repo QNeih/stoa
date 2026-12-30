@@ -40,8 +40,13 @@ export interface DiagramModel {
 
 export const isOpen = (s: Step) => !s.done && s.kind !== "done";
 
+function doneFirst(a: Step, b: Step): number {
+  if (isOpen(a) !== isOpen(b)) return isOpen(a) ? 1 : -1;
+  return (isOpen(a) ? 0 : a.done.localeCompare(b.done)) || a.order - b.order;
+}
+
 export function diagramModel(config: Config, checks: ResultCheck[], subGoal: string, today: string): DiagramModel {
-  const steps = config.steps.filter((s) => s.subGoal === subGoal).sort((a, b) => a.order - b.order);
+  const steps = config.steps.filter((s) => s.subGoal === subGoal).sort(doneFirst);
   const nodes = steps.map<DiagramNode>((step) => {
     const progress = step.kind === "repeat" ? repeatProgress(step, config.results, checks, config.stepItems) : null;
     return {

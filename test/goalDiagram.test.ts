@@ -38,6 +38,52 @@ describe("diagramModel", () => {
     expect(m.now?.step.id).toBe("a");
   });
 
+  const ids = (steps: Step[]) => diagramModel(config(steps), [], "job", "2026-12-15").groups.map((g) => g.steps.map((n) => n.step.id));
+
+  it("puts a milestone's done steps before its open ones, oldest done date first, whatever their order numbers", () => {
+    expect(
+      ids([
+        step({ id: "fog", order: 1, kind: "fog", milestone: "m1" }),
+        step({ id: "open", order: 2, kind: "next", milestone: "m1" }),
+        step({ id: "newer", order: 3, kind: "next", done: "2026-12-10", milestone: "m1" }),
+        step({ id: "tie2", order: 6, kind: "done", done: "2026-12-05", milestone: "m1" }),
+        step({ id: "tie1", order: 5, kind: "done", done: "2026-12-05", milestone: "m1" }),
+        step({ id: "older", order: 9, kind: "done", done: "2026-12-01", milestone: "m1" }),
+        step({ id: "undated", order: 10, kind: "done", milestone: "m1" }),
+      ]),
+    ).toEqual([["undated", "older", "tie1", "tie2", "newer", "fog", "open"]]);
+  });
+
+  it("keeps open steps in the sheet's order, also when a later one has an earlier date", () => {
+    expect(
+      ids([
+        step({ id: "third", order: 3, kind: "decision", milestone: "m1", date: "2026-12-16" }),
+        step({ id: "first", order: 1, kind: "fog", milestone: "m1", date: "2026-12-30" }),
+        step({ id: "second", order: 2, kind: "next", milestone: "m1", date: "2026-12-20" }),
+      ]),
+    ).toEqual([["first", "second", "third"]]);
+  });
+
+  it("keeps a done step in its own milestone, also when an earlier milestone is still open", () => {
+    expect(
+      ids([
+        step({ id: "open1", order: 1, kind: "next", milestone: "m1" }),
+        step({ id: "open2", order: 2, kind: "next", milestone: "m2" }),
+        step({ id: "done2", order: 3, kind: "done", done: "2026-12-01", milestone: "m2" }),
+      ]),
+    ).toEqual([["open1"], ["done2", "open2"]]);
+  });
+
+  it("keeps the first open step in the sheet's order as Now when done steps move above it", () => {
+    const mixed = [
+      step({ id: "fog", order: 1, kind: "fog", milestone: "m1" }),
+      step({ id: "now", order: 2, kind: "next", milestone: "m1", date: "2026-12-30" }),
+      step({ id: "after", order: 3, kind: "current", milestone: "m1", date: "2026-12-16" }),
+      step({ id: "done", order: 4, kind: "done", done: "2026-12-01", milestone: "m1" }),
+    ];
+    expect(diagramModel(config(mixed), [], "job", "2026-12-15").now?.step.id).toBe("now");
+  });
+
   it("takes Now in path order, so a step of an earlier milestone comes first whatever its order number", () => {
     const m = diagramModel(config([step({ id: "late", order: 1, kind: "next", milestone: "m2" }), step({ id: "early", order: 9, kind: "repeat", milestone: "m1" })]), [], "job", "2026-12-15");
     expect(m.now?.step.id).toBe("early");
