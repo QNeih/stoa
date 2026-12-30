@@ -103,6 +103,10 @@ export interface Step {
   branches: string[];
   /** Planned date (YYYY-MM-DD) of the step, shown as a countdown while in the future; "" without one. */
   date: string;
+  /** Whether an assistant can prepare the step: `can take`, `working`, `prepared`, `stuck`, `rated`, `mine`; "" when it can't. */
+  agent: string;
+  /** Link to the prepared result, or the assistant's question with the link to answer it. */
+  agentNote: string;
 }
 
 /** An item of a repeat step (an application with its outcome). */

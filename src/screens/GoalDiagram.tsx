@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { AGENT_LABEL, agentLook, agentQuestion, agentResult, type AgentLook } from "../agent";
 import { Header } from "../components/Header";
-import { CheckIcon, ForkIcon, LoopIcon, NextIcon, OutcomeIcon } from "../components/Icons";
+import { CheckIcon, ForkIcon, HandIcon, LoopIcon, NextIcon, OutcomeIcon, QuestionIcon, ResultIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
 import { calendarPage, goalStyle, shortDate } from "../format";
 import { delay, diagramModel, isOpen, type DiagramNode } from "../goalDiagram";
@@ -19,6 +20,7 @@ const DOT_ICON: Record<Step["kind"], ReactNode> = {
   current: null,
   fog: null,
 };
+const AGENT_ICON: Record<AgentLook, ReactNode> = { "can take": <HandIcon />, prepared: <ResultIcon />, stuck: <QuestionIcon /> };
 export const PEEK_PX = 36;
 
 export function GoalDiagram({ goalId }: { goalId: string }) {
@@ -119,7 +121,8 @@ function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: 
   const look = lookOf(step);
   const line = secondLine(node, look);
   const dated = look !== "done" && step.date;
-  const name = [step.label, now && "Now", STATE[look], line, dated && shortDate(step.date)].filter(Boolean).join(", ");
+  const agent = agentLook(step);
+  const name = [step.label, now && "Now", STATE[look], line, dated && shortDate(step.date), agent && AGENT_LABEL[agent]].filter(Boolean).join(", ");
   return (
     <li className={["step", look, now && "now"].filter(Boolean).join(" ")}>
       <StepDot look={look} />
@@ -137,6 +140,11 @@ function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: 
             </span>
           )}
         </span>
+        {agent && (
+          <span className={agent === "can take" ? "agent" : "agent waiting"} aria-hidden="true">
+            {AGENT_ICON[agent]}
+          </span>
+        )}
         {dated && <CalendarPage date={step.date} />}
         {timeLeft !== null && (
           <span className="time-bar">
@@ -152,9 +160,22 @@ function StepSheet({ step, milestone, onClose }: { step: Step; milestone: Milest
   const { config, checks } = useStoa();
   const look = lookOf(step);
   const items = step.kind === "repeat" ? repeatProgress(step, config.results, checks, config.stepItems).items : [];
+  const result = agentResult(step);
+  const question = agentQuestion(step);
   return (
     <Sheet label={step.label} onClose={onClose}>
       <h2>{step.label}</h2>
+      {result && (
+        <a className="agent-link" href={result} target="_blank" rel="noopener noreferrer">
+          <ResultIcon /> Open result
+        </a>
+      )}
+      {question?.text && <p>{question.text}</p>}
+      {question?.link && (
+        <a className="agent-link" href={question.link} target="_blank" rel="noopener noreferrer">
+          <QuestionIcon /> Answer
+        </a>
+      )}
       {look === "decision" && milestone?.gate && <p>{milestone.gate}</p>}
       {look === "done" && step.done && <p className="muted">Done {step.done}</p>}
       {step.date && look !== "done" && <p className="muted">{step.date}</p>}

@@ -24,7 +24,7 @@ class FakeStore {
 }
 
 const step = (o: Partial<Step>): Step => ({
-  id: "s", subGoal: "job", milestone: "m1", order: 1, kind: "current", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", ...o,
+  id: "s", subGoal: "job", milestone: "m1", order: 1, kind: "current", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", ...o,
 });
 
 const config: Config = {
@@ -40,8 +40,8 @@ const config: Config = {
     step({ id: "s3", order: 3, kind: "next", label: "Call recruiter", detail: "Ask about the Zurich role", date: "2026-12-21" }),
     step({ id: "s4", order: 4, kind: "decision", label: "Take offer", detail: "An offer arrives", branches: ["Accept", "Negotiate"] }),
     step({ id: "s5", order: 5, kind: "fog", label: "Onboarding", branches: ["Remote start"] }),
-    step({ id: "s6", order: 6, label: "Ask around" }),
-    step({ id: "s7", order: 7, label: "Far away", date: "2027-03-01" }),
+    step({ id: "s6", order: 6, label: "Ask around", agent: "prepared", agentNote: "https://claude.ai/artifact/abc" }),
+    step({ id: "s7", order: 7, label: "Far away", date: "2027-03-01", agent: "stuck", agentNote: "Which city? https://claude.ai/code/s1" }),
     step({ id: "s8", order: 8, label: "Passed", date: "2026-12-10" }),
     step({ id: "s9", order: 9, kind: "decision", label: "Chose city", done: "2026-12-05" }),
   ],
@@ -122,6 +122,21 @@ describe("Goal diagram", () => {
   it("shows a milestone's planned date, and the later forecast after an arrow in red", () => {
     const date = container.querySelector(".milestone .late")!;
     expect(date.textContent).toBe("1 Jan → 15 Jan");
+  });
+
+  it("marks a prepared step on its card and opens the result from its sheet in a new tab", async () => {
+    expect(node("Ask around")!.getAttribute("aria-label")).toContain("Result ready");
+    expect(container.querySelectorAll(".agent")).toHaveLength(2);
+    await click(node("Ask around"));
+    const link = sheet()!.querySelector<HTMLAnchorElement>("a.agent-link")!;
+    expect(link.textContent).toContain("Open result");
+    expect([link.href, link.target, link.rel]).toEqual(["https://claude.ai/artifact/abc", "_blank", "noopener noreferrer"]);
+  });
+
+  it("shows a stuck step's question with a link to answer it", async () => {
+    await click(node("Far away"));
+    expect(sheet()!.textContent).toContain("Which city?");
+    expect(sheet()!.querySelector<HTMLAnchorElement>("a.agent-link")!.href).toBe("https://claude.ai/code/s1");
   });
 
   it("opens each repeat item with its date and outcome from a tap on the repeat node", async () => {

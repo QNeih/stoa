@@ -532,7 +532,7 @@ describe("goal model tabs", () => {
     g.tabs.set("results", [["id", "sub_goal", "name", "type", "archived", "every_days", "target", "due"], ["r1", "gym", "Trained", "routine", false, 7, "", ""]]);
     await g.api.open();
     expect(g.tabs.get("milestones")![0]).toEqual([...TABS.milestones]);
-    expect(g.tabs.get("steps")![0]).toEqual(["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date"]);
+    expect(g.tabs.get("steps")![0]).toEqual(["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date", "agent", "agent_note"]);
     expect(g.tabs.get("step_items")![0]).toEqual(["id", "step", "day", "label", "outcome"]);
     expect(g.tabs.get("sub_goals")![0]).toEqual(["id", "goal", "name", "archived", "created", "rank", "status"]);
     expect(g.tabs.get("results")![0].slice(-1)).toEqual(["goal"]);
@@ -547,7 +547,7 @@ describe("goal model tabs", () => {
       steps: [
         ["s1", "job", "m1", 1, "done", "CV", "Rewrote it", "2026-11-05", "", "", "", ""],
         ["s2", "job", "m1", 2, "repeat", "Apply", "", "", 24, "apps", "", ""],
-        ["s3", "job", "m1", 3, "decision", "Offer?", "", "", "", "", "Accept\nNegotiate", "2027-02-01"],
+        ["s3", "job", "m1", 3, "decision", "Offer?", "", "", "", "", "Accept\nNegotiate", "2027-02-01", "prepared", "https://claude.ai/artifact/a"],
         ["s4", "job", "", 4, "weird", "Odd", "", "", "", "", "", ""],
       ],
       step_items: [["i1", "s2", "2026-12-01", "Acme", "Waiting"]],
@@ -563,6 +563,7 @@ describe("goal model tabs", () => {
       ["s3", "decision", 3, null, "", ["Accept", "Negotiate"], "2027-02-01", ""],
       ["s4", "fog", 4, null, "", [], "", ""],
     ]);
+    expect(c.steps.map((s) => [s.agent, s.agentNote])).toEqual([["", ""], ["", ""], ["prepared", "https://claude.ai/artifact/a"], ["", ""]]);
     expect(c.stepItems).toEqual([{ id: "i1", step: "s2", day: "2026-12-01", label: "Acme", outcome: "Waiting" }]);
   });
 

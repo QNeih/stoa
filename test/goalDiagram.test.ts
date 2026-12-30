@@ -3,7 +3,7 @@ import { countdown, daysLeft, diagramModel, delayText, nowText, timeBarShare } f
 import type { Config, Step } from "../src/types";
 
 const step = (o: Partial<Step>): Step => ({
-  id: "s", subGoal: "job", milestone: "", order: 1, kind: "current", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", ...o,
+  id: "s", subGoal: "job", milestone: "", order: 1, kind: "current", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", ...o,
 });
 const config = (steps: Step[]): Config => ({
   goals: [], subGoals: [], results: [], stepItems: [], steps,

@@ -27,7 +27,7 @@ class FakeStore {
 const goal = (id: string, area: string, name: string, rank: number, extra: Partial<SubGoal> = {}): SubGoal =>
   ({ id, goal: area, name, archived: false, created: "", rank, status: "active", ...extra });
 const milestone = (o: Partial<Milestone>): Milestone => ({ id: "m", subGoal: "", name: "M", planned: "", forecast: "", done: "", gate: "", result: "", ...o });
-const step = (o: Partial<Step>): Step => ({ id: "s", subGoal: "", milestone: "", order: 1, kind: "next", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", ...o });
+const step = (o: Partial<Step>): Step => ({ id: "s", subGoal: "", milestone: "", order: 1, kind: "next", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", ...o });
 
 const config: Config = {
   goals: [

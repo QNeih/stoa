@@ -20,7 +20,7 @@ export const TABS = {
   results: ["id", "sub_goal", "name", "type", "archived", "every_days", "target", "due", "goal"],
   result_checks: ["id", "result", "day", "checked_at", "note", "removed_at"],
   milestones: ["id", "sub_goal", "name", "planned", "forecast", "done", "gate", "result"],
-  steps: ["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date"],
+  steps: ["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date", "agent", "agent_note"],
   step_items: ["id", "step", "day", "label", "outcome"],
 } as const;
 
@@ -405,6 +405,8 @@ export function stepsFromRows(rows: Row[]): Step[] {
       result: (r.result ?? "").trim(),
       branches: (r.branches ?? "").split(/\r?\n/).map((b) => b.trim()).filter(Boolean),
       date: isoDay(r.date),
+      agent: (r.agent ?? "").trim(),
+      agentNote: (r.agent_note ?? "").trim(),
     }));
 }
 
