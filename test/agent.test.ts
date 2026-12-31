@@ -19,6 +19,10 @@ describe("what an assistant did with a step", () => {
     expect(agentResult(step({ agent: "working", agentNote: "https://claude.ai/code/x" }))).toBe("");
   });
 
+  it("leaves the full stop after a result's address out of the link", () => {
+    expect(agentResult(step({ agent: "prepared", agentNote: "Draft is here: https://example.com/result." }))).toBe("https://example.com/result");
+  });
+
   it("splits a stuck step's note into the question and the link to answer it", () => {
     expect(agentQuestion(step({ agent: "stuck", agentNote: "Which account? https://claude.ai/code/x" }))).toEqual({ text: "Which account?", link: "https://claude.ai/code/x" });
     expect(agentQuestion(step({ agent: "prepared", agentNote: "x" }))).toBeNull();

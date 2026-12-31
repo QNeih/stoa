@@ -61,4 +61,31 @@ describe("splitting a step's text into links and words", () => {
   it("shows no address when it is the label itself", () => {
     expect(splitLinks(`See [${A}](${A}) now`)).toEqual({ text: "See now", links: [button("Open page · example.com", A)] });
   });
+
+  it("keeps emphasis, quotes, an ellipsis and a comma before the next address out of the link", () => {
+    for (const text of [`**${A}**`, `\`${A}\``, `“${A}”`, `See ${A}… more`]) expect(splitLinks(text).links.map((l) => l.href)).toEqual([A]);
+    expect(splitLinks(`${A},${B}`).links.map((l) => l.href)).toEqual([A, B]);
+    expect(splitLinks("https://example.com/?q=[1]").links[0].href).toBe("https://example.com/?q=[1]");
+  });
+
+  it("starts with the words when the text began with a link", () => {
+    expect(splitLinks(`${A}: read it`).text).toBe("read it");
+    expect(splitLinks(`${A}\n\nThen write it.`).text).toBe("Then write it.");
+  });
+
+  it("keeps a symbol beside a link, and the words of a label that also holds an address", () => {
+    expect(splitLinks(`Done\n${A} ✅`).text).toBe("Done\n✅");
+    expect(splitLinks(`[docs https://example.org](${A})`)).toEqual({ text: "docs", links: [button("docs", A)] });
+  });
+
+  it("takes an address with and without the closing slash as one page", () => {
+    expect(splitLinks("https://example.com/ and https://example.com").links).toHaveLength(1);
+  });
+
+  it("splits a text with thousands of spaces at once", () => {
+    const text = `a${" ".repeat(5000)}b`;
+    const start = performance.now();
+    expect(splitLinks(text).text).toBe(text);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
 });
