@@ -93,7 +93,7 @@ nav.tabs a.active { color: var(--text); font-weight: 700; box-shadow: inset 0 3p
 
 .sheet-backdrop { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; background: rgb(0 0 0 / 0.45); }
 .sheet {
-  width: 100%; max-width: 640px; max-height: 80dvh; overflow: auto; overscroll-behavior: contain; margin: 0 auto;
+  width: 100%; max-width: 640px; max-height: 80dvh; overflow: hidden auto; overflow-wrap: anywhere; overscroll-behavior: contain; margin: 0 auto;
   padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--card);
   transition: transform 0.2s ease-out;
 }
@@ -198,7 +198,10 @@ button.add-routine { width: 100%; margin: 10px 0; font-weight: 600; }
 .time-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--line); }
 .agent { flex: none; display: flex; color: var(--muted); }
 .agent.waiting { color: var(--text); }
-.agent-link { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 8px 0; border-radius: 12px; background: var(--goal); color: #1f2933; font-weight: 600; text-decoration: none; }
+.agent-link { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 8px 0; padding: 0 12px; border-radius: 12px; background: var(--goal); color: #1f2933; font-weight: 600; text-decoration: none; }
+.agent-link svg { flex: none; }
+.agent-link span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-text { white-space: pre-line; }
 .branches { margin: 8px 0; padding-left: 20px; }
 .late { color: var(--danger); font-weight: 600; }
 

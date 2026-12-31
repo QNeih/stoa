@@ -44,6 +44,9 @@ const config: Config = {
     step({ id: "s7", order: 7, label: "Far away", date: "2027-03-01", agent: "stuck", agentNote: "Which city? https://claude.ai/code/s1" }),
     step({ id: "s8", order: 8, label: "Passed", date: "2026-12-10" }),
     step({ id: "s9", order: 9, kind: "decision", label: "Chose city", done: "2026-12-05" }),
+    step({ id: "s10", order: 10, label: "Read page", detail: "Page written: https://www.example.com/page. Left: check it." }),
+    step({ id: "s11", order: 11, label: "Rate draft", agent: "prepared", agentNote: "https://claude.ai/artifact/r", detail: "Compare with the [Tech overview](https://example.com/tech)" }),
+    step({ id: "s12", order: 12, kind: "done", label: "Sent draft", done: "2026-12-06", agent: "rated", agentNote: "https://claude.ai/artifact/r", detail: "https://claude.ai/artifact/r" }),
   ],
   stepItems: [
     { id: "i1", step: "s2", day: "2026-12-02", label: "Acme", outcome: "Waiting" },
@@ -104,7 +107,7 @@ describe("Goal diagram", () => {
     expect(container.querySelector(".next-card")).toBeNull();
     expect(container.querySelector(".upcoming")).toBeNull();
     expect(container.querySelector("svg.time-chart")).toBeNull();
-    expect(container.querySelectorAll(".node")).toHaveLength(9);
+    expect(container.querySelectorAll(".node")).toHaveLength(12);
     expect(node("Apply")!.textContent).toContain("2 / 24");
     expect(node("Apply")!.querySelector(".bar")).not.toBeNull();
     expect(node("Write CV")!.textContent).not.toContain("Rewrote");
@@ -126,7 +129,7 @@ describe("Goal diagram", () => {
 
   it("marks a prepared step on its card and opens the result from its sheet in a new tab", async () => {
     expect(node("Ask around")!.getAttribute("aria-label")).toContain("Result ready");
-    expect(container.querySelectorAll(".agent")).toHaveLength(2);
+    expect(container.querySelectorAll(".agent")).toHaveLength(3);
     await click(node("Ask around"));
     const link = sheet()!.querySelector<HTMLAnchorElement>("a.agent-link")!;
     expect(link.textContent).toContain("Open result");
@@ -137,6 +140,26 @@ describe("Goal diagram", () => {
     await click(node("Far away"));
     expect(sheet()!.textContent).toContain("Which city?");
     expect(sheet()!.querySelector<HTMLAnchorElement>("a.agent-link")!.href).toBe("https://claude.ai/code/s1");
+  });
+
+  it("turns a link in a step's text into a button that opens a new tab, and leaves no address in the text", async () => {
+    await click(node("Read page"));
+    const link = sheet()!.querySelector<HTMLAnchorElement>("a.agent-link")!;
+    expect(link.textContent).toBe("Open page · example.com");
+    expect([link.href, link.target, link.rel]).toEqual(["https://www.example.com/page", "_blank", "noopener noreferrer"]);
+    expect(sheet()!.textContent).toContain("Page written. Left: check it.");
+    expect(sheet()!.textContent).not.toContain("https://");
+  });
+
+  it("shows Open result before the links of the text, and one button when both open the same address", async () => {
+    const buttons = () => [...sheet()!.querySelectorAll("a.agent-link")].map((a) => a.textContent);
+    await click(node("Rate draft"));
+    expect(buttons()).toEqual(["Open result", "Tech overview"]);
+    await click(container.querySelector(".sheet-backdrop"));
+    await settle();
+    await click(node("Sent draft"));
+    expect(buttons()).toEqual(["Open result"]);
+    expect(sheet()!.querySelector(".step-text")).toBeNull();
   });
 
   it("opens each repeat item with its date and outcome from a tap on the repeat node", async () => {
