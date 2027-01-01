@@ -7,6 +7,7 @@ import { calendarPage, goalStyle, shortDate } from "../format";
 import { delay, diagramModel, isOpen, type DiagramNode } from "../goalDiagram";
 import { repeatProgress, withReachedMilestones } from "../goalModel";
 import { useStoa } from "../state";
+import { splitLinks } from "../stepText";
 import { localDate } from "../time";
 import type { Milestone, Step } from "../types";
 
@@ -156,30 +157,45 @@ function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: 
   );
 }
 
+function SheetLink({ href, icon, children }: { href: string; icon: ReactNode; children: ReactNode }) {
+  return (
+    <a className="agent-link" href={href} target="_blank" rel="noopener noreferrer">
+      {icon}
+      <span>{children}</span>
+    </a>
+  );
+}
+
 function StepSheet({ step, milestone, onClose }: { step: Step; milestone: Milestone | null; onClose: () => void }) {
   const { config, checks } = useStoa();
   const look = lookOf(step);
   const items = step.kind === "repeat" ? repeatProgress(step, config.results, checks, config.stepItems).items : [];
   const result = agentResult(step);
   const question = agentQuestion(step);
+  const { text, links } = splitLinks(step.detail, [result, question?.link ?? ""]);
   return (
     <Sheet label={step.label} onClose={onClose}>
       <h2>{step.label}</h2>
       {result && (
-        <a className="agent-link" href={result} target="_blank" rel="noopener noreferrer">
-          <ResultIcon /> Open result
-        </a>
+        <SheetLink href={result} icon={<ResultIcon />}>
+          Open result
+        </SheetLink>
       )}
       {question?.text && <p>{question.text}</p>}
       {question?.link && (
-        <a className="agent-link" href={question.link} target="_blank" rel="noopener noreferrer">
-          <QuestionIcon /> Answer
-        </a>
+        <SheetLink href={question.link} icon={<QuestionIcon />}>
+          Answer
+        </SheetLink>
       )}
+      {links.map((l) => (
+        <SheetLink key={l.href} href={l.href} icon={<ResultIcon />}>
+          {l.label}
+        </SheetLink>
+      ))}
       {look === "decision" && milestone?.gate && <p>{milestone.gate}</p>}
       {look === "done" && step.done && <p className="muted">Done {step.done}</p>}
       {step.date && look !== "done" && <p className="muted">{step.date}</p>}
-      {step.detail && <p>{step.detail}</p>}
+      {text.trim() && <p className="step-text">{text}</p>}
       {step.branches.length > 0 && (
         <ul className="branches">
           {step.branches.map((b) => (

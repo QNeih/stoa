@@ -1,4 +1,5 @@
 import { isOpen } from "./goalDiagram";
+import { firstAddress } from "./stepText";
 import type { Step } from "./types";
 
 export type AgentLook = "can take" | "prepared" | "stuck";
@@ -12,10 +13,10 @@ export function agentLook(step: Step): AgentLook | null {
 }
 
 export function agentResult(step: Step): string {
-  return step.agent === "prepared" || step.agent === "rated" ? (step.agentNote.match(LINK)?.[0] ?? "") : "";
+  return step.agent === "prepared" || step.agent === "rated" ? firstAddress(step.agentNote) : "";
 }
 
 export function agentQuestion(step: Step): { text: string; link: string } | null {
   if (agentLook(step) !== "stuck") return null;
-  return { text: step.agentNote.replace(LINK, "").trim(), link: step.agentNote.match(LINK)?.[0] ?? "" };
+  return { text: step.agentNote.replace(LINK, "").trim(), link: firstAddress(step.agentNote) };
 }
