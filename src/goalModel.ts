@@ -1,6 +1,8 @@
 import { standingChecks } from "./results";
 import type { Config, Result, ResultCheck, Step, StepItem } from "./types";
 
+export const isOpen = (s: Step) => !s.done && s.kind !== "done";
+
 export interface RepeatProgress {
   count: number;
   target: number | null;

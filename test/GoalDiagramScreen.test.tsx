@@ -24,7 +24,7 @@ class FakeStore {
 }
 
 const step = (o: Partial<Step>): Step => ({
-  id: "s", subGoal: "job", milestone: "m1", order: 1, kind: "current", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", ...o,
+  id: "s", subGoal: "job", milestone: "m1", order: 1, kind: "current", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", waitingFor: "", waitingSince: "", ...o,
 });
 
 const config: Config = {
@@ -47,6 +47,8 @@ const config: Config = {
     step({ id: "s10", order: 10, label: "Read page", detail: "Page written: https://www.example.com/page. Left: check it." }),
     step({ id: "s11", order: 11, label: "Rate draft", agent: "prepared", agentNote: "https://claude.ai/artifact/r", detail: "Compare with the [Tech overview](https://example.com/tech)" }),
     step({ id: "s12", order: 12, kind: "done", label: "Sent draft", done: "2026-12-06", agent: "rated", agentNote: "https://claude.ai/artifact/r", detail: "https://claude.ai/artifact/r" }),
+    step({ id: "s13", order: 13, kind: "repeat", label: "Collect letters", target: 12, date: "2026-12-20", waitingFor: "Frank", waitingSince: "2026-11-30" }),
+    step({ id: "s14", order: 14, label: "Sign form", waitingFor: "Grace", waitingSince: "soon" }),
   ],
   stepItems: [
     { id: "i1", step: "s2", day: "2026-12-02", label: "Acme", outcome: "Waiting" },
@@ -107,7 +109,7 @@ describe("Goal diagram", () => {
     expect(container.querySelector(".next-card")).toBeNull();
     expect(container.querySelector(".upcoming")).toBeNull();
     expect(container.querySelector("svg.time-chart")).toBeNull();
-    expect(container.querySelectorAll(".node")).toHaveLength(12);
+    expect(container.querySelectorAll(".node")).toHaveLength(14);
     expect(node("Apply")!.textContent).toContain("2 / 24");
     expect(node("Apply")!.querySelector(".bar")).not.toBeNull();
     expect(node("Write CV")!.textContent).not.toContain("Rewrote");
@@ -120,6 +122,30 @@ describe("Goal diagram", () => {
     expect(now[0].textContent).toContain("Apply");
     expect(now[0].getAttribute("aria-label")).toBe("Apply, Now, Repeat, 2 / 24");
     expect(scrolled).toEqual([now[0]]);
+  });
+
+  it("keeps a waiting step in its place, with an hourglass in its dot and for whom it waits", () => {
+    const labels = [...container.querySelectorAll(".node-label")].map((n) => n.textContent);
+    expect(labels.slice(-2)).toEqual(["Collect letters", "Sign form"]);
+    const waits = node("Collect letters")!;
+    expect(waits.querySelector(".node-count")!.textContent).toBe("0 / 12 · Waits for Frank · in 5 days");
+    expect(waits.querySelector(".bar")).not.toBeNull();
+    expect(waits.querySelector(".calendar-page")).not.toBeNull();
+    expect(waits.getAttribute("aria-label")).toBe("Collect letters, Repeat, 0 / 12 · Waits for Frank · in 5 days, 20 Dec");
+    expect(node("Sign form")!.getAttribute("aria-label")).toBe("Sign form, Open, Waits for Grace");
+    const dot = (label: string) => node(label)!.parentElement!.querySelector(".step-dot svg")?.innerHTML;
+    expect(dot("Sign form")).toBeTruthy();
+    expect(dot("Collect letters")).toBe(dot("Sign form"));
+    expect(dot("Collect letters")).not.toBe(dot("Apply"));
+  });
+
+  it("says in a waiting step's sheet for whom it waits, and since when if that is a date", async () => {
+    await click(node("Collect letters"));
+    expect(sheet()!.querySelector("h2 + p")!.textContent).toBe("Waits for Frank, since 30 Nov");
+    await click(container.querySelector(".sheet-backdrop"));
+    await settle();
+    await click(node("Sign form"));
+    expect(sheet()!.querySelector("h2 + p")!.textContent).toBe("Waits for Grace");
   });
 
   it("shows a milestone's planned date, and the later forecast after an arrow in red", () => {

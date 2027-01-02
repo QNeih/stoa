@@ -1,12 +1,14 @@
 import { useMemo } from "react";
 import { Header } from "../components/Header";
+import { HourglassIcon } from "../components/Icons";
 import { PlanChart } from "../components/PlanChart";
 import { colorStyle, goalColors, goalHref, listedGoals } from "../format";
-import { daysLeft, diagramModel, delayText, nowText } from "../goalDiagram";
+import { daysLeft, diagramModel, delayText, nowText, type DiagramNode } from "../goalDiagram";
 import { withReachedMilestones } from "../goalModel";
 import { planChart } from "../planChart";
 import { useStoa } from "../state";
 import { localDate } from "../time";
+import { waiting } from "../waiting";
 
 export function GoalsScreen() {
   const { config, checks } = useStoa();
@@ -33,7 +35,7 @@ export function GoalsScreen() {
                     <span className="dot" aria-hidden="true" />
                     <span className="goal-card-body">
                       <span className="goal-card-name">{h.name}</span>
-                      <span className="goal-card-now">{model.now ? nowText(model.now) : "No next step yet"}</span>
+                      <NowLine now={model.now} />
                     </span>
                   <span className={model.lateDays > 0 ? "goal-card-side late" : "goal-card-side"}>
                     {model.lateDays > 0 ? (
@@ -55,5 +57,16 @@ export function GoalsScreen() {
         </>
       )}
     </div>
+  );
+}
+
+function NowLine({ now }: { now: DiagramNode | null }) {
+  const wait = now && waiting(now.step);
+  return (
+    <span className="goal-card-now">
+      {wait && <HourglassIcon size={14} />}
+      {now ? nowText(now) : "No next step yet"}
+      {wait && ` · ${wait.text}`}
+    </span>
   );
 }

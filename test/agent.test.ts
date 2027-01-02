@@ -3,7 +3,7 @@ import { agentLook, agentQuestion, agentResult } from "../src/agent";
 import type { Step } from "../src/types";
 
 const step = (o: Partial<Step>): Step => ({
-  id: "s", subGoal: "job", milestone: "", order: 1, kind: "next", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", ...o,
+  id: "s", subGoal: "job", milestone: "", order: 1, kind: "next", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", waitingFor: "", waitingSince: "", ...o,
 });
 
 describe("what an assistant did with a step", () => {

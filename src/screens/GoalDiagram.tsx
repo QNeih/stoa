@@ -1,15 +1,16 @@
 import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { AGENT_LABEL, agentLook, agentQuestion, agentResult, type AgentLook } from "../agent";
 import { Header } from "../components/Header";
-import { CheckIcon, ForkIcon, HandIcon, LoopIcon, NextIcon, OutcomeIcon, QuestionIcon, ResultIcon } from "../components/Icons";
+import { CheckIcon, ForkIcon, HandIcon, HourglassIcon, LoopIcon, NextIcon, OutcomeIcon, QuestionIcon, ResultIcon } from "../components/Icons";
 import { Sheet } from "../components/Sheet";
 import { calendarPage, goalStyle, shortDate } from "../format";
-import { delay, diagramModel, isOpen, type DiagramNode } from "../goalDiagram";
-import { repeatProgress, withReachedMilestones } from "../goalModel";
+import { delay, diagramModel, type DiagramNode } from "../goalDiagram";
+import { isOpen, repeatProgress, withReachedMilestones } from "../goalModel";
 import { useStoa } from "../state";
 import { splitLinks } from "../stepText";
 import { localDate } from "../time";
 import type { Milestone, Step } from "../types";
+import { waiting } from "../waiting";
 
 const STATE: Record<Step["kind"], string> = { done: "Done", current: "Open", repeat: "Repeat", next: "Next", decision: "Decision", fog: "Fog" };
 const DOT_ICON_PX = 14;
@@ -92,10 +93,10 @@ function MilestoneHead({ milestone }: { milestone: Milestone }) {
 
 const lookOf = (step: Step): Step["kind"] => (isOpen(step) ? step.kind : "done");
 
-function StepDot({ look }: { look: Step["kind"] }) {
+function StepDot({ look, waits }: { look: Step["kind"]; waits: boolean }) {
   return (
     <span className="step-dot" aria-hidden="true">
-      {DOT_ICON[look]}
+      {waits ? <HourglassIcon size={DOT_ICON_PX} /> : DOT_ICON[look]}
     </span>
   );
 }
@@ -112,9 +113,8 @@ function CalendarPage({ date }: { date: string }) {
 
 function secondLine({ step, count, target, when }: DiagramNode, look: Step["kind"]): string {
   if (look === "done") return shortDate(step.done);
-  if (look !== "repeat") return when;
-  const tally = target ? `${count} / ${target}` : String(count);
-  return when ? `${tally} · ${when}` : tally;
+  const tally = look !== "repeat" ? "" : target ? `${count} / ${target}` : String(count);
+  return [tally, waiting(step)?.text, when].filter(Boolean).join(" · ");
 }
 
 function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: () => void }) {
@@ -126,7 +126,7 @@ function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: 
   const name = [step.label, now && "Now", STATE[look], line, dated && shortDate(step.date), agent && AGENT_LABEL[agent]].filter(Boolean).join(", ");
   return (
     <li className={["step", look, now && "now"].filter(Boolean).join(" ")}>
-      <StepDot look={look} />
+      <StepDot look={look} waits={!!waiting(step)} />
       <button className={now ? `node ${look} now` : `node ${look}`} onClick={onOpen} aria-label={name} aria-current={now ? "step" : undefined}>
         <span className="node-text">
           <span className="node-label">{step.label}</span>
@@ -172,10 +172,12 @@ function StepSheet({ step, milestone, onClose }: { step: Step; milestone: Milest
   const items = step.kind === "repeat" ? repeatProgress(step, config.results, checks, config.stepItems).items : [];
   const result = agentResult(step);
   const question = agentQuestion(step);
+  const wait = waiting(step);
   const { text, links } = splitLinks(step.detail, [result, question?.link ?? ""]);
   return (
     <Sheet label={step.label} onClose={onClose}>
       <h2>{step.label}</h2>
+      {wait && <p className="muted">{wait.sinceText}</p>}
       {result && (
         <SheetLink href={result} icon={<ResultIcon />}>
           Open result

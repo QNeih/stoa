@@ -24,7 +24,7 @@ const config: Config = {
   ],
   results: [{ id: "run", subGoal: "", goal: "health", name: "Run", type: "routine", every_days: 7, archived: false, target: null, due: "" }],
   milestones: [],
-  steps: [{ id: "s1", subGoal: "job", milestone: "", order: 1, kind: "next", label: "Call recruiter", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "" }],
+  steps: [{ id: "s1", subGoal: "job", milestone: "", order: 1, kind: "next", label: "Call recruiter", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", waitingFor: "", waitingSince: "" }],
   stepItems: [],
 };
 const checks: StoredCheck[] = [{ id: 1, uid: "c1", result: "run", day: "2026-12-10", checked_at: "2026-12-10T08:00:00+01:00", note: "", removed_at: "" }];

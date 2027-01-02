@@ -3,7 +3,7 @@ import { countdown, daysLeft, diagramModel, delayText, nowText, timeBarShare } f
 import type { Config, Step } from "../src/types";
 
 const step = (o: Partial<Step>): Step => ({
-  id: "s", subGoal: "job", milestone: "", order: 1, kind: "current", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", ...o,
+  id: "s", subGoal: "job", milestone: "", order: 1, kind: "current", label: "L", detail: "", done: "", target: null, result: "", branches: [], date: "", agent: "", agentNote: "", waitingFor: "", waitingSince: "", ...o,
 });
 const config = (steps: Step[]): Config => ({
   goals: [], subGoals: [], results: [], stepItems: [], steps,
@@ -92,6 +92,30 @@ describe("diagramModel", () => {
   it("skips done and fog steps for Now, and has none when only those are left", () => {
     expect(diagramModel(config([step({ id: "x", kind: "next", done: "2026-12-01", order: 1 }), step({ id: "f", kind: "fog", order: 2 }), step({ id: "y", kind: "current", order: 3 })]), [], "job", "2026-12-15").now?.step.id).toBe("y");
     expect(diagramModel(config([step({ id: "x", kind: "done", order: 1 }), step({ id: "f", kind: "fog", order: 2 })]), [], "job", "2026-12-15").now).toBeNull();
+  });
+
+  const nowOf = (list: Step[]) => diagramModel(config(list), [], "job", "2026-12-15").now?.step.id ?? null;
+  const waits = { waitingFor: "Frank" };
+
+  it("skips a waiting step for Now, and two in a row", () => {
+    expect(nowOf([step({ id: "w", order: 1, ...waits }), step({ id: "n", order: 2 })])).toBe("n");
+    expect(nowOf([step({ id: "w", order: 1, ...waits }), step({ id: "v", order: 2, waitingFor: "Grace" }), step({ id: "n", order: 3 })])).toBe("n");
+  });
+
+  it("takes the first waiting step as Now when every open step waits, also with fog left before it", () => {
+    expect(nowOf([step({ id: "w", order: 1, ...waits }), step({ id: "v", order: 2, ...waits })])).toBe("w");
+    expect(nowOf([step({ id: "f", order: 1, kind: "fog" }), step({ id: "w", order: 2, ...waits }), step({ id: "g", order: 3, kind: "fog" })])).toBe("w");
+  });
+
+  it("never takes a done step for Now, whatever its waiting_for says", () => {
+    expect(nowOf([step({ id: "d", order: 1, done: "2026-12-01", ...waits }), step({ id: "w", order: 2, ...waits })])).toBe("w");
+    expect(nowOf([step({ id: "d", order: 1, kind: "done", ...waits })])).toBeNull();
+  });
+
+  it("keeps a waiting step's date as the countdown when it is the nearest", () => {
+    const m = diagramModel(config([step({ id: "w", order: 1, date: "2026-12-20", ...waits }), step({ id: "n", order: 2, date: "2026-12-30" })]), [], "job", "2026-12-15");
+    expect(m.now?.step.id).toBe("n");
+    expect(m.upcoming).toEqual({ step: expect.objectContaining({ id: "w" }), when: "in 5 days", days: 5 });
   });
 
   it("names the nearest upcoming unfinished dated step with its countdown", () => {

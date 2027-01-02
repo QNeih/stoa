@@ -76,8 +76,8 @@ export const BuildsIcon = () => (
   </Icon>
 );
 
-export const HourglassIcon = () => (
-  <Icon size={18}>
+export const HourglassIcon = ({ size = 18 }: { size?: number }) => (
+  <Icon size={size}>
     <path d="M6 3h12M6 21h12" />
     <path d="M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" />
   </Icon>
