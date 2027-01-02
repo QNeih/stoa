@@ -62,11 +62,12 @@ export function GoalsScreen() {
 
 function NowLine({ now }: { now: DiagramNode | null }) {
   const wait = now && waiting(now.step);
+  if (!now || !wait) return <span className="goal-card-now">{now ? nowText(now) : "No next step yet"}</span>;
   return (
-    <span className="goal-card-now">
-      {wait && <HourglassIcon size={14} />}
-      {now ? nowText(now) : "No next step yet"}
-      {wait && ` · ${wait.text}`}
+    <span className="goal-card-now waits">
+      <HourglassIcon size={14} />
+      <span className="waits-step">{nowText(now)}</span>
+      <span className="waits-for"> · {wait.text}</span>
     </span>
   );
 }
