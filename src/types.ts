@@ -107,6 +107,10 @@ export interface Step {
   agent: string;
   /** Link to the prepared result, or the assistant's question with the link to answer it. */
   agentNote: string;
+  /** The name of whoever an open step waits for; "" when it waits for nobody. */
+  waitingFor: string;
+  /** Date (YYYY-MM-DD) the wait began; "" when unknown. */
+  waitingSince: string;
 }
 
 /** An item of a repeat step (an application with its outcome). */

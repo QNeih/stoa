@@ -1,6 +1,7 @@
-import { repeatProgress } from "./goalModel";
+import { isOpen, repeatProgress } from "./goalModel";
 import { daysBetween } from "./time";
 import type { Config, Milestone, ResultCheck, Step } from "./types";
+import { waiting } from "./waiting";
 
 export function countdown(date: string, today: string): string {
   if (!date) return "";
@@ -38,8 +39,6 @@ export interface DiagramModel {
   lateDays: number;
 }
 
-export const isOpen = (s: Step) => !s.done && s.kind !== "done";
-
 function doneFirst(a: Step, b: Step): number {
   if (isOpen(a) !== isOpen(b)) return isOpen(a) ? 1 : -1;
   return (isOpen(a) ? 0 : a.done.localeCompare(b.done)) || a.order - b.order;
@@ -63,10 +62,11 @@ export function diagramModel(config: Config, checks: ResultCheck[], subGoal: str
   if (loose.length) groups.push({ milestone: null, steps: loose });
   const shown = groups.filter((g) => g.steps.length);
   const dated = nodes.filter((n) => n.when).sort((a, b) => a.step.date.localeCompare(b.step.date))[0];
+  const ahead = shown.flatMap((g) => g.steps).filter((n) => isOpen(n.step) && n.step.kind !== "fog");
   const late = milestones.find((m) => !m.done && delay(m) > 0);
   return {
     groups: shown,
-    now: shown.flatMap((g) => g.steps).find((n) => isOpen(n.step) && n.step.kind !== "fog") ?? null,
+    now: ahead.find((n) => !waiting(n.step)) ?? ahead[0] ?? null,
     upcoming: dated ? { step: dated.step, when: dated.when, days: daysBetween(today, dated.step.date) } : null,
     lateDays: late ? delay(late) : 0,
   };

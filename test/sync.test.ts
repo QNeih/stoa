@@ -532,11 +532,26 @@ describe("goal model tabs", () => {
     g.tabs.set("results", [["id", "sub_goal", "name", "type", "archived", "every_days", "target", "due"], ["r1", "gym", "Trained", "routine", false, 7, "", ""]]);
     await g.api.open();
     expect(g.tabs.get("milestones")![0]).toEqual([...TABS.milestones]);
-    expect(g.tabs.get("steps")![0]).toEqual(["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date", "agent", "agent_note"]);
+    expect(g.tabs.get("steps")![0]).toEqual(["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date", "agent", "agent_note", "waiting_for", "waiting_since"]);
     expect(g.tabs.get("step_items")![0]).toEqual(["id", "step", "day", "label", "outcome"]);
     expect(g.tabs.get("sub_goals")![0]).toEqual(["id", "goal", "name", "archived", "created", "rank", "status"]);
     expect(g.tabs.get("results")![0].slice(-1)).toEqual(["goal"]);
     expect(g.rows("sub_goals")).toEqual([["job", "career", "New job", "FALSE", "2026-11-01"]]);
+  });
+
+  it("get the waiting columns at the end of a steps tab without them, and keep the cells of one that has them", async () => {
+    const before = ["id", "sub_goal", "milestone", "order", "kind", "label", "detail", "done", "target", "result", "branches", "date", "agent", "agent_note"];
+    const row = ["s1", "job", "", 1, "next", "Call", "", "", "", "", "", "", "", ""];
+    const g = fakeGoogle({});
+    g.tabs.set("steps", [[...before], [...row]]);
+    await g.api.open();
+    expect(g.tabs.get("steps")![0]).toEqual([...before, "waiting_for", "waiting_since"]);
+
+    g.tabs.set("steps", [[...before, "waiting_for", "waiting_since"], [...row, "Frank", "2026-12-30"]]);
+    const t = await g.api.read(await g.api.open(), ["steps"]);
+    expect(g.tabs.get("steps")![0]).toEqual([...before, "waiting_for", "waiting_since"]);
+    expect(g.rows("steps")[0].slice(-2)).toEqual(["Frank", "2026-12-30"]);
+    expect(configFromRows({ goals: [], sub_goals: [], results: [], ...t }).steps[0]).toMatchObject({ waitingFor: "Frank", waitingSince: "2026-12-30" });
   });
 
   it("are read into the config: milestones, steps of all six kinds with branches and dates, items, goal rank and status, a routine's area", async () => {

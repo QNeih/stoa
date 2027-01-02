@@ -1,4 +1,4 @@
-import { isOpen } from "./goalDiagram";
+import { isOpen } from "./goalModel";
 import { firstAddress } from "./stepText";
 import type { Step } from "./types";
 
