@@ -8,7 +8,7 @@ export interface Waiting {
   sinceText: string;
 }
 
-const isDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && localDate(parseLocalDate(day)) === day;
+const isDay = (day: string) => localDate(parseLocalDate(day)) === day;
 
 export function waiting(step: Step): Waiting | null {
   if (!isOpen(step) || !step.waitingFor) return null;

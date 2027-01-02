@@ -142,7 +142,7 @@ function Node({ node, now, onOpen }: { node: DiagramNode; now: boolean; onOpen: 
           )}
         </span>
         {agent && (
-          <span className={agent === "can take" ? "agent" : "agent waiting"} aria-hidden="true">
+          <span className={agent === "can take" ? "agent" : "agent for-you"} aria-hidden="true">
             {AGENT_ICON[agent]}
           </span>
         )}
